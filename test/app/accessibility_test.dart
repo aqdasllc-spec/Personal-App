@@ -8,7 +8,7 @@ import '../helpers.dart';
 /// big enough and labelled. This does not replace trying the app with TalkBack.
 void main() {
   for (final dark in [false, true]) {
-    for (final tab in ['Home', 'Library', 'Planner', 'Settings']) {
+    for (final tab in ['Home', 'Library', 'Planner', 'Vault', 'Settings']) {
       testWidgets(
         '$tab: ${dark ? 'dark' : 'light'}, text 2x, targets labelled and big enough',
         (t) async {

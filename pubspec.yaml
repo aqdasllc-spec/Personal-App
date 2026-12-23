@@ -67,6 +67,9 @@ dependencies:
   alarm: ^5.15.0
   sensors_plus: ^7.1.1
   shared_preferences: ^2.5.6
+  cunning_document_scanner: ^3.1.0
+  image: ^4.12.0
+  pointycastle: ^4.0.0
 
 dev_dependencies:
   flutter_test:
@@ -101,9 +104,26 @@ flutter:
     - assets/fonts/OFL-amiriquran.txt
     - assets/fonts/OFL-notonastaliqurdu.txt
     - assets/fonts/OFL-scheherazadenew.txt
+    - assets/fonts/OFL-fraunces.txt
+    - assets/fonts/OFL-inter.txt
+    - assets/fonts/OFL-newsreader.txt
 
   # Quranic script, Urdu Nastaliq, and a Naskh fallback for the few marks Nastaliq lacks (all SIL Open Font License)
   fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-SemiBold.ttf
+          weight: 600
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: Newsreader
+      fonts:
+        - asset: assets/fonts/Newsreader-Regular.ttf
     - family: AmiriQuran
       fonts:
         - asset: assets/fonts/AmiriQuran-Regular.ttf

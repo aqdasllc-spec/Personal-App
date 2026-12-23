@@ -3,6 +3,13 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:folio/features/security/key_service.dart';
+import 'package:folio/features/vault/application/vault_controller.dart';
+import 'package:folio/features/vault/data/copy_maker.dart';
+import 'package:folio/features/vault/data/vault_crypto.dart';
+import 'package:folio/features/vault/data/vault_ports.dart';
+import 'package:folio/features/vault/domain/paper.dart';
+import 'package:image/image.dart' as img;
 import 'package:folio/features/library/application/covers.dart';
 import 'package:folio/features/library/data/cover_renderer.dart';
 import 'package:folio/features/backup/backup_service.dart';
@@ -371,6 +378,48 @@ class FakeProbe implements TextProbe {
   Future<bool?> hasText(File pdf) async => result;
 }
 
+/// Gives the pages a test puts in [next]; `pdf:3` in the bytes means a PDF of 3 pages.
+class FakePaperSource implements PaperSource {
+  List<Incoming> next = const [];
+  @override
+  bool get canScan => true;
+  @override
+  Future<List<Incoming>> scan() async => next;
+  @override
+  Future<List<Incoming>> files() async => next;
+  @override
+  Future<List<Incoming>> photos() async => next;
+}
+
+class FakePaperReader implements PaperReader {
+  List<PaperLine> lines = const [];
+  @override
+  Future<List<PaperLine>> read(Uint8List file, {required bool isPdf, required int pages, required int firstPage, required Future<Uint8List?> Function(int index) picture}) async => lines;
+}
+
+class FakePageDrawer implements PageDrawer {
+  /// What was asked of each drawn page: covers and words.
+  final drawn = <({int index, List<Cover> covers, String words})>[];
+  static final _pic = PagePicture(img.encodeJpg(img.fill(img.Image(width: 140, height: 100), color: img.ColorRgb8(238, 232, 214))), 140, 100);
+  @override
+  Future<int?> pdfPages(Uint8List pdf) async => int.tryParse(String.fromCharCodes(pdf).split('pages=').last);
+  @override
+  Future<PagePicture?> cleanPhoto(Uint8List photo) async => String.fromCharCodes(photo) == 'broken' ? null : _pic;
+  @override
+  Future<PagePicture?> draw(Uint8List file, {required bool isPdf, required int index, int width = 1500, List<Cover> covers = const [], String words = ''}) async {
+    drawn.add((index: index, covers: covers, words: words));
+    return _pic;
+  }
+}
+
+class FakeScreenGuard implements ScreenGuard {
+  final log = <bool>[];
+  @override
+  bool get supported => true;
+  @override
+  Future<void> set(bool on) async => log.add(on);
+}
+
 class TestEnv {
   TestEnv._(this.db, this.store, this.authenticator, this.auth, this.sync, this.transport, this.server);
   final AppDatabase db;
@@ -421,6 +470,15 @@ class TestEnv {
   final pageTexts = <int, String>{1: 'First page text.', 2: 'Second page text.', 3: 'Third page text.'};
   final awake = <bool>[];
 
+  /// The vault's doubles.
+  final paperSource = FakePaperSource();
+  final paperReader = FakePaperReader();
+  final pageDrawer = FakePageDrawer();
+  final screenGuard = FakeScreenGuard();
+  final vaultKeys = InMemoryKeyStore();
+  DateTime Function() vaultNow = DateTime.now;
+  late final Directory vaultDir = Directory.systemTemp.createTempSync('folio_vault');
+
   /// Pages the reader was asked to jump to (bookmarks).
   final jumps = <int>[];
   final searches = <String>[];
@@ -465,6 +523,15 @@ class TestEnv {
         coverRendererProvider.overrideWithValue(covers),
         readerSystemProvider.overrideWithValue(readerSystem),
         quickActionsProvider.overrideWithValue(quick),
+        vaultClockProvider.overrideWithValue(() => vaultNow()),
+        vaultCryptoProvider.overrideWithValue(const VaultCrypto(VaultKdf(memoryKiB: 64, iterations: 1, isolate: false))),
+        vaultKeyStoreProvider.overrideWithValue(vaultKeys),
+        vaultDirProvider.overrideWithValue(() async => vaultDir),
+        vaultShareDirProvider.overrideWithValue(() async => Directory('${vaultDir.path}/share')),
+        paperSourceProvider.overrideWithValue(paperSource),
+        paperReaderProvider.overrideWithValue(paperReader),
+        pageDrawerProvider.overrideWithValue(pageDrawer),
+        screenGuardProvider.overrideWithValue(screenGuard),
         speechEngineProvider.overrideWithValue(speech),
         mediaControlsProvider.overrideWithValue(media),
         ayahPlayerFactoryProvider.overrideWithValue(() => ayahPlayer),

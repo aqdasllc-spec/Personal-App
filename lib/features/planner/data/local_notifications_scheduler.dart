@@ -331,6 +331,23 @@ class LocalNotificationsScheduler implements ReminderScheduler {
   Future<void> replaceDailyAyahAlarms(List<Reminder> alarms) =>
       _replaceGroup(dailyAyahNotificationIds, alarms, _dailyDetails, exactWanted: false, what: 'the ayah of the day');
 
+  static const _vaultDetails = fln.NotificationDetails(
+    android: fln.AndroidNotificationDetails(
+      'vault_reminders',
+      'Vault papers',
+      channelDescription: 'When a paper in your vault is about to end',
+      importance: fln.Importance.high,
+      priority: fln.Priority.high,
+      styleInformation: fln.BigTextStyleInformation(''),
+    ),
+    iOS: fln.DarwinNotificationDetails(),
+    macOS: fln.DarwinNotificationDetails(),
+  );
+
+  @override
+  Future<void> replaceVaultReminders(List<Reminder> reminders) =>
+      _replaceGroup(vaultNotificationIds, reminders, _vaultDetails, exactWanted: false, what: 'vault reminders');
+
   /// Cancels the notifications pending in [base]..[base]+0xffff and schedules [alarms] there.
   Future<void> _replaceGroup(
     int base,

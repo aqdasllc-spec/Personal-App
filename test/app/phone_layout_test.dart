@@ -25,14 +25,14 @@ Future<void> _dispose(WidgetTester t) async {
 
 void main() {
   group('portrait phone', () {
-    testWidgets('bottom bar shows exactly Home, Library, Planner, Settings', (t) async {
+    testWidgets('bottom bar shows exactly Home, Library, Planner, Vault, Settings', (t) async {
       _size(t, 411, 890);
       final env = await TestEnv.create();
       addTearDown(env.db.close);
       await t.pumpWidget(env.app);
       await t.pumpAndSettle();
-      expect(find.byType(NavigationDestination), findsNWidgets(4));
-      for (final label in ['Home', 'Library', 'Planner', 'Settings']) {
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      for (final label in ['Home', 'Library', 'Planner', 'Vault', 'Settings']) {
         expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)), findsOneWidget, reason: label);
       }
       expect(find.text('Goals'), findsNothing);

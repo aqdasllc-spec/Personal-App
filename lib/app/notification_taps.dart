@@ -19,6 +19,8 @@ String? routeForNotification(String payload) {
       return a == null ? '${Routes.quran}/$s' : '${Routes.quran}/$s?ayah=$a';
     case 'task' || 'event':
       return Routes.planner;
+    case 'vault':
+      return Routes.vault;
   }
   return null;
 }

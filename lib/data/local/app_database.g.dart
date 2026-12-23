@@ -4558,6 +4558,474 @@ class ReadTimeCompanion extends UpdateCompanion<ReadTimeRow> {
   }
 }
 
+class $VaultPapersTable extends VaultPapers
+    with TableInfo<$VaultPapersTable, VaultPaperRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VaultPapersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sealedMeta = const VerificationMeta('sealed');
+  @override
+  late final GeneratedColumn<Uint8List> sealed = GeneratedColumn<Uint8List>(
+    'sealed',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expiresDayMeta = const VerificationMeta(
+    'expiresDay',
+  );
+  @override
+  late final GeneratedColumn<int> expiresDay = GeneratedColumn<int>(
+    'expires_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _leadDaysMeta = const VerificationMeta(
+    'leadDays',
+  );
+  @override
+  late final GeneratedColumn<String> leadDays = GeneratedColumn<String>(
+    'lead_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<int> state = GeneratedColumn<int>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _shownNameMeta = const VerificationMeta(
+    'shownName',
+  );
+  @override
+  late final GeneratedColumn<String> shownName = GeneratedColumn<String>(
+    'shown_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _changedAtMeta = const VerificationMeta(
+    'changedAt',
+  );
+  @override
+  late final GeneratedColumn<int> changedAt = GeneratedColumn<int>(
+    'changed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sealed,
+    expiresDay,
+    leadDays,
+    state,
+    shownName,
+    changedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'vault_papers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VaultPaperRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('sealed')) {
+      context.handle(
+        _sealedMeta,
+        sealed.isAcceptableOrUnknown(data['sealed']!, _sealedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sealedMeta);
+    }
+    if (data.containsKey('expires_day')) {
+      context.handle(
+        _expiresDayMeta,
+        expiresDay.isAcceptableOrUnknown(data['expires_day']!, _expiresDayMeta),
+      );
+    }
+    if (data.containsKey('lead_days')) {
+      context.handle(
+        _leadDaysMeta,
+        leadDays.isAcceptableOrUnknown(data['lead_days']!, _leadDaysMeta),
+      );
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    }
+    if (data.containsKey('shown_name')) {
+      context.handle(
+        _shownNameMeta,
+        shownName.isAcceptableOrUnknown(data['shown_name']!, _shownNameMeta),
+      );
+    }
+    if (data.containsKey('changed_at')) {
+      context.handle(
+        _changedAtMeta,
+        changedAt.isAcceptableOrUnknown(data['changed_at']!, _changedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_changedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VaultPaperRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VaultPaperRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sealed: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}sealed'],
+      )!,
+      expiresDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expires_day'],
+      ),
+      leadDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lead_days'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}state'],
+      )!,
+      shownName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shown_name'],
+      ),
+      changedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}changed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $VaultPapersTable createAlias(String alias) {
+    return $VaultPapersTable(attachedDatabase, alias);
+  }
+}
+
+class VaultPaperRow extends DataClass implements Insertable<VaultPaperRow> {
+  final String id;
+  final Uint8List sealed;
+
+  /// The last valid day as yyyymmdd; null = never ends.
+  final int? expiresDay;
+
+  /// Days before the end when reminders come, e.g. "90,30,7".
+  final String leadDays;
+
+  /// 0 = in a drawer, 1 = archived, 2 = in the bin.
+  final int state;
+
+  /// Set only when "Show paper names on Home" is on.
+  final String? shownName;
+  final int changedAt;
+  const VaultPaperRow({
+    required this.id,
+    required this.sealed,
+    this.expiresDay,
+    required this.leadDays,
+    required this.state,
+    this.shownName,
+    required this.changedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['sealed'] = Variable<Uint8List>(sealed);
+    if (!nullToAbsent || expiresDay != null) {
+      map['expires_day'] = Variable<int>(expiresDay);
+    }
+    map['lead_days'] = Variable<String>(leadDays);
+    map['state'] = Variable<int>(state);
+    if (!nullToAbsent || shownName != null) {
+      map['shown_name'] = Variable<String>(shownName);
+    }
+    map['changed_at'] = Variable<int>(changedAt);
+    return map;
+  }
+
+  VaultPapersCompanion toCompanion(bool nullToAbsent) {
+    return VaultPapersCompanion(
+      id: Value(id),
+      sealed: Value(sealed),
+      expiresDay: expiresDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiresDay),
+      leadDays: Value(leadDays),
+      state: Value(state),
+      shownName: shownName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shownName),
+      changedAt: Value(changedAt),
+    );
+  }
+
+  factory VaultPaperRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VaultPaperRow(
+      id: serializer.fromJson<String>(json['id']),
+      sealed: serializer.fromJson<Uint8List>(json['sealed']),
+      expiresDay: serializer.fromJson<int?>(json['expiresDay']),
+      leadDays: serializer.fromJson<String>(json['leadDays']),
+      state: serializer.fromJson<int>(json['state']),
+      shownName: serializer.fromJson<String?>(json['shownName']),
+      changedAt: serializer.fromJson<int>(json['changedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sealed': serializer.toJson<Uint8List>(sealed),
+      'expiresDay': serializer.toJson<int?>(expiresDay),
+      'leadDays': serializer.toJson<String>(leadDays),
+      'state': serializer.toJson<int>(state),
+      'shownName': serializer.toJson<String?>(shownName),
+      'changedAt': serializer.toJson<int>(changedAt),
+    };
+  }
+
+  VaultPaperRow copyWith({
+    String? id,
+    Uint8List? sealed,
+    Value<int?> expiresDay = const Value.absent(),
+    String? leadDays,
+    int? state,
+    Value<String?> shownName = const Value.absent(),
+    int? changedAt,
+  }) => VaultPaperRow(
+    id: id ?? this.id,
+    sealed: sealed ?? this.sealed,
+    expiresDay: expiresDay.present ? expiresDay.value : this.expiresDay,
+    leadDays: leadDays ?? this.leadDays,
+    state: state ?? this.state,
+    shownName: shownName.present ? shownName.value : this.shownName,
+    changedAt: changedAt ?? this.changedAt,
+  );
+  VaultPaperRow copyWithCompanion(VaultPapersCompanion data) {
+    return VaultPaperRow(
+      id: data.id.present ? data.id.value : this.id,
+      sealed: data.sealed.present ? data.sealed.value : this.sealed,
+      expiresDay: data.expiresDay.present
+          ? data.expiresDay.value
+          : this.expiresDay,
+      leadDays: data.leadDays.present ? data.leadDays.value : this.leadDays,
+      state: data.state.present ? data.state.value : this.state,
+      shownName: data.shownName.present ? data.shownName.value : this.shownName,
+      changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VaultPaperRow(')
+          ..write('id: $id, ')
+          ..write('sealed: $sealed, ')
+          ..write('expiresDay: $expiresDay, ')
+          ..write('leadDays: $leadDays, ')
+          ..write('state: $state, ')
+          ..write('shownName: $shownName, ')
+          ..write('changedAt: $changedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    $driftBlobEquality.hash(sealed),
+    expiresDay,
+    leadDays,
+    state,
+    shownName,
+    changedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VaultPaperRow &&
+          other.id == this.id &&
+          $driftBlobEquality.equals(other.sealed, this.sealed) &&
+          other.expiresDay == this.expiresDay &&
+          other.leadDays == this.leadDays &&
+          other.state == this.state &&
+          other.shownName == this.shownName &&
+          other.changedAt == this.changedAt);
+}
+
+class VaultPapersCompanion extends UpdateCompanion<VaultPaperRow> {
+  final Value<String> id;
+  final Value<Uint8List> sealed;
+  final Value<int?> expiresDay;
+  final Value<String> leadDays;
+  final Value<int> state;
+  final Value<String?> shownName;
+  final Value<int> changedAt;
+  final Value<int> rowid;
+  const VaultPapersCompanion({
+    this.id = const Value.absent(),
+    this.sealed = const Value.absent(),
+    this.expiresDay = const Value.absent(),
+    this.leadDays = const Value.absent(),
+    this.state = const Value.absent(),
+    this.shownName = const Value.absent(),
+    this.changedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  VaultPapersCompanion.insert({
+    required String id,
+    required Uint8List sealed,
+    this.expiresDay = const Value.absent(),
+    this.leadDays = const Value.absent(),
+    this.state = const Value.absent(),
+    this.shownName = const Value.absent(),
+    required int changedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sealed = Value(sealed),
+       changedAt = Value(changedAt);
+  static Insertable<VaultPaperRow> custom({
+    Expression<String>? id,
+    Expression<Uint8List>? sealed,
+    Expression<int>? expiresDay,
+    Expression<String>? leadDays,
+    Expression<int>? state,
+    Expression<String>? shownName,
+    Expression<int>? changedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sealed != null) 'sealed': sealed,
+      if (expiresDay != null) 'expires_day': expiresDay,
+      if (leadDays != null) 'lead_days': leadDays,
+      if (state != null) 'state': state,
+      if (shownName != null) 'shown_name': shownName,
+      if (changedAt != null) 'changed_at': changedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  VaultPapersCompanion copyWith({
+    Value<String>? id,
+    Value<Uint8List>? sealed,
+    Value<int?>? expiresDay,
+    Value<String>? leadDays,
+    Value<int>? state,
+    Value<String?>? shownName,
+    Value<int>? changedAt,
+    Value<int>? rowid,
+  }) {
+    return VaultPapersCompanion(
+      id: id ?? this.id,
+      sealed: sealed ?? this.sealed,
+      expiresDay: expiresDay ?? this.expiresDay,
+      leadDays: leadDays ?? this.leadDays,
+      state: state ?? this.state,
+      shownName: shownName ?? this.shownName,
+      changedAt: changedAt ?? this.changedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sealed.present) {
+      map['sealed'] = Variable<Uint8List>(sealed.value);
+    }
+    if (expiresDay.present) {
+      map['expires_day'] = Variable<int>(expiresDay.value);
+    }
+    if (leadDays.present) {
+      map['lead_days'] = Variable<String>(leadDays.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<int>(state.value);
+    }
+    if (shownName.present) {
+      map['shown_name'] = Variable<String>(shownName.value);
+    }
+    if (changedAt.present) {
+      map['changed_at'] = Variable<int>(changedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VaultPapersCompanion(')
+          ..write('id: $id, ')
+          ..write('sealed: $sealed, ')
+          ..write('expiresDay: $expiresDay, ')
+          ..write('leadDays: $leadDays, ')
+          ..write('state: $state, ')
+          ..write('shownName: $shownName, ')
+          ..write('changedAt: $changedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $FieldMetaTable extends FieldMeta
     with TableInfo<$FieldMetaTable, FieldMetaData> {
   @override
@@ -6330,6 +6798,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PageInkTable pageInk = $PageInkTable(this);
   late final $ReadPagesTable readPages = $ReadPagesTable(this);
   late final $ReadTimeTable readTime = $ReadTimeTable(this);
+  late final $VaultPapersTable vaultPapers = $VaultPapersTable(this);
   late final $FieldMetaTable fieldMeta = $FieldMetaTable(this);
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
   late final $SyncStateTable syncState = $SyncStateTable(this);
@@ -6381,6 +6850,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pageInk,
     readPages,
     readTime,
+    vaultPapers,
     fieldMeta,
     syncOutbox,
     syncState,
@@ -8840,6 +9310,255 @@ typedef $$ReadTimeTableProcessedTableManager =
       ReadTimeRow,
       PrefetchHooks Function()
     >;
+typedef $$VaultPapersTableCreateCompanionBuilder =
+    VaultPapersCompanion Function({
+      required String id,
+      required Uint8List sealed,
+      Value<int?> expiresDay,
+      Value<String> leadDays,
+      Value<int> state,
+      Value<String?> shownName,
+      required int changedAt,
+      Value<int> rowid,
+    });
+typedef $$VaultPapersTableUpdateCompanionBuilder =
+    VaultPapersCompanion Function({
+      Value<String> id,
+      Value<Uint8List> sealed,
+      Value<int?> expiresDay,
+      Value<String> leadDays,
+      Value<int> state,
+      Value<String?> shownName,
+      Value<int> changedAt,
+      Value<int> rowid,
+    });
+
+class $$VaultPapersTableFilterComposer
+    extends Composer<_$AppDatabase, $VaultPapersTable> {
+  $$VaultPapersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get sealed => $composableBuilder(
+    column: $table.sealed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expiresDay => $composableBuilder(
+    column: $table.expiresDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get leadDays => $composableBuilder(
+    column: $table.leadDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shownName => $composableBuilder(
+    column: $table.shownName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$VaultPapersTableOrderingComposer
+    extends Composer<_$AppDatabase, $VaultPapersTable> {
+  $$VaultPapersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get sealed => $composableBuilder(
+    column: $table.sealed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expiresDay => $composableBuilder(
+    column: $table.expiresDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get leadDays => $composableBuilder(
+    column: $table.leadDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get shownName => $composableBuilder(
+    column: $table.shownName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$VaultPapersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VaultPapersTable> {
+  $$VaultPapersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get sealed =>
+      $composableBuilder(column: $table.sealed, builder: (column) => column);
+
+  GeneratedColumn<int> get expiresDay => $composableBuilder(
+    column: $table.expiresDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get leadDays =>
+      $composableBuilder(column: $table.leadDays, builder: (column) => column);
+
+  GeneratedColumn<int> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<String> get shownName =>
+      $composableBuilder(column: $table.shownName, builder: (column) => column);
+
+  GeneratedColumn<int> get changedAt =>
+      $composableBuilder(column: $table.changedAt, builder: (column) => column);
+}
+
+class $$VaultPapersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VaultPapersTable,
+          VaultPaperRow,
+          $$VaultPapersTableFilterComposer,
+          $$VaultPapersTableOrderingComposer,
+          $$VaultPapersTableAnnotationComposer,
+          $$VaultPapersTableCreateCompanionBuilder,
+          $$VaultPapersTableUpdateCompanionBuilder,
+          (
+            VaultPaperRow,
+            BaseReferences<_$AppDatabase, $VaultPapersTable, VaultPaperRow>,
+          ),
+          VaultPaperRow,
+          PrefetchHooks Function()
+        > {
+  $$VaultPapersTableTableManager(_$AppDatabase db, $VaultPapersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VaultPapersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VaultPapersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VaultPapersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<Uint8List> sealed = const Value.absent(),
+                Value<int?> expiresDay = const Value.absent(),
+                Value<String> leadDays = const Value.absent(),
+                Value<int> state = const Value.absent(),
+                Value<String?> shownName = const Value.absent(),
+                Value<int> changedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => VaultPapersCompanion(
+                id: id,
+                sealed: sealed,
+                expiresDay: expiresDay,
+                leadDays: leadDays,
+                state: state,
+                shownName: shownName,
+                changedAt: changedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required Uint8List sealed,
+                Value<int?> expiresDay = const Value.absent(),
+                Value<String> leadDays = const Value.absent(),
+                Value<int> state = const Value.absent(),
+                Value<String?> shownName = const Value.absent(),
+                required int changedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => VaultPapersCompanion.insert(
+                id: id,
+                sealed: sealed,
+                expiresDay: expiresDay,
+                leadDays: leadDays,
+                state: state,
+                shownName: shownName,
+                changedAt: changedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VaultPapersTable, VaultPaperRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $VaultPapersTable,
+                    VaultPaperRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$VaultPapersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VaultPapersTable,
+      VaultPaperRow,
+      $$VaultPapersTableFilterComposer,
+      $$VaultPapersTableOrderingComposer,
+      $$VaultPapersTableAnnotationComposer,
+      $$VaultPapersTableCreateCompanionBuilder,
+      $$VaultPapersTableUpdateCompanionBuilder,
+      (
+        VaultPaperRow,
+        BaseReferences<_$AppDatabase, $VaultPapersTable, VaultPaperRow>,
+      ),
+      VaultPaperRow,
+      PrefetchHooks Function()
+    >;
 typedef $$FieldMetaTableCreateCompanionBuilder = FieldMetaCompanion Function({
   required String tbl,
   required String rowId,
@@ -9811,6 +10530,8 @@ class $AppDatabaseManager {
       $$ReadPagesTableTableManager(_db, _db.readPages);
   $$ReadTimeTableTableManager get readTime =>
       $$ReadTimeTableTableManager(_db, _db.readTime);
+  $$VaultPapersTableTableManager get vaultPapers =>
+      $$VaultPapersTableTableManager(_db, _db.vaultPapers);
   $$FieldMetaTableTableManager get fieldMeta =>
       $$FieldMetaTableTableManager(_db, _db.fieldMeta);
   $$SyncOutboxTableTableManager get syncOutbox =>

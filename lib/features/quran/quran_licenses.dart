@@ -8,6 +8,9 @@ void registerQuranLicenses() {
       ('Amiri Quran font', 'assets/fonts/OFL-amiriquran.txt'),
       ('Noto Nastaliq Urdu font', 'assets/fonts/OFL-notonastaliqurdu.txt'),
       ('Scheherazade New font', 'assets/fonts/OFL-scheherazadenew.txt'),
+      ('Fraunces font', 'assets/fonts/OFL-fraunces.txt'),
+      ('Inter font', 'assets/fonts/OFL-inter.txt'),
+      ('Newsreader font', 'assets/fonts/OFL-newsreader.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([pkg], await rootBundle.loadString(file));
     }

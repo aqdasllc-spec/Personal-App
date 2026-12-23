@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import java.io.File
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.WindowManager
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -75,6 +76,16 @@ class MainActivity : AudioServiceFragmentActivity() {
                 } else {
                     result.notImplemented()
                 }
+            }
+        }
+        // The vault: no screenshots, and nothing to see among the recent apps.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "folio/secure").setMethodCallHandler { call, result ->
+            if (call.method == "set") {
+                if (call.arguments == true) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                result.success(null)
+            } else {
+                result.notImplemented()
             }
         }
         // Prayer alarms: phones that "optimise" an app's battery may hold its alarms back.

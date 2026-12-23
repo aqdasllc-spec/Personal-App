@@ -104,10 +104,21 @@ ThemeData buildTheme(Brightness b) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.surface,
       indicatorColor: c.accentSoft,
+      iconTheme: WidgetStateProperty.resolveWith((st) => IconThemeData(color: st.contains(WidgetState.selected) ? c.accent : c.textMuted)),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (st) => TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: st.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w400,
+          color: st.contains(WidgetState.selected) ? c.text : c.textMuted,
+        ),
+      ),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: c.surface,
       indicatorColor: c.accentSoft,
+      selectedIconTheme: IconThemeData(color: c.accent),
+      unselectedIconTheme: IconThemeData(color: c.textMuted),
     ),
     dividerTheme: DividerThemeData(color: c.border, space: 1, thickness: 1),
   );

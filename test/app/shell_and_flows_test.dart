@@ -17,7 +17,7 @@ const _signedIn = SignedInSession(userId: 'u', email: 'sam@example.com');
 
 void main() {
   group('adaptive navigation', () {
-    testWidgets('expanded: sidebar with the four sections, no rail or bottom bar', (t) async {
+    testWidgets('expanded: sidebar with the five sections, no rail or bottom bar', (t) async {
       final sem = t.ensureSemantics();
       _size(t, 1400, 900);
       final env = await TestEnv.create();
@@ -25,7 +25,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(NavigationRail), findsNothing);
       expect(find.byType(NavigationBar), findsNothing);
-      for (final label in ['Home', 'Library', 'Planner', 'Settings']) {
+      for (final label in ['Home', 'Library', 'Planner', 'Vault', 'Settings']) {
         expect(find.bySemanticsLabel(label), findsWidgets, reason: label);
       }
       await t.tap(find.bySemanticsLabel('Library').first);
@@ -47,13 +47,13 @@ void main() {
       await t.pump(const Duration(seconds: 1));
     });
 
-    testWidgets('compact: bottom bar with the four sections including Settings', (t) async {
+    testWidgets('compact: bottom bar with the five sections including Settings', (t) async {
       _size(t, 400, 800);
       final env = await TestEnv.create();
       await t.pumpWidget(env.app);
       await t.pumpAndSettle();
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.byType(NavigationDestination), findsNWidgets(4));
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
       expect(find.text('Goals'), findsNothing, reason: 'Goals & Projects was removed');
       expect(find.text('Knowledge'), findsNothing);
       await t.tap(find.text('Settings').last);

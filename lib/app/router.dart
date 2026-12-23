@@ -19,6 +19,12 @@ import '../features/quran/presentation/adhkar_page.dart';
 import '../features/quran/presentation/tilawat_page.dart';
 import '../features/library/presentation/search_all_page.dart';
 import '../features/home/home_page.dart';
+import '../features/vault/domain/paper.dart' show PaperKind, PaperPack, SharePurpose, VaultSection;
+import '../features/vault/presentation/add_page.dart';
+import '../features/vault/presentation/paper_pages.dart';
+import '../features/vault/presentation/share_pages.dart';
+import '../features/vault/presentation/vault_page.dart';
+import '../features/vault/presentation/vault_settings_page.dart';
 
 abstract final class Routes {
   static const signIn = '/sign-in';
@@ -26,6 +32,7 @@ abstract final class Routes {
   static const home = '/home';
   static const library = '/library';
   static const planner = '/planner';
+  static const vault = '/vault';
   static const settings = '/settings';
   static const quran = '/home/quran';
   static const prayer = '/home/prayer';
@@ -151,6 +158,51 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Routes.planner,
                 builder: (_, _) => const PlannerPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.vault,
+                builder: (_, _) => const VaultPage(),
+                routes: [
+                  GoRoute(
+                    path: 'section/:name',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, s) => VaultSectionPage(section: s.pathParameters['name']!),
+                  ),
+                  GoRoute(
+                    path: 'paper/:id',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, s) => PaperPage(id: s.pathParameters['id']!),
+                  ),
+                  GoRoute(
+                    path: 'edit/:id',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, s) => EditPaperPage(id: s.pathParameters['id']!),
+                  ),
+                  GoRoute(
+                    path: 'add',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, s) => AddPaperPage(section: VaultSection.values.asNameMap()[s.uri.queryParameters['section']], kind: PaperKind.values.asNameMap()[s.uri.queryParameters['kind']], replaces: s.uri.queryParameters['replaces']),
+                  ),
+                  GoRoute(
+                    path: 'share',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, s) => SharePage(ids: (s.uri.queryParameters['ids'] ?? '').split(','), purpose: SharePurpose.values.asNameMap()[s.uri.queryParameters['for']]),
+                  ),
+                  GoRoute(
+                    path: 'several',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, s) => SeveralPage(pack: PaperPack.values.asNameMap()[s.uri.queryParameters['pack']]),
+                  ),
+                  GoRoute(
+                    path: 'settings',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, _) => const VaultSettingsPage(),
+                  ),
+                ],
               ),
             ],
           ),

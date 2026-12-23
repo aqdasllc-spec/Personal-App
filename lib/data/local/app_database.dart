@@ -250,6 +250,30 @@ class LocalConflicts extends Table {
   IntColumn get resolvedAt => integer().nullable()();
 }
 
+/// Papers in the vault. [sealed] holds everything readable about a paper (name, number, drawer, words, files), encrypted
+/// with the vault key. The other columns are what reminders need while the vault is locked: days, never what the paper is.
+/// Kept on this device only (not synced).
+@DataClassName('VaultPaperRow')
+class VaultPapers extends Table {
+  TextColumn get id => text()();
+  BlobColumn get sealed => blob()();
+
+  /// The last valid day as yyyymmdd; null = never ends.
+  IntColumn get expiresDay => integer().nullable()();
+
+  /// Days before the end when reminders come, e.g. "90,30,7".
+  TextColumn get leadDays => text().withDefault(const Constant(''))();
+
+  /// 0 = in a drawer, 1 = archived, 2 = in the bin.
+  IntColumn get state => integer().withDefault(const Constant(0))();
+
+  /// Set only when "Show paper names on Home" is on.
+  TextColumn get shownName => text().nullable()();
+  IntColumn get changedAt => integer()();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
   tables: [
     Tasks,
@@ -262,6 +286,7 @@ class LocalConflicts extends Table {
     PageInk,
     ReadPages,
     ReadTime,
+    VaultPapers,
     FieldMeta,
     SyncOutbox,
     SyncState,
@@ -272,7 +297,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -376,6 +401,10 @@ class AppDatabase extends _$AppDatabase {
         // v14: reading statistics (pages read per day, time per day).
         await m.createTable(schema.readPages);
         await m.createTable(schema.readTime);
+      },
+      from14To15: (m, schema) async {
+        // v15: the vault (encrypted papers).
+        await m.createTable(schema.vaultPapers);
       },
     ),
     beforeOpen: (details) async {

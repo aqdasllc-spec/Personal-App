@@ -57,6 +57,9 @@ abstract interface class ReminderScheduler {
   /// Islamic-date reminders (ids from [islamicNotificationIds]).
   Future<void> replaceIslamicReminders(List<Reminder> reminders);
 
+  /// The same for papers in the vault that are about to end (ids from [vaultNotificationIds]).
+  Future<void> replaceVaultReminders(List<Reminder> reminders);
+
   /// Shows a prayer reminder at [Reminder.at] (a few seconds from now) with its tone, to hear how it sounds.
   Future<bool> testPrayerAlarm(Reminder r);
 
@@ -84,6 +87,8 @@ class NoopReminderScheduler implements ReminderScheduler {
   Future<void> replaceDailyAyahAlarms(List<Reminder> alarms) async {}
   @override
   Future<void> replaceIslamicReminders(List<Reminder> reminders) async {}
+  @override
+  Future<void> replaceVaultReminders(List<Reminder> reminders) async {}
   @override
   Future<bool> testPrayerAlarm(Reminder r) async => false;
   @override

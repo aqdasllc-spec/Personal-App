@@ -27,6 +27,9 @@ class FakeScheduler implements ReminderScheduler {
   Future<Set<int>> pendingIds() async => {for (final r in last) r.id};
   @override
   Future<void> replaceIslamicReminders(List<Reminder> reminders) async {}
+  List<Reminder> vault = const [];
+  @override
+  Future<void> replaceVaultReminders(List<Reminder> reminders) async => vault = reminders;
   @override
   Future<String?> takeLaunchPayload() async {
     final l = launch;

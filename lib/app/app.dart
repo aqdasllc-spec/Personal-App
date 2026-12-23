@@ -13,6 +13,7 @@ import '../features/quran/prayer/ringing_overlay.dart';
 import '../features/library/application/open_with.dart';
 import 'notification_taps.dart';
 import 'quick_actions.dart';
+import '../features/vault/application/vault_controller.dart';
 import 'router.dart';
 
 class FolioApp extends ConsumerStatefulWidget {
@@ -34,6 +35,12 @@ class _FolioAppState extends ConsumerState<FolioApp>
         ref
             .read(quickActionsProvider)
             .start(QuickAction.values, (t) => handleQuickAction(ref, t));
+        final router = ref.read(routerProvider);
+        void place() => ref.read(vaultProvider.notifier).setVisible(router.routerDelegate.currentConfiguration.uri.path.startsWith(Routes.vault));
+        router.routerDelegate.addListener(() {
+          if (mounted) place();
+        });
+        place();
         followNotificationTaps(ref);
         followOpenWith(ref);
         unawaited(ref.read(applyPrayerAnswersProvider)().catchError((Object _) => 0));
@@ -55,8 +62,10 @@ class _FolioAppState extends ConsumerState<FolioApp>
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
         lock.onBackgrounded();
+        ref.read(vaultProvider.notifier).onBackgrounded();
       case AppLifecycleState.resumed:
         lock.onResumed();
+        ref.read(vaultProvider.notifier).onResumed();
         unawaited(ref.read(applyPrayerAnswersProvider)().catchError((Object _) => 0)); // answered from a notification
         ref.read(syncControllerProvider.notifier).syncNow();
         ref.invalidate(

@@ -19,10 +19,16 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
     <!-- Added by the alarm plugin for sounds kept in shared storage; Folio copies chosen sounds into its own folder. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
+    <!-- No automatic copies to Google Drive or a new phone: vault papers stay on this phone, and the database cannot be
+         opened elsewhere without its key. Folio has its own backups. -->
     <application
         android:label="Folio"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/no_backup"
+        tools:replace="android:allowBackup,android:fullBackupContent,android:dataExtractionRules">
         <service
             android:name="com.ryanheise.audioservice.AudioService"
             android:foregroundServiceType="mediaPlayback"

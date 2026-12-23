@@ -12,10 +12,14 @@ class _Dest {
   final IconData icon, selectedIcon;
 }
 
+/// The Vault's place among the tabs.
+const vaultBranch = 3;
+
 const _dests = [
   _Dest('Home', Icons.home_outlined, Icons.home),
   _Dest('Library', Icons.auto_stories_outlined, Icons.auto_stories),
   _Dest('Planner', Icons.calendar_month_outlined, Icons.calendar_month),
+  _Dest('Vault', Icons.lock_outline, Icons.lock),
   _Dest('Settings', Icons.settings_outlined, Icons.settings),
 ];
 
@@ -50,7 +54,8 @@ class AdaptiveShell extends ConsumerWidget {
     final top = _TopBar(compact: wc == WindowClass.compact);
     final body = Column(
       children: [
-        top,
+        // the vault has its own header (it does not sync, so no sync sign either)
+        if (idx != vaultBranch) top,
         Expanded(child: shell),
       ],
     );
