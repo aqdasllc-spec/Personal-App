@@ -128,7 +128,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                               Text(
                                 s.title,
                                 style: t.headlineSmall?.copyWith(
-                                  fontFamily: 'serif',
+                                  fontFamily: 'Fraunces',
                                 ),
                               ),
                               const SizedBox(height: Space.s8),
