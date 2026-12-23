@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../design_system/brand.dart';
 import '../../design_system/tokens.dart';
 import 'auth_repository.dart';
 
@@ -66,7 +67,9 @@ class _SignInPageState extends ConsumerState<SignInPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Folio', style: t.displaySmall),
+                  const Align(alignment: AlignmentDirectional.centerStart, child: BrandLogo(size: 72)),
+                  const SizedBox(height: Space.s16),
+                  Text('Auraq', style: t.displaySmall),
                   const SizedBox(height: Space.s8),
                   Text(
                     _creating ? 'Create your account' : 'Welcome back',

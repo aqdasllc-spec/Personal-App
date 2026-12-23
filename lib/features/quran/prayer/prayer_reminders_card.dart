@@ -150,7 +150,7 @@ class _PrayerRemindersCardState extends ConsumerState<PrayerRemindersCard> with 
       if (!res.ok) await sched.testPrayerAlarm(Reminder(id: 0, at: at, title: r.title, body: r.body, payload: r.payload, tone: PrayerTone.alarm.name, insistent: r.insistent));
     } else {
       final ok = await sched.testPrayerAlarm(r);
-      message = ok ? 'It will come in 5 seconds. You can lock the screen to see how it looks.' : 'Notifications are not allowed for Folio. Allow them in the phone\'s settings.';
+      message = ok ? 'It will come in 5 seconds. You can lock the screen to see how it looks.' : 'Notifications are not allowed for Auraq. Allow them in the phone\'s settings.';
     }
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
@@ -409,7 +409,7 @@ class _PrayerRemindersCardState extends ConsumerState<PrayerRemindersCard> with 
             const SizedBox(height: Space.s4),
             if (until != null)
               Text(
-                'Set up to ${MaterialLocalizations.of(context).formatMediumDate(until)}. Opening Folio moves this forward; '
+                'Set up to ${MaterialLocalizations.of(context).formatMediumDate(until)}. Opening Auraq moves this forward; '
                 'two days before the end a notification asks you to open it once.',
                 key: const Key('prayer-until'),
                 style: t.bodySmall,
@@ -417,7 +417,7 @@ class _PrayerRemindersCardState extends ConsumerState<PrayerRemindersCard> with 
             if (battery == false) ...[
               const SizedBox(height: Space.s8),
               Text(
-                'Battery saving may delay or block Folio’s alarms on this phone.',
+                'Battery saving may delay or block Auraq’s alarms on this phone.',
                 key: const Key('battery-warning'),
                 style: t.bodySmall?.copyWith(color: c.danger),
               ),
@@ -437,7 +437,7 @@ class _PrayerRemindersCardState extends ConsumerState<PrayerRemindersCard> with 
                   children: [
                     Icon(Icons.verified_outlined, size: 18, color: QuranColors.goldDeep),
                     const SizedBox(width: Space.s8),
-                    Expanded(child: Text('Battery: Folio is allowed to run alarms on time.', key: const Key('battery-ok'), style: t.bodySmall)),
+                    Expanded(child: Text('Battery: Auraq is allowed to run alarms on time.', key: const Key('battery-ok'), style: t.bodySmall)),
                   ],
                 ),
               ),
@@ -446,12 +446,12 @@ class _PrayerRemindersCardState extends ConsumerState<PrayerRemindersCard> with 
               child: TextButton(
                 key: const Key('app-settings'),
                 onPressed: () => ref.read(batteryPortProvider).openAppSettings(),
-                child: const Text('Phone settings for Folio (Autostart on Xiaomi, Oppo, Vivo)'),
+                child: const Text('Phone settings for Auraq (Autostart on Xiaomi, Oppo, Vivo)'),
               ),
             ),
             Text(
               'Spoken reminders sound like an alarm, even in silent mode. For the others to come through Do Not Disturb, '
-              'add Folio to its exceptions.',
+              'add Auraq to its exceptions.',
               style: t.bodySmall,
             ),
           ],

@@ -1,4 +1,4 @@
-# Folio (working title) — personal library & productivity app
+# Auraq — personal library & productivity app
 
 **Sections: Home, Library, Planner, Settings** (Goals & Projects, Knowledge and the Tracker Engine were removed on 2026-11-06).
 

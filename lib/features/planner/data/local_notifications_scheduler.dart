@@ -86,7 +86,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
       );
       await _plugin.initialize(
         settings: const fln.InitializationSettings(
-          android: fln.AndroidInitializationSettings('@mipmap/ic_launcher'),
+          android: fln.AndroidInitializationSettings('ic_stat_auraq'),
           iOS: darwin,
           macOS: darwin,
         ),
@@ -463,7 +463,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
     try {
       await _plugin.show(
         id: _testNowId,
-        title: 'Folio test',
+        title: 'Auraq test',
         body: 'If you can read this, notifications work.',
         notificationDetails: _details,
       );
@@ -481,8 +481,8 @@ class LocalNotificationsScheduler implements ReminderScheduler {
       await _scheduleOne(
         _testLaterId,
         DateTime.now().add(after),
-        'Folio scheduled test',
-        'This arrived on schedule, even with Folio closed.',
+        'Auraq scheduled test',
+        'This arrived on schedule, even with Auraq closed.',
         'test',
         await _canUseExact(),
       );

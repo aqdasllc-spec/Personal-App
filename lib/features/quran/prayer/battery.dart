@@ -2,15 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Whether the phone may hold Folio's alarms back to save battery, and the way to the setting that stops it.
+/// Whether the phone may hold Auraq's alarms back to save battery, and the way to the setting that stops it.
 abstract class BatteryPort {
-  /// True when Folio is exempt (or the phone has no such limit); null when unknown.
+  /// True when Auraq is exempt (or the phone has no such limit); null when unknown.
   Future<bool?> isUnrestricted();
 
-  /// Opens the phone's battery setting for Folio. False if no screen could be opened.
+  /// Opens the phone's battery setting for Auraq. False if no screen could be opened.
   Future<bool> askUnrestricted();
 
-  /// Opens Folio's page in the phone's settings (for "Autostart" and similar on some brands).
+  /// Opens Auraq's page in the phone's settings (for "Autostart" and similar on some brands).
   Future<bool> openAppSettings();
 }
 

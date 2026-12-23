@@ -105,7 +105,7 @@ class AppLockController extends Notifier<LockState> {
   }
 
   Future<void> unlock() async {
-    final ok = await authenticator.authenticate('Unlock Folio');
+    final ok = await authenticator.authenticate('Unlock Auraq');
     state = state.copyWith(locked: !ok, failed: !ok);
   }
 }

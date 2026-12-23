@@ -30,7 +30,7 @@ class VaultBackup {
     final rows = await _db.select(_db.vaultPapers).get();
     await out.create(recursive: true);
     final day = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    final file = File(p.join(out.path, 'Folio-vault-$day.foliovault'));
+    final file = File(p.join(out.path, 'Auraq-vault-$day.foliovault'));
     if (await file.exists()) await file.delete();
     final zip = ZipFileEncoder()..create(file.path);
     try {
@@ -64,9 +64,9 @@ class VaultBackup {
         j = jsonDecode(utf8.decode(zip.findFile('vault.json')!.content as List<int>)) as Map<String, dynamic>;
         if (j['format'] != _magic) throw const FormatException();
       } catch (_) {
-        throw const VaultBackupException('This is not a Folio vault backup.');
+        throw const VaultBackupException('This is not a Auraq vault backup.');
       }
-      if (j['version'] != 1) throw const VaultBackupException('This backup was made by a newer Folio. Update the app first.');
+      if (j['version'] != 1) throw const VaultBackupException('This backup was made by a newer Auraq. Update the app first.');
       final header = j['header'] as Map<String, dynamic>, mine = await _service.header();
       if (mine != null && mine['id'] != header['id']) {
         throw const VaultBackupException('This backup belongs to another vault, so it cannot be added to this one.');

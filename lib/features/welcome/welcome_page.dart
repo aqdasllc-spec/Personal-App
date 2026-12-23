@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../design_system/brand.dart';
 import '../../design_system/tokens.dart';
 
 const welcomeDoneKey = 'welcome_done';
@@ -18,10 +19,10 @@ class WelcomeStep {
 const welcomeSteps = [
   WelcomeStep(
     Icons.auto_stories_outlined,
-    'Welcome to Folio',
+    'Welcome to Auraq',
     'Your PDF library and your planner in one calm, private place. Everything works offline.',
     [
-      'Your files stay yours: Folio keeps its own copy and never changes the original.',
+      'Your files stay yours: Auraq keeps its own copy and never changes the original.',
       'Home shows what needs you today and where you stopped reading.',
     ],
   ),
@@ -122,7 +123,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(s.icon, size: 56, color: c.accent),
+                              if (s == welcomeSteps.first) const BrandLogo(size: 72) else Icon(s.icon, size: 56, color: c.accent),
                               const SizedBox(height: Space.s16),
                               Text(
                                 s.title,

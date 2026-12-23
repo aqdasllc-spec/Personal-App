@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationUsageDescription</key>
-	<string>Folio uses your approximate location to calculate prayer times on your computer. It is not sent anywhere.</string>
+	<string>Auraq uses your approximate location to calculate prayer times on your computer. It is not sent anywhere.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleExecutable</key>

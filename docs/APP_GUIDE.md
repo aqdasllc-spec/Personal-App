@@ -1,4 +1,4 @@
-# Folio — what's inside and where to find it
+# Auraq — what's inside and where to find it
 
 Five tabs along the bottom (a side rail on tablets and desktop): **Home, Library, Planner, Vault, Settings**.
 Everything works offline. Signing in only adds syncing between your devices.
@@ -13,13 +13,13 @@ Everything works offline. Signing in only adds syncing between your devices.
   - **The five prayers** with their times: tap one to mark it prayed, tap again to take it back (missed ones are marked on the Prayer times page).
   - **Ayah or Hadith of the day**, large and centred, with the translation below. The buttons under it: Ayah / Hadith, اردو or English (remembered), **Listen**, **Share** as a picture. Tap the text to read it in full, copy it or open it in the Quran.
   - **Read the Quran**: opens it, and shows where you stopped or today's khatm pages.
-- **Prayer reminders** (Prayer times page → Reminders): a sound **per prayer**. By default a voice says the prayer's name (*Salat ul Fajr*, three times; Jumu'ah on Fridays) like an alarm, even in silent mode; or **your own sound** (pick an audio file, e.g. an Azan), or the phone's alarm, ringtone, notification sound, or vibrate only. *Keep sounding until I tap "I'm up"* makes it go on. A **second reminder** "get up and pray" comes the minutes and seconds you choose after the prayer time (e.g. before the jama'ah), for Fajr only or every prayer with a bell; by default it **says your own words** (type them; `{prayer}` becomes the prayer's name), loud, until you tap the big **I'm up** button (full screen, or the button in the notification). *Try it* plays each one in 5 seconds. **Make sure they come:** reminders are set three weeks ahead (opening Folio moves this on; two days before the end a notification asks you to open it once), *Make reminders reliable* opens the phone's battery setting, and *Phone settings for Folio* is where Xiaomi / Oppo / Vivo keep "Autostart". Tapping a reminder opens Prayer times.
+- **Prayer reminders** (Prayer times page → Reminders): a sound **per prayer**. By default a voice says the prayer's name (*Salat ul Fajr*, three times; Jumu'ah on Fridays) like an alarm, even in silent mode; or **your own sound** (pick an audio file, e.g. an Azan), or the phone's alarm, ringtone, notification sound, or vibrate only. *Keep sounding until I tap "I'm up"* makes it go on. A **second reminder** "get up and pray" comes the minutes and seconds you choose after the prayer time (e.g. before the jama'ah), for Fajr only or every prayer with a bell; by default it **says your own words** (type them; `{prayer}` becomes the prayer's name), loud, until you tap the big **I'm up** button (full screen, or the button in the notification). *Try it* plays each one in 5 seconds. **Make sure they come:** reminders are set three weeks ahead (opening Auraq moves this on; two days before the end a notification asks you to open it once), *Make reminders reliable* opens the phone's battery setting, and *Phone settings for Auraq* is where Xiaomi / Oppo / Vivo keep "Autostart". Tapping a reminder opens Prayer times.
 - **Today's prayers** (Prayer times page): tap a prayer once for prayed, twice for missed; days in a row with all five; **Qaza** to make up (missed ones are added by themselves; *Made up* takes one off; add missed days or years from the past).
 - **Did you pray?** (Prayer times page → *Sunnah, Jumu'ah and Islamic dates*): some minutes after each prayer time (20-120, always before the next prayer) a quiet notification asks, with **Prayed** and **Missed** buttons; the answer goes into today's prayers and the qaza count, even with the app closed. Prayers already marked are not asked.
 - **Jumu'ah:** set your mosque's khutbah time; on Fridays a reminder 15-90 minutes before, with the alarm sound. **Surah Al-Kahf** on Fridays and **Surah Al-Mulk** at night: a reminder at the time you choose; tap it to open the surah.
 - **Islamic dates:** the evening before Ramadan, Eid al-Fitr, Arafah, Eid al-Adha, Ashura (and the 9th), Shab-e-Barat, the last ten nights and Laylat al-Qadr (27th), and the Islamic New Year; optional **Monday and Thursday** fasts and the **white days** (13th-15th), never on the days fasting is not allowed nor in Ramadan. *Coming Islamic dates* lists the next eight with their dates. They follow the Hijri adjustment.
 - **More times today:** Ishraq / Chasht, Tahajjud (the last third of the night), the times prayer is disliked (sunrise, zawal, sunset); in Ramadan, Sehri ends and Iftar. **Mosque times** (Settings on that page): add or take away minutes per prayer. **Qibla** (top right): a compass that turns you towards the Kaaba (hold the phone flat), with the bearing in degrees.
-- **Home-screen widget** (Android: long-press the home screen → Widgets → Folio): the next prayer, its time and a live countdown; tap it to open Prayer times.
+- **Home-screen widget** (Android: long-press the home screen → Widgets → Auraq): the next prayer, its time and a live countdown; tap it to open Prayer times.
 - **Prayer times (tap *Next prayer* on Home):** all of today's times, a bell per prayer (a reminder at that time), your place (from the phone, or typed in), the calculation method (Karachi by default), Asr (Hanafi by default) and a ±2 day Hijri adjustment for local moon sighting. Calculated on the phone; nothing is sent anywhere.
 - **Khatm goal:** in the Quran, *Set a khatm goal* (7 to 60 days, from Al-Fatiha or from where you are): each day's pages, on track or how many pages behind, progress; it follows your reading by itself. Home shows today's pages under the Quran, and the **Reading** card shows the Quran pages read today next to the khatm progress.
 - **In the Quran:** every surah (search by name or number; spellings like "Yasin" or "Fatiha" work) or the 30 juz; Continue reading. Each ayah: Arabic (Uthmani script) with the Urdu (Fateh Muhammad Jalandhry), English (Saheeh International), both, or Arabic only (the translate button). **Listen** recites from any ayah with a choice of 14 reciters, optionally followed by each ayah's Urdu or English translation, and keeps going with the screen off (lock-screen controls); the ayah being recited is highlighted and kept on screen. Text size and reciter: the sliders button. Your place is remembered as you read (or tap the pin on an ayah).
@@ -41,7 +41,7 @@ Everything works offline. Signing in only adds syncing between your devices.
 - Tap a book for a preview card; tap again to read.
 
 ## Library
-- **Add PDFs** (the + button). Same file twice is detected. **Open with Folio:** tap a PDF in WhatsApp, Files, Gmail or a browser and choose Folio (or *Share* it to Folio): it is added to the Library and opened (if it is already there, that copy opens).
+- **Add PDFs** (the + button). Same file twice is detected. **Open with Auraq:** tap a PDF in WhatsApp, Files, Gmail or a browser and choose Auraq (or *Share* it to Auraq): it is added to the Library and opened (if it is already there, that copy opens).
 - **More room for books:** the title, search and buttons slide away while you scroll down and come back as you scroll up.
 - **Shelf style** (Settings → Library): *Classic* (rows of spines), *Turning books* (tap a spine and the book turns to show its cover, with its progress in a card at the bottom; tap the cover or Read to open it, Put back to return it) or *Glass cabinets* (the Library opens on a wall of small glass cabinets, one per shelf plus *Unsorted*; tap one and its doors swing open onto two rows of books that turn the same way; the phone's Back closes the cabinet). While you search, filter, show favourites or rearrange, Glass cabinets shows the books on open shelves. *Cover carousel*: the covers stand in a 3D row; swipe, use the arrows or tap a side cover to bring it to the middle; the middle one shows its progress with More and Read. The **full-screen** button (top right) shows the covers as big as the screen allows, on a soft wash of the book's colour, with when you last read it; Close (or Back) returns to the shelf at the same book.
 - **Spotlight search** (Settings → Library, on by default): on the shelf, searching keeps every book in place, greys out the others and lights up the matches with a gold glow, and scrolls to the first one. Turn it off to have the search hide the other books instead (Grid, List and the carousel always do that).
@@ -75,7 +75,7 @@ Everything works offline. Signing in only adds syncing between your devices.
 | Scanned or handwritten PDF | See below |
 
 ### Scanned and handwritten PDFs
-- Folio checks each book the first time you open it. If it is a **scan** (pictures of pages) a blue banner offers **Make searchable**.
+- Auraq checks each book the first time you open it. If it is a **scan** (pictures of pages) a blue banner offers **Make searchable**.
 - It then reads the pages on your phone (offline, a page at a time). You can **Stop** and carry on later. Searching then finds words in scans and marks the line on the page.
 - Any book: ⋮ menu → **Make searchable (scans, handwriting)**; **Text of this page** shows and copies what was read; **Read the pages again** redoes it.
 - Honest limits: works for printed text in Latin script (English and most European languages). **Handwriting is often not recognised**, and faint or skewed scans give weaker results. Phones and tablets only.
@@ -87,15 +87,15 @@ Everything works offline. Signing in only adds syncing between your devices.
 - Events live on the same timeline.
 
 ## Vault
-Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. They are never synced and are not in Folio's normal backup.
+Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. They are never synced and are not in Auraq's normal backup.
 
 - **First time:** choose a passphrase, then write down the **recovery code**. If you lose both, nobody can open the vault.
 - **Opening:** fingerprint or passphrase. It locks a minute after you leave it (Vault settings: at once to 5 minutes). After 5 wrong tries you wait 30 minutes. Your phone may accept its own PIN instead of a fingerprint; switch *Open with fingerprint* off if others know that PIN.
 - **Find:** type a name, a number, or a word written inside the paper. **Expired / Renew soon / Fine** show just those papers.
 - **Your IDs** are cards on top, each with a share button. **Drawers** below: Education, Career and CV, Medical, Money and tax, Home and vehicle, Family, Photo and signature, All papers. *Dates and list* shows days left or expired for everything in a drawer.
-- **Add a paper:** scan, file or photo. Folio reads the end date when it can; always check it. *It never ends* is for degrees and letters.
+- **Add a paper:** scan, file or photo. Auraq reads the end date when it can; always check it. *It never ends* is for degrees and letters.
 - **Add the new one** (on an expired paper): the old one goes to the archive, not the bin.
-- **Share a copy:** choose what it is for. Folio writes that across the copy, can black out the number (if it cannot find it, you cover it by hand, or nothing is sent) and can put a password on the PDF. A copy that was sent cannot be taken back.
+- **Share a copy:** choose what it is for. Auraq writes that across the copy, can black out the number (if it cannot find it, you cover it by hand, or nothing is sent) and can put a password on the PDF. A copy that was sent cannot be taken back.
 - **Ready to send:** job, visa and university packs, with what is missing. *Send several* makes one PDF of any papers.
 - **Reminders** before a paper ends, on the day, and weekly for a month after. They do not name the paper unless you switch that on.
 - **Backup:** Vault settings → *Save an encrypted backup*. It opens with your passphrase or recovery code. **Without it, a lost phone means lost papers.**
@@ -110,7 +110,7 @@ Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. 
 - **Help**: replay the welcome tour, gesture cheat-sheet.
 
 ## App-icon shortcuts (Android)
-Press and hold the Folio icon: **Continue reading**, **Add a task**, **Planner: today**, **Library**.
+Press and hold the Auraq icon: **Continue reading**, **Add a task**, **Planner: today**, **Library**.
 
 ---
 Not built yet: a Windows/macOS text-recogniser, syncing reading statistics, downloading recitations for offline listening, Quran bookmarks in sync.

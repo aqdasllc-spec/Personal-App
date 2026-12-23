@@ -122,7 +122,7 @@ class NoopRinger implements PrayerRinger {
 }
 
 /// Whether an alarm set for [at] that is no longer wanted may be cancelled at [now]: only one still to come. An alarm
-/// whose time has come is ringing (or just rang), and opening Folio from it must never silence it (that is what
+/// whose time has come is ringing (or just rang), and opening Auraq from it must never silence it (that is what
 /// "I'm up" is for); a leftover from hours ago is cleared.
 bool mayCancel(DateTime at, DateTime now) =>
     at.isAfter(now.add(const Duration(seconds: 5))) || at.isBefore(now.subtract(const Duration(hours: 3)));
@@ -224,7 +224,7 @@ class AlarmRinger implements PrayerRinger {
       vibrate: true,
       // the "get up" reminder that keeps going is at full volume, and stays there
       volumeSettings: again && r.insistent ? const VolumeSettings.fixed(volume: 1, volumeEnforced: true) : const VolumeSettings.fixed(),
-      notificationSettings: NotificationSettings(title: r.title, body: r.body, stopButton: "I'm up · اٹھ گیا"),
+      notificationSettings: NotificationSettings(title: r.title, body: r.body, stopButton: "I'm up · اٹھ گیا", icon: 'ic_stat_auraq'),
       warningNotificationOnKill: false,
       androidStopAlarmOnTermination: false,
       allowAlarmOverlap: true,

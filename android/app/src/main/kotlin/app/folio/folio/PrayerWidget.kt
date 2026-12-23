@@ -64,7 +64,7 @@ class PrayerWidget : AppWidgetProvider() {
             if (n == null) {
                 views.setTextViewText(R.id.prayer_widget_name, "Prayer times")
                 views.setTextViewText(R.id.prayer_widget_urdu, "")
-                views.setTextViewText(R.id.prayer_widget_time, "Open Folio to set your place")
+                views.setTextViewText(R.id.prayer_widget_time, "Open Auraq to set your place")
                 views.setViewVisibility(R.id.prayer_widget_countdown, View.GONE)
             } else {
                 views.setTextViewText(R.id.prayer_widget_name, n.english)

@@ -79,7 +79,7 @@ class _SettingsState extends ConsumerState<_Settings> {
 
   Future<void> _backup() => _do(() async {
     final f = await _c.backupFile();
-    final sent = await _c.outside(() => ref.read(shareFileProvider)(f, 'Folio vault backup'));
+    final sent = await _c.outside(() => ref.read(shareFileProvider)(f, 'Auraq vault backup'));
     if (sent) await _c.noteBackup();
     if (mounted) vaultSay(context, sent ? 'Backup handed over. Keep it off this phone. It opens with your vault passphrase.' : 'No backup was saved.');
   });
@@ -278,7 +278,7 @@ class _HistoryPage extends StatelessWidget {
       return VaultScaffold(
         title: 'Sharing history',
         children: [
-          Text('Folio knows when and why a copy left, but not who received it.', style: TextStyle(color: context.colors.textMuted)),
+          Text('Auraq knows when and why a copy left, but not who received it.', style: TextStyle(color: context.colors.textMuted)),
           if (all.isEmpty) const Padding(padding: EdgeInsets.all(40), child: Text('Nothing shared yet.', textAlign: TextAlign.center)) else VaultCard(children: [for (final (p, s) in all) ListTile(contentPadding: EdgeInsets.zero, title: Text(p.name), subtitle: Text('${longDate(s.at)}, ${s.purpose}'))]),
         ],
       );

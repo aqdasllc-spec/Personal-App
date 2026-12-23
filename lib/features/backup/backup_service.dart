@@ -65,7 +65,7 @@ class RestoreResult {
   int get added => tasks + events + books + shelves;
 }
 
-/// One-file backup of everything Folio keeps on this device: tasks, events, shelves, books and the PDFs.
+/// One-file backup of everything Auraq keeps on this device: tasks, events, shelves, books and the PDFs.
 ///
 /// Format: a zip with `manifest.json`, `data.json` and `files/<bookId>.pdf`. The file is NOT encrypted
 /// (documented in the UI). Restore only ever ADDS what is missing; it never deletes or overwrites.
@@ -116,7 +116,7 @@ class BackupService {
     await into.create(recursive: true);
     String two(int n) => n.toString().padLeft(2, '0');
     final name =
-        'folio-backup-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}${two(now.second)}.folio';
+        'auraq-backup-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}${two(now.second)}.folio';
     final out = File(p.join(into.path, name));
     final tmp = File('${out.path}.part');
     if (await tmp.exists()) await tmp.delete();
@@ -278,7 +278,7 @@ class BackupService {
       archive = ZipDecoder().decodeStream(InputFileStream(path));
     } catch (_) {
       throw BackupException(
-        'This is not a Folio backup (or the file is damaged).',
+        'This is not a Auraq backup (or the file is damaged).',
       );
     }
     ArchiveFile? find(String n) =>
@@ -286,7 +286,7 @@ class BackupService {
     final m = find('manifest.json'), d = find('data.json');
     if (m == null || d == null) {
       throw BackupException(
-        'This is not a Folio backup (or the file is damaged).',
+        'This is not a Auraq backup (or the file is damaged).',
       );
     }
     final Map<String, dynamic> manifest;
@@ -306,13 +306,13 @@ class BackupService {
       rethrow;
     } catch (_) {
       throw BackupException(
-        'This is not a Folio backup (or the file is damaged).',
+        'This is not a Auraq backup (or the file is damaged).',
       );
     }
     if ((manifest['version'] as int? ?? 99) > version ||
         (manifest['schema'] as int? ?? 99) > _db.schemaVersion) {
       throw BackupException(
-        'This backup was made by a newer version of Folio. Update the app first.',
+        'This backup was made by a newer version of Auraq. Update the app first.',
       );
     }
     return (archive, manifest, data);

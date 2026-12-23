@@ -159,7 +159,7 @@ class BackupCrypto {
           !_hasMagic(header) ||
           header[8] != version) {
         throw DamagedBackupException(
-          'This is not a valid encrypted Folio backup.',
+          'This is not a valid encrypted Auraq backup.',
         );
       }
       final d = header.buffer.asByteData(header.offsetInBytes);

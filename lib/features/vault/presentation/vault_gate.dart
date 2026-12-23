@@ -391,7 +391,7 @@ class _VaultLockScreenState extends ConsumerState<VaultLockScreen> {
     } on VaultWaitException catch (e) {
       if (mounted) _waitFor(e.until);
     } catch (_) {
-      if (mounted) setState(() => _error = 'The vault could not be opened. Your papers are still here; close Folio and try again.');
+      if (mounted) setState(() => _error = 'The vault could not be opened. Your papers are still here; close Auraq and try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../design_system/brand.dart';
 import '../../design_system/components.dart';
 import '../../design_system/tokens.dart';
 import '../providers.dart';
@@ -83,9 +84,12 @@ class AdaptiveShell extends ConsumerWidget {
                           Space.s16,
                           Space.s16,
                         ),
-                        child: Text(
-                          'Folio',
-                          style: Theme.of(context).textTheme.headlineSmall,
+                        child: Row(
+                          children: [
+                            const BrandLogo(size: 32),
+                            const SizedBox(width: Space.s12),
+                            Expanded(child: Text('Auraq', style: Theme.of(context).textTheme.headlineSmall)),
+                          ],
                         ),
                       ),
                       for (var i = 0; i < _dests.length; i++)
@@ -243,7 +247,7 @@ class _TopBar extends ConsumerWidget {
       child: Row(
         children: [
           if (compact)
-            Text('Folio', style: Theme.of(context).textTheme.titleLarge),
+            Text('Auraq', style: Theme.of(context).textTheme.titleLarge),
           const Spacer(),
           Flexible(child: SyncChip(phase: status.phase, pending: status.pending)),
         ],

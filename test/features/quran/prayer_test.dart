@@ -425,7 +425,7 @@ void main() {
       expect(sched.asked, isTrue, reason: 'notification permission asked when the first reminder is turned on');
       expect(env.ringer.alarms, isNotEmpty, reason: 'spoken by default: rung by the alarm');
       expect(env.ringer.alarms.every((r) => r.title.contains('Asr') && r.speech == 'Salat ul Asr'), isTrue);
-      expect(sched.prayer.single.payload, 'prayer-renew', reason: 'only the "open Folio" nudge is a notification');
+      expect(sched.prayer.single.payload, 'prayer-renew', reason: 'only the "open Auraq" nudge is a notification');
 
       // the second reminder: 2 min 15 s after Fajr, alarm sound, keeps ringing; try it
       await center(t, find.byKey(const Key('prayer-second')));
@@ -467,7 +467,7 @@ void main() {
     });
 
     testWidgets('location refused: says why; entering the place by hand works; bad numbers are explained', (t) async {
-      final (env, _) = await open(t, location: _Location(null, 'Folio may not use your location.'));
+      final (env, _) = await open(t, location: _Location(null, 'Auraq may not use your location.'));
       await t.ensureVisible(find.byKey(const Key('prayer-strip')));
       await t.pump();
       await t.tap(find.byKey(const Key('prayer-strip')));

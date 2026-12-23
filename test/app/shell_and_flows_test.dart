@@ -210,7 +210,7 @@ void main() {
       final env = await TestEnv.create(lockEnabled: true);
       await t.pumpWidget(env.app);
       await t.pumpAndSettle();
-      expect(find.text('Folio is locked'), findsOneWidget);
+      expect(find.text('Auraq is locked'), findsOneWidget);
       expect(find.byKey(const Key('home-quick-add')), findsNothing, reason: 'content must not be visible while locked');
       env.authenticator.succeed = false;
       await t.tap(find.text('Unlock'));

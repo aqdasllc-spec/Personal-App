@@ -49,6 +49,7 @@ class AudioServiceControls implements MediaControls {
         builder: _Handler.new,
         config: const AudioServiceConfig(
           androidNotificationChannelId: 'app.folio.listen',
+          androidNotificationIcon: 'drawable/ic_stat_auraq',
           androidNotificationChannelName: 'Reading aloud',
           androidNotificationOngoing: false,
           androidStopForegroundOnPause: false,

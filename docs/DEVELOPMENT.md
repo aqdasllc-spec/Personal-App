@@ -81,7 +81,7 @@ The repository is public, so the release signing key is **never committed**. The
      --dart-define=SUPABASE_URL=https://<ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>
    ```
    (`android/key.properties` also works; it is git-ignored.) Without a key file the release build falls back to the debug key, which will not update an installed copy.
-   To try a build without the key, set `FOLIO_PREVIEW=1`: it makes a separate app, "Folio Preview", that installs next to the real one and shares no data with it.
+   To try a build without the key, set `FOLIO_PREVIEW=1`: it makes a separate app, "Auraq Preview", that installs next to the real one and shares no data with it.
 4. Check: `apksigner verify --print-certs` must show `CN=Folio, O=aqdasllc` and SHA-256 `68:71:B3:11:0E:A3:1D:0B:89:FC:7D:F9:E7:60:AB:DE:F4:21:BF:DA:F9:E6:9C:BC:2C:CD:24:D0:EE:23:B5:74`.
 
 Build machine notes: the Android SDK comes from `dl.google.com` (allowed in the `personal-app` cloud environment). If Maven Central answers 429 (rate limit), a local Gradle init script can rewrite `repo.maven.apache.org` to `https://maven-central.storage-download.googleapis.com/maven2/`.
@@ -93,7 +93,7 @@ Build machine notes: the Android SDK comes from `dl.google.com` (allowed in the 
 The app asks `api.github.com/repos/aqdasllc-spec/Personal-App/releases/latest` once a day (`lib/features/update/`). Users see a release when all of this is true:
 1. `version:` in `pubspec.yaml` has a higher build number (after the `+`) than the installed app, and the APK is built **with the release key** (above). With another key the app refuses it.
 2. A GitHub release exists, not a draft or pre-release, tagged exactly `v<version>+<build>`, for example `v1.1.0+13`.
-3. The APK is attached under a name ending in `.apk` without "preview" in it (Folio Preview only takes files with "preview" in the name). GitHub adds the SHA-256 checksum the app verifies.
+3. The APK is attached under a name ending in `.apk` without "preview" in it (Auraq Preview only takes files with "preview" in the name). GitHub adds the SHA-256 checksum the app verifies.
 4. The release text is what users read under "What's new": short lines, `- ` bullets.
 
 The app only downloads after a tap, checks size, checksum, package name and signing key, and then Android's installer asks the user. If the repository is renamed or made private, change `updateRepo` first: the check needs a public address. Google Play does not allow apps to update themselves this way; remove it (and `REQUEST_INSTALL_PACKAGES`) for a Play version.

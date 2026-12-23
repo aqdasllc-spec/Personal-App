@@ -650,7 +650,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                 child: EmptyState(
                                   icon: Icons.auto_stories_outlined,
                                   title: 'Your library is empty',
-                                  message: 'Add PDFs from your device. Folio keeps its own copy; your original files are never changed.',
+                                  message: 'Add PDFs from your device. Auraq keeps its own copy; your original files are never changed.',
                                   actionLabel: 'Add PDFs',
                                   onAction: _import,
                                 ),

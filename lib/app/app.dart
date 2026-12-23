@@ -85,7 +85,7 @@ class _FolioAppState extends ConsumerState<FolioApp>
       }
     });
     return MaterialApp.router(
-      title: 'Folio',
+      title: 'Auraq',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),

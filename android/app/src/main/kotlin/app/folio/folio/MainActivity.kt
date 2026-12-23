@@ -17,7 +17,7 @@ import io.flutter.plugin.common.MethodChannel
 import com.ryanheise.audioservice.AudioServiceFragmentActivity
 
 class MainActivity : AudioServiceFragmentActivity() {
-    // "Open with Folio" / "Share to Folio": a PDF handed over by another app, copied into the cache for Dart to add.
+    // "Open with Auraq" / "Share to Auraq": a PDF handed over by another app, copied into the cache for Dart to add.
     private var pendingPdf: String? = null
     private var openChannel: MethodChannel? = null
 

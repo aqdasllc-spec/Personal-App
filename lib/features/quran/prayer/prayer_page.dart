@@ -538,7 +538,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           const SizedBox(height: Space.s16),
           Text(
             'Times are calculated on your phone with the standard astronomical method for the authority you choose; mosques may '
-            'add a few minutes (set those under Mosque times). Reminders are set three weeks ahead and renewed each time you open Folio.',
+            'add a few minutes (set those under Mosque times). Reminders are set three weeks ahead and renewed each time you open Auraq.',
             style: t.bodySmall,
           ),
         ],

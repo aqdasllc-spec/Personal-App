@@ -1371,7 +1371,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
           : const EmptyState(
               icon: Icons.broken_image_outlined,
               title: 'The file is missing',
-              message: 'Folio can\'t find this book\'s PDF on this device. Remove it and add the PDF again.',
+              message: 'Auraq can\'t find this book\'s PDF on this device. Remove it and add the PDF again.',
             ),
     );
   }

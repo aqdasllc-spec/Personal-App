@@ -29,8 +29,8 @@ final backupSharerProvider = Provider<Future<bool> Function(File)>(
     final r = await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path)],
-        subject: 'Folio backup',
-        text: 'Folio backup',
+        subject: 'Auraq backup',
+        text: 'Auraq backup',
       ),
     );
     return r.status != ShareResultStatus.dismissed;

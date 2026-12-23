@@ -17,7 +17,7 @@ Future<void> io(WidgetTester t, {int rounds = 8}) async {
 }
 
 void main() {
-  testWidgets('"Open with Folio": the PDF is added to the Library and opened; again later: the same book, not a copy; the cache copy is removed', (t) async {
+  testWidgets('"Open with Auraq": the PDF is added to the Library and opened; again later: the same book, not a copy; the cache copy is removed', (t) async {
     t.view.physicalSize = const Size(411, 890);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);

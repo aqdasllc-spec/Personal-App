@@ -69,7 +69,7 @@ void main() {
   test('round trip: a new device gets the same tasks, events, shelves, books and PDFs back', () async {
     await seed();
     final file = await a.backup.create(work);
-    expect(file.path, endsWith('folio-backup-20261106-143005.folio'));
+    expect(file.path, endsWith('auraq-backup-20261106-143005.folio'));
     final info = await a.backup.inspect(file.path);
     expect((info.tasks, info.events, info.shelves, info.books, info.files), (2, 1, 1, 2, 2), reason: 'soft-deleted tasks are not backed up');
 
@@ -179,7 +179,7 @@ void main() {
   test('not a backup / damaged / tampered / too new: refused with a clear message, nothing changed', () async {
     await seed();
     final junk = File('${work.path}/x.folio')..writeAsStringSync('hello');
-    await expectLater(a.backup.inspect(junk.path), throwsA(isA<BackupException>().having((e) => e.message, 'message', contains('not a Folio backup'))));
+    await expectLater(a.backup.inspect(junk.path), throwsA(isA<BackupException>().having((e) => e.message, 'message', contains('not a Auraq backup'))));
     await expectLater(a.backup.inspect('${work.path}/missing.folio'), throwsA(isA<BackupException>()));
 
     final good = await a.backup.create(work);
