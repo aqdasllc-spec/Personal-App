@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// Display serif for titles; UI sans for everything else. Fonts (Fraunces, Inter - both OFL)
-/// are NOT bundled yet: until they are added under assets/fonts the platform serif/sans
-/// fallbacks are used. Tracked in docs/06 Phase 1 checklist.
+/// Display serif for titles; UI sans for everything else (Fraunces and Inter, both OFL, bundled in assets/fonts).
 const _serif = 'Fraunces';
 const _sans = 'Inter';
 // ScheherazadeNew (bundled for the Quran corner) covers Arabic and Urdu letters and signs such as ﷺ wherever they
@@ -20,6 +18,9 @@ ThemeData buildTheme(Brightness b) {
     onPrimary: c.onAccent,
     secondary: c.brass,
     onSecondary: c.onAccent,
+    // quiet buttons, chosen chips and the empty part of progress bars; brass here would shout
+    secondaryContainer: c.accentSoft,
+    onSecondaryContainer: c.text,
     error: c.danger,
     onError: c.onAccent,
     surface: c.surface,
@@ -57,17 +58,21 @@ ThemeData buildTheme(Brightness b) {
     colorScheme: scheme,
     scaffoldBackgroundColor: c.bg,
     dividerColor: c.border,
+    fontFamily: _sans, // styles not listed below
+    fontFamilyFallback: _sansFallback,
     extensions: [c],
     textTheme: TextTheme(
       displaySmall: display(32, 40),
       headlineSmall: display(24, 32),
       titleLarge: display(20, 28),
       titleMedium: ui(16, 24, w: FontWeight.w600),
+      titleSmall: ui(14, 20, w: FontWeight.w600),
       bodyLarge: ui(16, 24),
       bodyMedium: ui(14, 20),
       labelLarge: ui(14, 20, w: FontWeight.w600),
       bodySmall: ui(12, 16, color: c.textMuted),
     ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent, linearTrackColor: c.surface2),
     cardTheme: CardThemeData(
       color: c.surface,
       elevation: 0,

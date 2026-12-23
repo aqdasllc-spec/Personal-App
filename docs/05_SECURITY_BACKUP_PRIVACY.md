@@ -32,6 +32,7 @@ Supabase Auth: email/password (+ optional OAuth), email verification, **TOTP MFA
 | Local blobs (PDFs/attachments) | OS file protection by default; optional "encrypt library" using per-file AES-256-GCM (XChaCha20 alternative) — trade-off: PDF streaming/seek cost, so default OFF for large PDFs, ON for attachments marked sensitive (D-8) | TLS 1.2+ |
 | Cloud DB/storage | Supabase-managed encryption at rest | TLS |
 | Backups / exports | **AES-256-GCM**, key = Argon2id(passphrase, salt) → HKDF; format versioned | n/a |
+| Vault papers (names, dates, numbers, files) | **AES-256-GCM** with a random vault key that is in memory only while the vault is open. The key is stored wrapped three ways: Argon2id(passphrase), Argon2id(recovery code), and optionally in the OS secure store behind the fingerprint prompt. Only the end date and reminder days are outside the encrypted record, so reminders work while locked (inside the encrypted database) | Never synced |
 | Optional E2EE for cloud (future) | Not in v1. Note: with E2EE, server-side search/AI/scan are impossible; revisit via D-8 | |
 
 ## 5. Storage permissions
@@ -54,6 +55,8 @@ Sync is **not** backup (a bad edit or delete syncs everywhere), so three indepen
 1. **Local backup:** scheduled (daily/weekly) + before every migration/restore: SQLite `VACUUM INTO` consistent snapshot + blob manifest → `.folio-backup` (zip: `manifest.json`, `db.sqlite`, `blobs/…` optional, `checksums`), encrypted if a passphrase is set. Destination: app folder or user-chosen folder (desktop; Android SAF; iOS Files/iCloud Drive). Rotation: keep last N.
 2. **Cloud backup:** same archive format uploaded to the private `backups` bucket via resumable upload; versions retained (default 5); separate from live sync rows so a sync bug cannot corrupt it.
 3. **Manual encrypted export:** user-initiated; choose scope (everything / library only / structured data only / attachments), format `.folio-backup` plus human-readable exports (CSV per tracker, Markdown per note, annotations JSON, annotated PDFs).
+
+4. **Vault backup:** a separate `.foliovault` file whose contents stay encrypted with the vault key; the normal backup leaves the vault out. Restoring only adds papers. Android's own cloud backup is switched off (`allowBackup=false` and data-extraction rules).
 
 **Restore:** pick archive → verify signature/checksums and schema version → preview contents (counts, dates) → choose *replace* or *merge as new workspace* → auto-snapshot of current state → restore into temp DB → integrity check (`PRAGMA integrity_check`, FK check) → atomic swap → rebuild FTS/caches → mark all rows dirty for sync **as a conflict-aware merge**, never silently overwriting newer cloud data (user sees a diff summary).
 **Status UI:** last backup date per mechanism, size, verification result (periodic background *verify*: re-read archive, check hashes; monthly *test-restore* into temp DB), warnings if > 7 days old.

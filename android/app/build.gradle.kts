@@ -13,6 +13,9 @@ val keyPropsFile = System.getenv("FOLIO_KEY_PROPERTIES")?.let { file(it) } ?: ro
 val keyProps = Properties().apply { if (keyPropsFile.exists()) keyPropsFile.inputStream().use { load(it) } }
 val hasReleaseKey = keyProps.getProperty("storeFile") != null
 
+// FOLIO_PREVIEW=1: a separate app, "Folio Preview", that installs next to the real one and shares no data with it.
+val isPreview = System.getenv("FOLIO_PREVIEW") == "1"
+
 android {
     namespace = "app.folio.folio"
     compileSdk = flutter.compileSdkVersion
@@ -38,6 +41,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        if (isPreview) applicationIdSuffix = ".preview"
+        manifestPlaceholders["appLabel"] = if (isPreview) "Folio Preview" else "Folio"
     }
 
     signingConfigs {

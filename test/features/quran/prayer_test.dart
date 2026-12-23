@@ -408,6 +408,8 @@ void main() {
       final (env, sched) = await open(t);
       expect(find.byKey(const Key('prayer-strip-setup')), findsOneWidget);
       expect(find.byKey(const Key('prayer-strip-hijri')), findsOneWidget);
+      await t.ensureVisible(find.byKey(const Key('prayer-strip')));
+      await t.pump();
       await t.tap(find.byKey(const Key('prayer-strip')));
       await wait(t, 6);
       expect(find.byKey(const Key('prayer-page')), findsOneWidget);
@@ -466,6 +468,8 @@ void main() {
 
     testWidgets('location refused: says why; entering the place by hand works; bad numbers are explained', (t) async {
       final (env, _) = await open(t, location: _Location(null, 'Folio may not use your location.'));
+      await t.ensureVisible(find.byKey(const Key('prayer-strip')));
+      await t.pump();
       await t.tap(find.byKey(const Key('prayer-strip')));
       await wait(t, 6);
       await t.tap(find.byKey(const Key('prayer-locate')));

@@ -97,4 +97,14 @@ void main() {
     final idx = (await db.customSelect("SELECT name FROM sqlite_master WHERE type = 'index'").get()).map((r) => r.read<String>('name')).toSet();
     expect(idx, containsAll(['tasks_due', 'tasks_planned', 'events_start']));
   });
+
+  test('upgrade from v14 keeps the data and adds an empty vault', () async {
+    final schema = await verifier.schemaAt(14);
+    schema.rawDatabase.execute("INSERT INTO tasks (id, title, created_at) VALUES ('t1', 'Pay rent', 1)");
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, db.schemaVersion);
+    expect((await db.select(db.tasks).getSingle()).title, 'Pay rent');
+    expect(await db.select(db.vaultPapers).get(), isEmpty);
+  });
 }

@@ -22,7 +22,7 @@
     <!-- No automatic copies to Google Drive or a new phone: vault papers stay on this phone, and the database cannot be
          opened elsewhere without its key. Folio has its own backups. -->
     <application
-        android:label="Folio"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

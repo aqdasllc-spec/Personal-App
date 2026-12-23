@@ -229,27 +229,32 @@ void main() {
       await t.pump(const Duration(seconds: 1));
     }
 
-    testWidgets('the cabinet is low and full width; Urdu/English and Ayah/Hadith switch; the language is remembered', (t) async {
+    testWidgets('the cabinet is full width with the ayah centred; Urdu/English and Ayah/Hadith switch; the language is remembered', (t) async {
       final env = await open(t);
       final cab = t.getRect(find.byKey(const Key('quran-cabinet')));
       expect(cab.width, closeTo(411 - 32, 1), reason: 'full width');
-      // with real fonts about 250 px of 890 (the test font is wider, so lines wrap more): a band, not the page
-      expect(cab.height, lessThan(340), reason: 'a band, not the whole page (Home is ${t.view.physicalSize.height} high)');
+      expect(t.widget<Text>(find.byKey(const Key('daily-arabic'))).textAlign, TextAlign.center);
       expect(find.byKey(const Key('daily-arabic')), findsOneWidget, reason: 'the ayah is shown first');
       // Urdu by default: the translation is in Urdu script
       expect(RegExp(r'[؀-ۿ]').hasMatch(textOf(t, find.byKey(const Key('daily-translation')))), isTrue);
 
+      await t.ensureVisible(find.byKey(const Key('daily-lang-english')));
+      await t.pump();
       await t.tap(find.byKey(const Key('daily-lang-english')));
       await wait(t, 3);
       expect(textOf(t, find.byKey(const Key('daily-translation'))), matches(RegExp(r'^[\x00-\x7F\[\]]')));
       expect(await t.runAsync(() => env.store.state('quran_daily_lang')), 'en');
 
+      await t.ensureVisible(find.byKey(const Key('daily-tab-hadith')));
+      await t.pump();
       await t.tap(find.byKey(const Key('daily-tab-hadith')));
       await wait(t, 3);
       expect(find.byKey(const Key('daily-arabic')), findsNothing);
       expect(t.widget<Text>(find.byKey(const Key('daily-reference'))).data, startsWith('Sahih al-Bukhari '));
       expect(textOf(t, find.byKey(const Key('daily-translation'))), startsWith('Narrated '));
 
+      await t.ensureVisible(find.byKey(const Key('daily-lang-urdu')));
+      await t.pump();
       await t.tap(find.byKey(const Key('daily-lang-urdu')));
       await wait(t, 3);
       expect(t.widget<Text>(find.byKey(const Key('daily-reference'))).data, startsWith('صحیح بخاری'));
@@ -259,6 +264,8 @@ void main() {
 
     testWidgets('tapping the Quran lights the lamp and opens the contents; a surah shows Arabic with the chosen translation', (t) async {
       final env = await open(t);
+      await t.ensureVisible(find.byKey(const Key('quran-open')));
+      await t.pump();
       await t.tap(find.byKey(const Key('quran-open')));
       await wait(t, 10);
       expect(find.byKey(const Key('surah-list')), findsOneWidget);
@@ -319,6 +326,8 @@ void main() {
 
     testWidgets('a surah other than 1 and 9 opens with the Bismillah; Back returns; Home then offers Continue', (t) async {
       await open(t);
+      await t.ensureVisible(find.byKey(const Key('quran-open')));
+      await t.pump();
       await t.tap(find.byKey(const Key('quran-open')));
       await wait(t, 10);
       await t.tap(find.byKey(const Key('surah-2')));
@@ -338,6 +347,8 @@ void main() {
 
     testWidgets('contents: the title fits; the Para tab names each para; an ayah ending a ruku is marked ع', (t) async {
       await open(t);
+      await t.ensureVisible(find.byKey(const Key('quran-open')));
+      await t.pump();
       await t.tap(find.byKey(const Key('quran-open')));
       await wait(t, 10);
       expect(find.byKey(const Key('quran-title')), findsOneWidget);
@@ -359,6 +370,8 @@ void main() {
 
     testWidgets('Quran settings: Madinah script instead of Indo-Pak; another Urdu translation (Roman Urdu reads left to right)', (t) async {
       final env = await open(t);
+      await t.ensureVisible(find.byKey(const Key('quran-open')));
+      await t.pump();
       await t.tap(find.byKey(const Key('quran-open')));
       await wait(t, 10);
       await t.tap(find.byKey(const Key('surah-1')));
@@ -396,6 +409,8 @@ void main() {
 
     testWidgets('the full ayah of the day: both languages a tap apart, Listen plays just those ayahs, Copy copies', (t) async {
       final env = await open(t);
+      await t.ensureVisible(find.byKey(const Key('daily-open')));
+      await t.pump();
       await t.tap(find.byKey(const Key('daily-open')));
       await wait(t, 4);
       expect(find.byKey(const Key('daily-sheet')), findsOneWidget);
@@ -437,8 +452,12 @@ void main() {
 
     testWidgets('share the hadith of the day as a picture: parchment card, Urdu / English / both, handed to the share sheet', (t) async {
       final env = await open(t, share: true);
+      await t.ensureVisible(find.byKey(const Key('daily-tab-hadith')));
+      await t.pump();
       await t.tap(find.byKey(const Key('daily-tab-hadith')));
       await wait(t, 3);
+      await t.ensureVisible(find.byKey(const Key('daily-open')));
+      await t.pump();
       await t.tap(find.byKey(const Key('daily-open')));
       await wait(t, 4);
       final sheet = find.descendant(of: find.byKey(const Key('daily-sheet')), matching: find.byType(Scrollable)).first;

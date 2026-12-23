@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/quick_actions.dart';
+import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../data/local/app_database.dart';
 import '../../design_system/components.dart';
 import '../../design_system/tokens.dart';
-import '../backup/backup_controller.dart';
 import '../library/application/library_controller.dart';
 import '../library/domain_reading_stats.dart';
 import '../library/presentation/book_peek.dart';
@@ -19,9 +19,13 @@ import '../planner/presentation/planner_widgets.dart';
 import '../quran/application/quran_providers.dart' show DailyLang, dailyLangProvider, khatmProvider, quranTodayProvider;
 import '../quran/data/quran_data.dart' show QuranData;
 import '../quran/domain/khatm.dart';
+import '../quran/prayer/prayer.dart' show hijriEnglish, hijriUrdu;
+import '../quran/prayer/prayer_providers.dart' show prayerSettingsProvider;
 import '../quran/presentation/quran_cabinet.dart';
-import '../quran/presentation/quran_style.dart' show urduText;
+import '../quran/presentation/quran_style.dart' show urduDigits, urduText;
+import '../vault/presentation/vault_style.dart' show vaultTitle;
 import '../welcome/welcome_page.dart';
+import 'attention.dart';
 
 /// Home: what needs attention today, what is coming up, and where you stopped reading.
 class HomePage extends ConsumerWidget {
@@ -48,51 +52,39 @@ class HomePage extends ConsumerWidget {
             final today = s.today;
             final agenda = dayAgenda(today, s.tasks, s.events, today: today);
             final upcoming = _upcoming(s, today);
-            final cards = <Widget>[
-              _TodayCard(agenda: agenda, today: today),
-              if (upcoming.isNotEmpty) _UpcomingCard(items: upcoming),
-              _ReadingCard(books: books),
-              const _StatsCard(),
+            const gap = SizedBox(height: Space.s16);
+            final first = [
+              const WelcomeGate(),
+              _Header(today: today),
+              const SizedBox(height: Space.s12),
+              const AttentionLine(),
+              const QuranCabinet(),
             ];
-            return ListView(
+            final rest = [
+              _TodayCard(agenda: agenda, today: today),
+              gap,
+              _ReadingCard(books: books),
+              if (upcoming.isNotEmpty) ...[gap, _UpcomingCard(items: upcoming)],
+            ];
+            // few and short: all laid out at once, so nothing jumps while scrolling
+            return SingleChildScrollView(
+              key: const Key('home-scroll'),
               padding: const EdgeInsets.all(Space.s16),
-              children: [
-                const WelcomeGate(),
-                _Header(today: today),
-                const SizedBox(height: Space.s12),
-                const QuranCabinet(),
-                const SizedBox(height: Space.s16),
-                const _QuickAdd(),
-                const SizedBox(height: Space.s16),
-                const _BackupNudge(),
-                if (wide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: cards[0]),
-                      const SizedBox(width: Space.s16),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            for (final w in cards.skip(1))
-                              Padding(
-                                padding: const EdgeInsets.only(
-                                  bottom: Space.s16,
-                                ),
-                                child: w,
-                              ),
-                          ],
-                        ),
+              child: wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: first)),
+                        const SizedBox(width: Space.s16),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rest)),
+                      ],
+                    )
+                  : Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 720),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...first, gap, ...rest]),
                       ),
-                    ],
-                  )
-                else
-                  for (final w in cards)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: Space.s16),
-                      child: w,
                     ),
-              ],
             );
           },
         ),
@@ -133,30 +125,69 @@ class _Header extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     // with the Quran corner set to Urdu, the greeting is the Islamic one
     final urdu = ref.watch(dailyLangProvider) == DailyLang.urdu;
+    final sync = ref.watch(syncControllerProvider);
+    final offset = ref.watch(prayerSettingsProvider.select((s) => s.hijriOffset));
+    final muted = t.bodyMedium?.copyWith(color: context.colors.textMuted);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          urdu ? 'السلام علیکم' : greeting(DateTime.now()),
-          key: const Key('home-greeting'),
-          textDirection: urdu ? TextDirection.rtl : null,
-          style: urdu ? urduText(24, color: t.headlineSmall?.color).copyWith(height: 1.6) : t.headlineSmall?.copyWith(fontFamily: 'serif'),
+        Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  urdu ? 'السلام علیکم' : greeting(DateTime.now()),
+                  key: const Key('home-greeting'),
+                  textDirection: urdu ? TextDirection.rtl : null,
+                  style: urdu ? urduText(22, color: t.headlineSmall?.color).copyWith(height: 2.2) : vaultTitle(26, context.colors.text),
+                ),
+              ),
+            ),
+            IconButton.filledTonal(
+              key: const Key('home-search'),
+              tooltip: 'Search all books',
+              icon: const Icon(Icons.search),
+              onPressed: () => context.push('${Routes.library}/search'),
+            ),
+          ],
         ),
-        Text(
-          '${weekdayLong(today.weekday)} ${today.day} ${monthLong(today.month)}',
-          style: t.bodyMedium?.copyWith(color: context.colors.textMuted),
+        if (urdu) const SizedBox(height: Space.s8), // the long tail of the greeting's last letter
+        Wrap(
+          spacing: 6,
+          children: [
+            Text('${weekdayLong(today.weekday)} ${today.day} ${monthLong(today.month)}', style: muted),
+            Text(
+              urdu ? hijriUrdu(DateTime.now(), offset, urduDigits) : '· ${hijriEnglish(DateTime.now(), offset)}',
+              key: const Key('prayer-strip-hijri'),
+              textDirection: urdu ? TextDirection.rtl : null,
+              style: urdu ? urduText(13, color: context.colors.textMuted).copyWith(height: 1.6) : muted,
+            ),
+          ],
         ),
+        // only when there is something to know
+        if (sync.phase == SyncPhase.attention || sync.phase == SyncPhase.offline)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.s8),
+            child: Align(alignment: AlignmentDirectional.centerStart, child: SyncChip(phase: sync.phase, pending: sync.pending)),
+          ),
       ],
     );
   }
 }
 
-/// Pages read today against the daily goal, the streak and the last seven days.
-class _StatsCard extends ConsumerWidget {
-  const _StatsCard();
+/// Pages read today against the daily goal and the streak; the last seven days on a tap.
+class _Stats extends ConsumerStatefulWidget {
+  const _Stats();
+  @override
+  ConsumerState<_Stats> createState() => _StatsState();
+}
+
+class _StatsState extends ConsumerState<_Stats> {
+  bool _week = false;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final stats = ref.watch(readingStatsProvider).value ?? const <DayStat>[];
     final goal = ref.watch(readGoalProvider);
     final today = ref.watch(plannerControllerProvider).value?.today ?? DateTime.now();
@@ -168,26 +199,20 @@ class _StatsCard extends ConsumerWidget {
     final week = lastDays(stats, today);
     final weekMax = week.fold(1, (a, b) => b > a ? b : a);
     final weekTime = secondsInLast(stats, today);
-    // the Quran: pages read today, next to the khatm goal
-    ref.watch(quranTodayProvider);
-    final quranPages = ref.read(quranTodayProvider.notifier).countOn(DateTime.now());
-    final khatm = ref.watch(khatmProvider);
-    final quranRow = quranPages == 0 && khatm == null ? null : _QuranReadRow(pages: quranPages, khatm: khatm);
-    return _Card(
-      title: 'Reading',
-      trailing: TextButton(
-        key: const Key('reading-goal-edit'),
-        onPressed: () async {
-          final v = await showDialog<int>(
-            context: context,
-            builder: (_) => _GoalDialog(initial: goal),
-          );
-          if (v != null) ref.read(readGoalProvider.notifier).set(v);
-        },
-        child: Text('Goal: $goal pages a day'),
-      ),
+    final goalButton = TextButton(
+      key: const Key('reading-goal-edit'),
+      onPressed: () async {
+        final v = await showDialog<int>(
+          context: context,
+          builder: (_) => _GoalDialog(initial: goal),
+        );
+        if (v != null) ref.read(readGoalProvider.notifier).set(v);
+      },
+      child: Text('Goal: $goal pages a day'),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (quranRow != null) ...[quranRow, const SizedBox(height: Space.s12)],
         if (stats.isEmpty)
           Text('Open a book and read: your pages, streak and daily goal show up here.', key: const Key('stats-empty'), style: t.bodySmall)
         else ...[
@@ -215,12 +240,17 @@ class _StatsCard extends ConsumerWidget {
                 key: const Key('stats-streak'),
                 style: t.bodyMedium,
               ),
-              const Spacer(),
-              Text('Best: ${bestStreak(days)}', key: const Key('stats-best'), style: t.bodySmall),
+              const SizedBox(width: Space.s12),
+              Expanded(child: Text('Best: ${bestStreak(days)}', key: const Key('stats-best'), style: t.bodySmall)),
+              IconButton(
+                key: const Key('stats-more'),
+                tooltip: _week ? 'Hide the last 7 days' : 'Show the last 7 days',
+                icon: Icon(_week ? Icons.expand_less : Icons.bar_chart),
+                onPressed: () => setState(() => _week = !_week),
+              ),
             ],
           ),
-          const SizedBox(height: Space.s12),
-          SizedBox(
+          if (_week) SizedBox(
             height: 48,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -245,26 +275,29 @@ class _StatsCard extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: Space.s8),
-          Text(
+          if (_week) const SizedBox(height: Space.s8),
+          if (_week) Text(
             'Last 7 days: ${week.fold(0, (a, b) => a + b)} pages · ${readingTimeLabel(weekTime)} with a book open',
             key: const Key('stats-week'),
             style: t.bodySmall,
           ),
         ],
+        Align(alignment: AlignmentDirectional.centerStart, child: goalButton),
       ],
     );
   }
 }
 
-/// "Quran: N pages today", and the khatm goal: today's portion and how far through it is.
-class _QuranReadRow extends StatelessWidget {
-  const _QuranReadRow({required this.pages, required this.khatm});
-  final int pages;
-  final KhatmPlan? khatm;
+/// "Quran: N pages today", and the khatm goal: today's portion and how far through it is. Nothing before either exists.
+class _QuranReadRow extends ConsumerWidget {
+  const _QuranReadRow();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(quranTodayProvider);
+    final pages = ref.read(quranTodayProvider.notifier).countOn(DateTime.now());
+    final khatm = ref.watch(khatmProvider);
+    if (pages == 0 && khatm == null) return const SizedBox.shrink();
     final t = Theme.of(context).textTheme;
     final c = context.colors;
     final k = khatm;
@@ -282,7 +315,7 @@ class _QuranReadRow extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       onTap: () => context.go(Routes.quran),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.only(top: 4, bottom: Space.s16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -437,13 +470,13 @@ class _Card extends StatelessWidget {
         border: Border.all(color: c.border),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              Semantics(header: true, child: Text(title, style: vaultTitle(19, c.text))),
               ?trailing,
             ],
           ),
@@ -488,7 +521,7 @@ class _TodayCard extends ConsumerWidget {
       children: [
         if (empty)
           Text(
-            'Nothing planned for today. Add a task above, or enjoy the free day.',
+            'Nothing planned for today. Add a task, or enjoy the free day.',
             style: t.bodySmall,
           ),
         if (agenda.overdue.isNotEmpty) ...[
@@ -537,6 +570,8 @@ class _TodayCard extends ConsumerWidget {
               style: t.bodySmall,
             ),
           ),
+        const SizedBox(height: Space.s12),
+        const _QuickAdd(),
       ],
     );
   }
@@ -596,7 +631,7 @@ class _ReadingCard extends ConsumerWidget {
     final mine = ref.watch(homeReadingOrderProvider) == 'mine';
     final recent = readingBooks(books, mine: mine, limit: 8);
     return _Card(
-      title: 'Continue reading',
+      title: 'Reading',
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -623,6 +658,7 @@ class _ReadingCard extends ConsumerWidget {
         ],
       ),
       children: [
+        const _QuranReadRow(),
         if (books.isEmpty)
           Text(
             'Your library is empty. Add a PDF and it will show up here.',
@@ -635,7 +671,7 @@ class _ReadingCard extends ConsumerWidget {
           )
         else
           SizedBox(
-            height: 150,
+            height: 104 + MediaQuery.textScalerOf(context).scale(16) + 3,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: recent.length,
@@ -674,52 +710,9 @@ class _ReadingCard extends ConsumerWidget {
               },
             ),
           ),
+        const Divider(height: Space.s24),
+        const _Stats(),
       ],
-    );
-  }
-}
-
-/// Reminds you to back up once there is something worth losing (never backed up, or not for 14 days).
-class _BackupNudge extends ConsumerWidget {
-  const _BackupNudge();
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sum = ref.watch(dataSummaryProvider).value;
-    final last = ref.watch(lastBackupProvider);
-    if (sum == null || last.isLoading) return const SizedBox.shrink();
-    final has = sum.tasks + sum.events + sum.books > 0;
-    final stale =
-        last.value == null ||
-        DateTime.now().difference(last.value!).inDays >= 14;
-    if (!has || !stale) return const SizedBox.shrink();
-    final c = context.colors;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s16),
-      child: Container(
-        key: const Key('home-backup-nudge'),
-        padding: const EdgeInsets.all(Space.s12),
-        decoration: BoxDecoration(
-          color: c.accentSoft,
-          borderRadius: BorderRadius.circular(Radii.card),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.shield_outlined),
-            const SizedBox(width: Space.s12),
-            Expanded(
-              child: Text(
-                last.value == null
-                    ? 'Your data lives only on this device. Make a backup.'
-                    : 'It has been a while since your last backup.',
-              ),
-            ),
-            TextButton(
-              onPressed: () => context.go(Routes.settings),
-              child: const Text('Back up'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

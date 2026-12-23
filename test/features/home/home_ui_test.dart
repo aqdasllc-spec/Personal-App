@@ -95,11 +95,15 @@ void main() {
       await lib.saveProgress(b.id, 3);
     }, h: 1500); // a tall screen: every Home card is laid out (the Quran cabinet sits above them)
     final b = (await t.runAsync(() => env.db.select(env.db.books).get()))!.single;
+    await t.ensureVisible(find.byKey(Key('home-book-${b.id}')));
+    await t.pump();
     await t.tap(find.byKey(Key('home-book-${b.id}')));
     await settleH(t);
     expect(find.text('PDF view page 3'), findsOneWidget);
     await t.pageBack();
     await settleH(t);
+    await t.ensureVisible(find.byKey(const Key('home-open-planner')));
+    await t.pump();
     await t.tap(find.byKey(const Key('home-open-planner')));
     await settleH(t);
     expect(find.byKey(const Key('planner-quick-add')), findsOneWidget);
@@ -147,6 +151,8 @@ void main() {
     }
 
     expect(shownOrder(), ['Charlie', 'Alpha', 'Bravo'], reason: 'most recently read first; unread books are not listed');
+    await t.ensureVisible(find.byKey(const Key('home-reading-order')));
+    await t.pump();
     await t.tap(find.byKey(const Key('home-reading-order')));
     await settleH(t);
     await t.tap(find.text('My order'));

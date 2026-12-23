@@ -54,8 +54,9 @@ class AdaptiveShell extends ConsumerWidget {
     final top = _TopBar(compact: wc == WindowClass.compact);
     final body = Column(
       children: [
-        // the vault has its own header (it does not sync, so no sync sign either)
-        if (idx != vaultBranch) top,
+        // the vault has its own header (it does not sync, so no sync sign either), and so has Home, which shows the
+        // sync sign only when there is something to know
+        if (idx != vaultBranch && idx != 0) top,
         Expanded(child: shell),
       ],
     );

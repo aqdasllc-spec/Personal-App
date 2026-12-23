@@ -4,17 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
+import '../application/quran_audio.dart';
 import '../application/quran_providers.dart';
 import '../data/quran_data.dart';
 import '../domain/daily.dart';
 import '../domain/khatm.dart';
 import 'cabinet_painters.dart';
+import 'daily_share.dart';
 import 'daily_sheet.dart';
 import 'quran_style.dart';
 import '../prayer/prayer_page.dart';
 
-/// Home's Quran corner: a gold-framed cabinet, full width and low, with the Quran in a lit glass niche on the left
-/// (tap it: the lamp comes on and the Quran opens) and the ayah or hadith of the day on the right, in Urdu or English.
+/// Home's green cabinet, from top to bottom: the next prayer, today's five prayers to tick, the ayah or hadith of the
+/// day set large in the middle, its controls, and the Quran in its lit niche (tap it: the lamp comes on and it opens).
 class QuranCabinet extends ConsumerStatefulWidget {
   const QuranCabinet({super.key, this.now});
 
@@ -92,25 +94,16 @@ class _QuranCabinetState extends ConsumerState<QuranCabinet> with SingleTickerPr
             child: CustomPaint(
               painter: const StarLatticePainter(),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _header(urdu),
-                    const SizedBox(height: 2),
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _niche(urdu, quran, last),
-                          const SizedBox(width: 12),
-                          Expanded(child: _daily(urdu, quran, hadiths, now)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(height: 1, color: QuranColors.gold.withValues(alpha: .35)),
                     PrayerStrip(urdu: urdu, now: widget.now == null ? null : () => widget.now!),
+                    const _GoldLine(),
+                    _daily(urdu, quran, hadiths, now),
+                    _controls(urdu, quran, now),
+                    const _GoldLine(),
+                    _niche(urdu, quran, last),
                   ],
                 ),
               ),
@@ -121,54 +114,75 @@ class _QuranCabinetState extends ConsumerState<QuranCabinet> with SingleTickerPr
     );
   }
 
-  Widget _header(bool urdu) => Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    runSpacing: 0,
-    spacing: 8,
-    children: [
-      _Pills(
-        urdu: urdu,
-        items: [
-          _Pill(
-            key: const Key('daily-tab-ayah'),
-            label: urdu ? 'آج کی آیت' : 'Daily Ayah',
-            semantics: urdu ? 'آج کی آیت' : 'Ayah of the day',
-            selected: !_hadith,
-            onTap: () => setState(() => _hadith = false),
+  /// Ayah or Hadith on the left; the other language, Listen and Share on the right.
+  Widget _controls(bool urdu, QuranData? q, DateTime now) {
+    final d = q == null || _hadith ? null : dailyAyah(q, now);
+    final audio = ref.watch(quranAudioProvider);
+    final mine = d != null && audio.active && audio.surah == d.surah.number && (audio.ayah ?? 0) >= d.from && (audio.ayah ?? 0) <= d.to;
+    final playing = mine && audio.playing;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Wrap(
+            children: [
+              _Pill(
+                key: const Key('daily-tab-ayah'),
+                label: urdu ? 'آیت' : 'Ayah',
+                semantics: urdu ? 'آج کی آیت' : 'Ayah of the day',
+                selected: !_hadith,
+                onTap: () => setState(() => _hadith = false),
+              ),
+              _Pill(
+                key: const Key('daily-tab-hadith'),
+                label: urdu ? 'حدیث' : 'Hadith',
+                semantics: urdu ? 'آج کی حدیث' : 'Hadith of the day',
+                selected: _hadith,
+                onTap: () => setState(() => _hadith = true),
+              ),
+            ],
           ),
-          _Pill(
-            key: const Key('daily-tab-hadith'),
-            label: urdu ? 'آج کی حدیث' : 'Daily Hadith',
-            semantics: urdu ? 'آج کی حدیث' : 'Hadith of the day',
-            selected: _hadith,
-            onTap: () => setState(() => _hadith = true),
+          Wrap(
+            children: [
+              // one button that names the language it changes to
+              _Pill(
+                key: Key(urdu ? 'daily-lang-english' : 'daily-lang-urdu'),
+                label: urdu ? 'English' : 'اردو',
+                semantics: urdu ? 'Show in English' : 'Show in Urdu',
+                selected: false,
+                onTap: () => ref.read(dailyLangProvider.notifier).set(urdu ? DailyLang.english : DailyLang.urdu),
+              ),
+              if (d != null)
+                IconButton(
+                  key: const Key('daily-listen'),
+                  tooltip: playing ? (urdu ? 'روکیں' : 'Pause') : (urdu ? 'سنیں' : 'Listen'),
+                  color: QuranColors.goldLight,
+                  icon: Icon(playing ? Icons.pause : Icons.play_arrow_outlined),
+                  onPressed: () {
+                    final a = ref.read(quranAudioProvider.notifier);
+                    mine ? a.toggle() : a.playFrom(q!, d.surah.number, d.from, to: d.to);
+                  },
+                ),
+              IconButton(
+                key: const Key('daily-share'),
+                tooltip: urdu ? 'تصویر بھیجیں' : 'Share as a picture',
+                color: QuranColors.goldLight,
+                icon: const Icon(Icons.ios_share, size: 21),
+                onPressed: q == null ? null : () => showDailyShare(context, hadith: _hadith, now: now),
+              ),
+            ],
           ),
+          if (mine && audio.error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(audio.error!, style: const TextStyle(color: QuranColors.creamMuted, fontSize: 12)),
+            ),
         ],
       ),
-      _Pills(
-        urdu: urdu,
-        items: [
-          _Pill(
-            key: const Key('daily-lang-urdu'),
-            label: 'اردو',
-            labelIsUrdu: true,
-            semantics: 'Urdu translation',
-            selected: urdu,
-            onTap: () => ref.read(dailyLangProvider.notifier).set(DailyLang.urdu),
-          ),
-          _Pill(
-            key: const Key('daily-lang-english'),
-            label: 'English',
-            labelIsUrdu: false,
-            semantics: 'English translation',
-            selected: !urdu,
-            onTap: () => ref.read(dailyLangProvider.notifier).set(DailyLang.english),
-          ),
-        ],
-      ),
-    ],
-  );
+    );
+  }
 
   static String _khatmLine(KhatmPlan p, bool urdu) {
     final t = khatmToday(p, DateTime.now());
@@ -180,57 +194,61 @@ class _QuranCabinetState extends ConsumerState<QuranCabinet> with SingleTickerPr
   Widget _niche(bool urdu, QuranData? q, (int, int)? last) {
     final khatm = ref.watch(khatmProvider);
     final lastName = q != null && last != null && q.valid(last.$1, last.$2) ? q.surah(last.$1) : null;
+    final small = urdu
+        ? urduText(11, color: QuranColors.creamMuted).copyWith(height: 1.6)
+        : const TextStyle(color: QuranColors.creamMuted, fontSize: 13, height: 1.3);
     return Semantics(
       button: true,
       label: urdu ? 'قرآن کھولیں' : 'Open the Quran',
-      child: GestureDetector(
+      child: InkWell(
         key: const Key('quran-open'),
         onTap: _openQuran,
-        child: SizedBox(
-          width: 100,
-          child: Column(
-            children: [
-              SizedBox(
-                height: 114,
-                child: AnimatedBuilder(
-                  animation: _light,
-                  builder: (_, _) => CustomPaint(
-                    size: const Size(100, 114),
-                    painter: NichePainter(light: _light.value, lift: _light.value),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Directionality(
+            textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 46,
+                  height: 52,
+                  child: FittedBox(
+                    child: AnimatedBuilder(
+                      animation: _light,
+                      builder: (_, _) => CustomPaint(
+                        size: const Size(100, 114),
+                        painter: NichePainter(light: _light.value, lift: _light.value),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                urdu ? 'قرآن پڑھیں' : 'Read Quran',
-                textAlign: TextAlign.center,
-                style: urdu
-                    ? urduText(12, color: QuranColors.goldLight, weight: FontWeight.w600).copyWith(height: 1.3)
-                    : const TextStyle(color: QuranColors.goldLight, fontSize: 12.5, fontWeight: FontWeight.w600),
-              ),
-              if (khatm != null)
-                Text(
-                  _khatmLine(khatm, urdu),
-                  key: const Key('khatm-label'),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: urdu
-                      ? urduText(10, color: QuranColors.goldLight).copyWith(height: 1.3)
-                      : const TextStyle(color: QuranColors.goldLight, fontSize: 10.5),
-                )
-              else if (lastName != null)
-                Text(
-                  urdu ? 'جاری: ${lastName.arabic.replaceAll('سُوْرَةُ ', '')} ${urduDigits(last!.$2)}' : 'Continue ${last!.$1}:${last.$2}',
-                  key: const Key('quran-continue-label'),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: urdu
-                      ? urduText(10, color: QuranColors.creamMuted).copyWith(height: 1.3)
-                      : const TextStyle(color: QuranColors.creamMuted, fontSize: 10.5),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        urdu ? 'قرآن پڑھیں' : 'Read the Quran',
+                        style: urdu
+                            ? urduText(14, color: QuranColors.goldLight, weight: FontWeight.w600).copyWith(height: 1.6)
+                            : const TextStyle(color: QuranColors.goldLight, fontSize: 15, fontWeight: FontWeight.w600),
+                      ),
+                      if (khatm != null)
+                        Text(_khatmLine(khatm, urdu), key: const Key('khatm-label'), style: small)
+                      else if (lastName != null)
+                        Text(
+                          urdu
+                              ? 'جاری: ${lastName.arabic.replaceAll('سُوْرَةُ ', '')} ${urduDigits(last!.$2)}'
+                              : 'Continue ${lastName.name} ${last!.$1}:${last.$2}',
+                          key: const Key('quran-continue-label'),
+                          style: small,
+                        ),
+                    ],
+                  ),
                 ),
-            ],
+                const Icon(Icons.chevron_right, color: QuranColors.gold),
+              ],
+            ),
           ),
         ),
       ),
@@ -275,19 +293,9 @@ class _QuranCabinetState extends ConsumerState<QuranCabinet> with SingleTickerPr
         key: const Key('daily-open'),
         behavior: HitTestBehavior.opaque,
         onTap: q == null || h == null ? null : () => showDailySheet(context, hadith: _hadith, now: widget.now ?? DateTime.now()),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: .18),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: QuranColors.gold.withValues(alpha: .35)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _FadeIn(key: body.key, child: body)),
-            ],
-          ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
+          child: _FadeIn(key: body.key, child: body),
         ),
       ),
     );
@@ -297,6 +305,7 @@ class _QuranCabinetState extends ConsumerState<QuranCabinet> with SingleTickerPr
       d.from == d.to ? 'آیت ${urduDigits(d.from)}' : 'آیات ${urduDigits(d.from)}–${urduDigits(d.to)}';
 
   Widget _loading(bool urdu) => Center(
+    heightFactor: 4,
     child: Text(
       urdu ? 'لوڈ ہو رہا ہے…' : 'Loading…',
       style: urdu ? urduText(12, color: QuranColors.creamMuted) : const TextStyle(color: QuranColors.creamMuted, fontSize: 12),
@@ -304,16 +313,13 @@ class _QuranCabinetState extends ConsumerState<QuranCabinet> with SingleTickerPr
   );
 }
 
-/// A pair of choices drawn as slim gold pills, each with a full 48-pixel-high tap area.
-class _Pills extends StatelessWidget {
-  const _Pills({required this.urdu, required this.items});
-  final bool urdu;
-  final List<_Pill> items;
-
+class _GoldLine extends StatelessWidget {
+  const _GoldLine();
   @override
-  Widget build(BuildContext context) => Wrap(children: items); // big text: the pills go onto a second line
+  Widget build(BuildContext context) => Container(height: 1, color: QuranColors.gold.withValues(alpha: .35));
 }
 
+/// A slim gold pill with a full 48-pixel-high tap area.
 class _Pill extends StatelessWidget {
   const _Pill({
     super.key,
@@ -321,18 +327,14 @@ class _Pill extends StatelessWidget {
     required this.semantics,
     required this.selected,
     required this.onTap,
-    this.labelIsUrdu,
   });
   final String label, semantics;
   final bool selected;
   final VoidCallback onTap;
 
-  /// Whether [label] itself is Urdu (null: decide from the script of the label).
-  final bool? labelIsUrdu;
-
   @override
   Widget build(BuildContext context) {
-    final isUrdu = labelIsUrdu ?? RegExp(r'[\u0600-\u06FF]').hasMatch(label);
+    final isUrdu = RegExp(r'[\u0600-\u06FF]').hasMatch(label);
     final fg = selected ? QuranColors.velvetDeep : QuranColors.creamMuted;
     return Semantics(
       button: true,
@@ -362,8 +364,8 @@ class _Pill extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: isUrdu
-                      ? urduText(12, color: fg, weight: FontWeight.w700).copyWith(height: 1.6)
-                      : TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: fg, height: 1.2),
+                      ? urduText(13, color: fg, weight: FontWeight.w700).copyWith(height: 1.7)
+                      : TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg, height: 1.2),
                 ),
               ),
             ),
@@ -395,9 +397,10 @@ class _DailyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // one layout: every line starts on the side its language is read from (Arabic and Urdu right, English left)
-    final roman = urdu && !translationRtl;
-    final dir = urdu && !roman ? TextDirection.rtl : TextDirection.ltr;
+    final nastaliq = urdu && translationRtl;
+    // a long ayah is set a little smaller, so most are shown in full
+    final n = arabic?.length ?? 0;
+    final size = n < 130 ? 28.0 : (n < 260 ? 24.0 : 21.0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -406,56 +409,34 @@ class _DailyText extends StatelessWidget {
             arabic!,
             key: const Key('daily-arabic'),
             textDirection: TextDirection.rtl,
-            textAlign: TextAlign.right,
-            maxLines: 1,
+            textAlign: TextAlign.center,
+            maxLines: 6,
             overflow: TextOverflow.ellipsis,
-            style: quranArabic(17, color: QuranColors.goldLight).copyWith(height: 1.6),
+            style: quranArabic(size, color: QuranColors.cream).copyWith(height: 1.85),
           ),
-        Expanded(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: Text.rich(
-              urdu && !roman
-                  ? urduSpan(translation, urduText(12.5, color: QuranColors.cream).copyWith(height: 1.75))
-                  : TextSpan(text: translation, style: const TextStyle(color: QuranColors.cream, fontSize: 12.5, height: 1.4)),
-              key: const Key('daily-translation'),
-              textDirection: dir,
-              textAlign: TextAlign.justify,
-              maxLines: urdu && !roman ? (arabic == null ? 4 : 3) : (arabic == null ? 5 : 3),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+        if (arabic != null) const SizedBox(height: 6),
+        Text.rich(
+          nastaliq
+              ? urduSpan(translation, urduText(14.5, color: QuranColors.cream).copyWith(height: 2.1))
+              : TextSpan(
+                  text: translation,
+                  style: const TextStyle(fontFamily: 'Newsreader', color: QuranColors.cream, fontSize: 17, height: 1.45),
+                ),
+          key: const Key('daily-translation'),
+          textDirection: nastaliq ? TextDirection.rtl : TextDirection.ltr,
+          textAlign: TextAlign.center,
+          maxLines: 7,
+          overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: 4),
-        Directionality(
+        const SizedBox(height: 6),
+        Text(
+          reference,
+          key: const Key('daily-reference'),
           textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
-          child: Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: Text(
-                  reference,
-                  key: const Key('daily-reference'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: urdu
-                      ? urduText(10.5, color: QuranColors.gold).copyWith(height: 1.3)
-                      : const TextStyle(color: QuranColors.gold, fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  urdu ? 'مکمل پڑھیں' : 'Read more ›',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: urdu
-                      ? urduText(10.5, color: QuranColors.goldLight).copyWith(height: 1.3)
-                      : const TextStyle(color: QuranColors.goldLight, fontSize: 11),
-                ),
-              ),
-            ],
-          ),
+          textAlign: TextAlign.center,
+          style: urdu
+              ? urduText(12, color: QuranColors.gold).copyWith(height: 1.7)
+              : const TextStyle(color: QuranColors.gold, fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ],
     );

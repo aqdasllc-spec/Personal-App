@@ -229,20 +229,20 @@ void main() {
 
   testWidgets('Home nudges to back up once there is data, and stops after a backup', (t) async {
     final (env, _) = await open(t, seed: seedData, start: 'Home');
-    expect(find.byKey(const Key('home-backup-nudge')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('home-attention')), matching: find.textContaining('Time to make a backup')), findsOneWidget);
     await t.runAsync(() => env.store.setState('last_backup_at', '${DateTime.now().millisecondsSinceEpoch}'));
     await end(t);
     final (_, _) = await open(t, seed: (e) async {
       await seedData(e);
       await e.store.setState('last_backup_at', '${DateTime.now().millisecondsSinceEpoch}');
     }, start: 'Home');
-    expect(find.byKey(const Key('home-backup-nudge')), findsNothing);
+    expect(find.textContaining('Time to make a backup'), findsNothing);
     await end(t);
   });
 
   testWidgets('a fresh install has no nudge (nothing to lose yet)', (t) async {
     await open(t, start: 'Home');
-    expect(find.byKey(const Key('home-backup-nudge')), findsNothing);
+    expect(find.textContaining('Time to make a backup'), findsNothing);
     await end(t);
   });
 }

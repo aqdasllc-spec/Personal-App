@@ -82,6 +82,8 @@ void main() {
     }
 
     await wait(14);
+    await t.ensureVisible(find.byKey(const Key('quran-open')));
+    await t.pump();
     await t.tap(find.byKey(const Key('quran-open')));
     await wait(10);
     await t.tap(find.byKey(const Key('surah-1')));

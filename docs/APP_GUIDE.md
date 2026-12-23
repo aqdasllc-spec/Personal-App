@@ -1,12 +1,18 @@
 # Folio — what's inside and where to find it
 
-Four tabs along the bottom (a side rail on tablets and desktop): **Home, Library, Planner, Settings**.
+Five tabs along the bottom (a side rail on tablets and desktop): **Home, Library, Planner, Vault, Settings**.
 Everything works offline. Signing in only adds syncing between your devices.
 
 ---
 
 ## Home
-- **Quran (the gold cabinet at the top):** tap the Quran in its glass niche: the lamp lights up and the Quran opens. Next to it, **Daily Ayah** and **Daily Hadith** (a new one each day), in **اردو** or **English** (the switch at the top right; remembered). Tap the text to read it in full, with the Arabic, **Listen** (ayah), **Open in Quran**, **Share picture** (a parchment card with Urdu, English or both and the date in both calendars) and **Copy**. Tapping the morning ayah notification opens that ayah.
+- **Greeting** with today's date in both calendars, and a **search** button (all your books). A sync sign shows only when something is wrong.
+- **The amber line** (only when there is something to do): late tasks, tasks due tomorrow, vault papers that ended or end soon, an old backup. Tap it for the list: *Done* ticks a task; vault papers are counted but not named until you unlock.
+- **The green cabinet**, from top to bottom:
+  - **Next prayer**, its time and how long is left. Tap it for all prayer times.
+  - **The five prayers** with their times: tap one to mark it prayed, tap again to take it back (missed ones are marked on the Prayer times page).
+  - **Ayah or Hadith of the day**, large and centred, with the translation below. The buttons under it: Ayah / Hadith, اردو or English (remembered), **Listen**, **Share** as a picture. Tap the text to read it in full, copy it or open it in the Quran.
+  - **Read the Quran**: opens it, and shows where you stopped or today's khatm pages.
 - **Prayer reminders** (Prayer times page → Reminders): a sound **per prayer**. By default a voice says the prayer's name (*Salat ul Fajr*, three times; Jumu'ah on Fridays) like an alarm, even in silent mode; or **your own sound** (pick an audio file, e.g. an Azan), or the phone's alarm, ringtone, notification sound, or vibrate only. *Keep sounding until I tap "I'm up"* makes it go on. A **second reminder** "get up and pray" comes the minutes and seconds you choose after the prayer time (e.g. before the jama'ah), for Fajr only or every prayer with a bell; by default it **says your own words** (type them; `{prayer}` becomes the prayer's name), loud, until you tap the big **I'm up** button (full screen, or the button in the notification). *Try it* plays each one in 5 seconds. **Make sure they come:** reminders are set three weeks ahead (opening Folio moves this on; two days before the end a notification asks you to open it once), *Make reminders reliable* opens the phone's battery setting, and *Phone settings for Folio* is where Xiaomi / Oppo / Vivo keep "Autostart". Tapping a reminder opens Prayer times.
 - **Today's prayers** (Prayer times page): tap a prayer once for prayed, twice for missed; days in a row with all five; **Qaza** to make up (missed ones are added by themselves; *Made up* takes one off; add missed days or years from the past).
 - **Did you pray?** (Prayer times page → *Sunnah, Jumu'ah and Islamic dates*): some minutes after each prayer time (20-120, always before the next prayer) a quiet notification asks, with **Prayed** and **Missed** buttons; the answer goes into today's prayers and the qaza count, even with the app closed. Prayers already marked are not asked.
@@ -14,7 +20,7 @@ Everything works offline. Signing in only adds syncing between your devices.
 - **Islamic dates:** the evening before Ramadan, Eid al-Fitr, Arafah, Eid al-Adha, Ashura (and the 9th), Shab-e-Barat, the last ten nights and Laylat al-Qadr (27th), and the Islamic New Year; optional **Monday and Thursday** fasts and the **white days** (13th-15th), never on the days fasting is not allowed nor in Ramadan. *Coming Islamic dates* lists the next eight with their dates. They follow the Hijri adjustment.
 - **More times today:** Ishraq / Chasht, Tahajjud (the last third of the night), the times prayer is disliked (sunrise, zawal, sunset); in Ramadan, Sehri ends and Iftar. **Mosque times** (Settings on that page): add or take away minutes per prayer. **Qibla** (top right): a compass that turns you towards the Kaaba (hold the phone flat), with the bearing in degrees.
 - **Home-screen widget** (Android: long-press the home screen → Widgets → Folio): the next prayer, its time and a live countdown; tap it to open Prayer times.
-- **Prayer times (the line at the foot of the cabinet):** the next prayer with a countdown and today's Hijri date. Tap it for all of today's times, a bell per prayer (a reminder at that time), your place (from the phone, or typed in), the calculation method (Karachi by default), Asr (Hanafi by default) and a ±2 day Hijri adjustment for local moon sighting. Calculated on the phone; nothing is sent anywhere.
+- **Prayer times (tap *Next prayer* on Home):** all of today's times, a bell per prayer (a reminder at that time), your place (from the phone, or typed in), the calculation method (Karachi by default), Asr (Hanafi by default) and a ±2 day Hijri adjustment for local moon sighting. Calculated on the phone; nothing is sent anywhere.
 - **Khatm goal:** in the Quran, *Set a khatm goal* (7 to 60 days, from Al-Fatiha or from where you are): each day's pages, on track or how many pages behind, progress; it follows your reading by itself. Home shows today's pages under the Quran, and the **Reading** card shows the Quran pages read today next to the khatm progress.
 - **In the Quran:** every surah (search by name or number; spellings like "Yasin" or "Fatiha" work) or the 30 juz; Continue reading. Each ayah: Arabic (Uthmani script) with the Urdu (Fateh Muhammad Jalandhry), English (Saheeh International), both, or Arabic only (the translate button). **Listen** recites from any ayah with a choice of 14 reciters, optionally followed by each ayah's Urdu or English translation, and keeps going with the screen off (lock-screen controls); the ayah being recited is highlighted and kept on screen. Text size and reciter: the sliders button. Your place is remembered as you read (or tap the pin on an ayah).
   - **Search** (magnifier): a word in Arabic (any spelling, with or without vowel marks; Arabic script also searches the Urdu) or English.
@@ -29,9 +35,9 @@ Everything works offline. Signing in only adds syncing between your devices.
   - **Listen without internet** (download button in a surah): this surah or the whole Quran for the chosen reciter (about 0.8-2.4 GB depending on the reciter's quality); played from the phone by itself; stop, continue, delete. On Wi-Fi only by default: on mobile data it asks first (with the size) and pauses if Wi-Fi is lost.
   - **Ayah of the day each morning** (Quran settings): a notification at the time you choose.
   - **Backups and sync** now include Quran bookmarks, khatm, hifz settings, your place, reciter, translation and all prayer settings and the prayer log. Everything except the recitation works offline; recitations stream from the internet.
-- **Reading** card: pages read today against your daily goal (tap *Goal* to change it), your streak, the last 7 days and time with a book open. A page counts after a few seconds on it, once per day.
-- **Today** at a glance: tasks due, events, a one-line add box ("Add a task for today…").
-- **Continue reading**: books you have started. The small menu switches between *Recently read first* and *My order* (the Library's order).
+- **Today**: tasks due (tick them here), events, and a one-line box to add a task.
+- **Reading**: books you have started, Quran pages today, pages against your daily goal (tap *Goal* to change it) and your streak; the bars button shows the last 7 days. The small menu switches between *Recently read first* and *My order*. A page counts after a few seconds on it, once per day.
+- **Coming up**: the next 7 days.
 - Tap a book for a preview card; tap again to read.
 
 ## Library
@@ -79,6 +85,22 @@ Everything works offline. Signing in only adds syncing between your devices.
 - Tasks have notes, due date/time, repeat, reminders, **sub-tasks** (drag to reorder).
 - Drag a task onto a day (Month/Week) or a time slot (Day) to move it.
 - Events live on the same timeline.
+
+## Vault
+Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. They are never synced and are not in Folio's normal backup.
+
+- **First time:** choose a passphrase, then write down the **recovery code**. If you lose both, nobody can open the vault.
+- **Opening:** fingerprint or passphrase. It locks a minute after you leave it (Vault settings: at once to 5 minutes). After 5 wrong tries you wait 30 minutes. Your phone may accept its own PIN instead of a fingerprint; switch *Open with fingerprint* off if others know that PIN.
+- **Find:** type a name, a number, or a word written inside the paper. **Expired / Renew soon / Fine** show just those papers.
+- **Your IDs** are cards on top, each with a share button. **Drawers** below: Education, Career and CV, Medical, Money and tax, Home and vehicle, Family, Photo and signature, All papers. *Dates and list* shows days left or expired for everything in a drawer.
+- **Add a paper:** scan, file or photo. Folio reads the end date when it can; always check it. *It never ends* is for degrees and letters.
+- **Add the new one** (on an expired paper): the old one goes to the archive, not the bin.
+- **Share a copy:** choose what it is for. Folio writes that across the copy, can black out the number (if it cannot find it, you cover it by hand, or nothing is sent) and can put a password on the PDF. A copy that was sent cannot be taken back.
+- **Ready to send:** job, visa and university packs, with what is missing. *Send several* makes one PDF of any papers.
+- **Reminders** before a paper ends, on the day, and weekly for a month after. They do not name the paper unless you switch that on.
+- **Backup:** Vault settings → *Save an encrypted backup*. It opens with your passphrase or recovery code. **Without it, a lost phone means lost papers.**
+- **Deleted papers** wait 30 days in the bin.
+- Limits: reading text works for Latin script only; scanning and blocking screenshots need Android.
 
 ## Settings
 - **Account & sync**, **App lock** (fingerprint / PIN), **Rotation**. Light and dark follow your phone.

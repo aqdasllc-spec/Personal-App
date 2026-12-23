@@ -64,6 +64,8 @@ void main() {
       addTearDown(env.db.close);
       await t.pumpWidget(ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const FolioApp()));
       await wait(t, 14);
+      await t.ensureVisible(find.byKey(const Key('quran-open')));
+      await t.pump();
       await t.tap(find.byKey(const Key('quran-open')));
       await wait(t, 10);
       return env;

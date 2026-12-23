@@ -486,3 +486,9 @@ final vaultAlertsProvider = FutureProvider<VaultAlerts>((ref) async {
   final s = await ref.watch(vaultServiceProvider.future);
   return VaultAlerts.of(await s.lockedView(), ref.read(vaultClockProvider)());
 });
+
+/// How many papers there are to lose (also while locked).
+final vaultPaperCountProvider = FutureProvider<int>((ref) async {
+  ref.watch(vaultAlertsProvider); // recounted whenever the papers change
+  return (await (await ref.watch(vaultServiceProvider.future)).lockedView()).length;
+});
