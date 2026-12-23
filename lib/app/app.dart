@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../design_system/theme.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/library/application/book_sync.dart';
+import 'appearance.dart';
 import 'providers.dart';
 import '../features/quran/prayer/prayer_providers.dart' show applyPrayerAnswersProvider;
 import '../features/quran/prayer/prayer_ringer.dart';
@@ -84,12 +85,13 @@ class _FolioAppState extends ConsumerState<FolioApp>
         ref.invalidate(cloudOnlyCountProvider);
       }
     });
+    final look = ref.watch(appearanceProvider);
     return MaterialApp.router(
       title: 'Auraq',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      themeMode: ThemeMode.system,
+      theme: buildTheme(Brightness.light, look.palette),
+      darkTheme: buildTheme(Brightness.dark, look.palette),
+      themeMode: look.mode,
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) => RingingOverlay(child: child ?? const SizedBox()),
     );

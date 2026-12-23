@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:folio/features/quran/prayer/prayer_ringer.dart';
-import 'package:folio/features/quran/prayer/prayer_reminders_card.dart' show soundName;
+import 'package:folio/features/quran/prayer/prayer_reminders_page.dart' show soundName;
 import 'package:folio/features/quran/prayer/wav.dart';
 
 void main() {

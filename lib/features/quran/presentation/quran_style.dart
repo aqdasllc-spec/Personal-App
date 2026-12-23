@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../../../design_system/tokens.dart';
 import '../data/quran_data.dart' show QuranScript;
 
-/// The Quran corner's own look: deep green and gold, the same in light and dark mode (it is an object, a cabinet,
-/// not part of the page's paper).
+/// The deep card colours of the chosen scheme, the same in light and dark mode.
 abstract final class QuranColors {
-  static const velvet = Color(0xFF0B3B2D);
-  static const velvetDeep = Color(0xFF062519);
-  static const gold = Color(0xFFD4AF37);
-  static const goldLight = Color(0xFFF6E7A6);
-  static const goldDeep = Color(0xFF9C7A1E);
-  static const cream = Color(0xFFF8F1DC);
-  static const creamMuted = Color(0xFFD9CFB2);
+  static DeepColors get _d => AppPalette.active.deep;
+  static Color get velvet => _d.top;
+  static Color get velvetDeep => _d.bottom;
+  static Color get gold => _d.gold;
+  static Color get goldLight => _d.goldLight;
+  static Color get goldDeep => _d.goldDeep;
+  static Color get cream => _d.cream;
+  static Color get creamMuted => _d.creamMuted;
   static const lamp = Color(0xFFFFD27A);
 
-  static const goldGradient = LinearGradient(
+  static LinearGradient get goldGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [goldDeep, gold, goldLight, gold, goldDeep],
-    stops: [0, .28, .5, .72, 1],
+    stops: const [0, .28, .5, .72, 1],
   );
 }
 

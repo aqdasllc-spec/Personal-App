@@ -114,7 +114,7 @@ class _QuranSearchPageState extends ConsumerState<QuranSearchPage> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    Text('${q.surah(s).name} $s:$a', style: t.labelMedium?.copyWith(color: QuranColors.goldDeep, fontWeight: FontWeight.w700)),
+                                    Text('${q.surah(s).name} $s:$a', style: t.labelMedium?.copyWith(color: context.colors.brass, fontWeight: FontWeight.w700)),
                                     Text(q.arabic[h.index], textDirection: TextDirection.rtl, maxLines: 2, overflow: TextOverflow.ellipsis, style: quranArabic(19, color: c.text)),
                                     if (english)
                                       Text.rich(_highlight(q.english[h.index], foldEnglish(query), c.text), maxLines: 3, overflow: TextOverflow.ellipsis)
@@ -247,7 +247,7 @@ class QuranBookmarksList extends ConsumerWidget {
         final idx = quran.indexOf(b.surah, b.ayah);
         return ListTile(
           key: Key('bookmark-${b.surah}-${b.ayah}'),
-          leading: const Icon(Icons.bookmark, color: QuranColors.goldDeep),
+          leading: Icon(Icons.bookmark, color: context.colors.brass),
           title: Text('${quran.surah(b.surah).name} ${b.surah}:${b.ayah}'),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,7 +331,7 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
-                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [QuranColors.velvet, QuranColors.velvetDeep]),
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [QuranColors.velvet, QuranColors.velvetDeep]),
                   ),
                   child: CustomPaint(
                     painter: const StarLatticePainter(opacity: .08, cell: 30),
@@ -347,19 +347,19 @@ class _ShareSheetState extends ConsumerState<_ShareSheet> {
                             Text.rich(
                               q.urduRtl
                                   ? urduSpan(q.urdu[i], urduText(15, color: QuranColors.cream))
-                                  : TextSpan(text: q.urdu[i], style: const TextStyle(color: QuranColors.cream, fontSize: 14.5, height: 1.45)),
+                                  : TextSpan(text: q.urdu[i], style: TextStyle(color: QuranColors.cream, fontSize: 14.5, height: 1.45)),
                               textDirection: q.urduRtl ? TextDirection.rtl : TextDirection.ltr,
                               textAlign: TextAlign.center,
                             ),
                           ],
                           if (_mode.showEnglish) ...[
                             const SizedBox(height: 10),
-                            Text(q.english[i], textAlign: TextAlign.center, style: const TextStyle(color: QuranColors.cream, fontSize: 14.5, height: 1.45)),
+                            Text(q.english[i], textAlign: TextAlign.center, style: TextStyle(color: QuranColors.cream, fontSize: 14.5, height: 1.45)),
                           ],
                           const SizedBox(height: 12),
                           Container(height: 1, width: 80, color: QuranColors.gold.withValues(alpha: .6)),
                           const SizedBox(height: 8),
-                          Text('${s.name} · ${widget.surah}:${widget.ayah}', style: const TextStyle(color: QuranColors.gold, fontSize: 12.5, fontWeight: FontWeight.w600, letterSpacing: .3)),
+                          Text('${s.name} · ${widget.surah}:${widget.ayah}', style: TextStyle(color: QuranColors.gold, fontSize: 12.5, fontWeight: FontWeight.w600, letterSpacing: .3)),
                         ],
                       ),
                     ),
@@ -512,7 +512,7 @@ class _DownloadSheetState extends ConsumerState<_DownloadSheet> {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(_surahHere == s.ayahCount ? Icons.download_done : Icons.download, color: QuranColors.goldDeep),
+              leading: Icon(_surahHere == s.ayahCount ? Icons.download_done : Icons.download, color: context.colors.brass),
               title: Text('${s.name} (${s.ayahCount} ayahs)'),
               subtitle: Text(_surahHere == null ? 'Checking…' : (_surahHere == s.ayahCount ? 'On this phone' : '$_surahHere of ${s.ayahCount} on this phone'), key: const Key('download-surah-state')),
               trailing: FilledButton(
@@ -525,7 +525,7 @@ class _DownloadSheetState extends ConsumerState<_DownloadSheet> {
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: Icon(_allHere == widget.quran.ayahCount ? Icons.download_done : Icons.cloud_download_outlined, color: QuranColors.goldDeep),
+              leading: Icon(_allHere == widget.quran.ayahCount ? Icons.download_done : Icons.cloud_download_outlined, color: context.colors.brass),
               title: Text('The whole Quran (${wholeQuranSize(r)})'),
               subtitle: Text(_allHere == null ? 'Checking…' : '$_allHere of ${widget.quran.ayahCount} ayahs on this phone'),
               trailing: OutlinedButton(

@@ -10,6 +10,7 @@ import '../../settings/rotation.dart' show OrientationLock, RotationMode, orient
 import '../application/quran_audio.dart';
 import '../application/quran_providers.dart';
 import '../data/quran_data.dart';
+import '../../../design_system/tokens.dart';
 import 'quran_style.dart';
 
 /// Tilawat mode settings: scroll speed (1-20), page colour, translation under the Arabic, rotation. Remembered.
@@ -346,14 +347,14 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Tilawat · تلاوت',
                               style: TextStyle(color: QuranColors.goldLight, fontWeight: FontWeight.w700),
                             ),
                             Text(
                               _whereText(q),
                               key: const Key('tilawat-where'),
-                              style: const TextStyle(color: QuranColors.creamMuted, fontSize: 12),
+                              style: TextStyle(color: QuranColors.creamMuted, fontSize: 12),
                             ),
                           ],
                         ),
@@ -462,7 +463,7 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                         child: Text(
                           'Speed ${set.speed}',
                           key: const Key('tilawat-speed-label'),
-                          style: const TextStyle(color: QuranColors.goldLight, fontSize: 12),
+                          style: TextStyle(color: QuranColors.goldLight, fontSize: 12),
                         ),
                       ),
                     ],
@@ -493,8 +494,8 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
     decoration: BoxDecoration(
       color: QuranColors.velvetDeep.withValues(alpha: .94),
       border: Border(
-        top: top ? BorderSide.none : const BorderSide(color: QuranColors.gold, width: 1),
-        bottom: top ? const BorderSide(color: QuranColors.gold, width: 1) : BorderSide.none,
+        top: top ? BorderSide.none : BorderSide(color: QuranColors.gold, width: 1),
+        bottom: top ? BorderSide(color: QuranColors.gold, width: 1) : BorderSide.none,
       ),
     ),
     child: SafeArea(
@@ -586,7 +587,7 @@ class _MushafPage extends StatelessWidget {
         run.add(
           TextSpan(
             text: '\u00A0${ayahEnd(a)}${q.isRukuEnd(i) ? '\u00A0ع' : ''} ',
-            style: TextStyle(color: QuranColors.goldDeep.withValues(alpha: .95), backgroundColor: lit),
+            style: TextStyle(color: context.colors.brass.withValues(alpha: .95), backgroundColor: lit),
           ),
         );
       }
@@ -607,7 +608,7 @@ class _MushafPage extends StatelessWidget {
                 child: Text(
                   arabicDigits(page),
                   key: Key('tilawat-page-$page'),
-                  style: arabicText(14, color: QuranColors.goldDeep),
+                  style: arabicText(14, color: context.colors.brass),
                 ),
               ),
               Expanded(child: Container(height: 1, color: QuranColors.gold.withValues(alpha: .35))),

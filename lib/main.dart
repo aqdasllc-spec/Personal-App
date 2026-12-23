@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
+import 'app/appearance.dart';
 import 'app/providers.dart';
 import 'app/sync_controller.dart';
 import 'data/local/database_opener.dart';
@@ -47,6 +48,7 @@ Future<void> main() async {
     await store.setState('app_lock_enabled', '0');
   }
 
+  final look = parseAppearance(await store.state(appearanceKey));
   final rotation = await loadRotationMode(store.state);
   await SystemOrientationLock().apply(rotation);
 
@@ -78,6 +80,7 @@ Future<void> main() async {
         authRepositoryProvider.overrideWithValue(auth),
         syncServiceProvider.overrideWithValue(sync),
         authenticatorProvider.overrideWithValue(authenticator),
+        appearanceProvider.overrideWith(() => AppearanceController(look)),
         appLockProvider.overrideWith(
           () => AppLockController(
             authenticator: authenticator,

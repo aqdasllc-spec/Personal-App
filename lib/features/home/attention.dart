@@ -75,7 +75,7 @@ class AttentionLine extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: Space.s12),
       child: Material(
         color: look.bg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: InkWell(
           key: const Key('home-attention'),
           borderRadius: BorderRadius.circular(14),
@@ -87,14 +87,9 @@ class AttentionLine extends ConsumerWidget {
                 Icon(Icons.notifications_none, color: look.fg),
                 const SizedBox(width: Space.s12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l.first, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall?.copyWith(color: look.fg, fontWeight: FontWeight.w700)),
-                      if (l.length > 1) Text(l.length == 2 ? l[1] : '${l[1]}, and ${l.length - 2} more', style: t.bodySmall?.copyWith(color: look.fg)),
-                    ],
-                  ),
+                  child: Text(l.first, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall?.copyWith(color: look.fg)),
                 ),
+                if (l.length > 1) Text('+${l.length - 1}', semanticsLabel: 'and ${l.length - 1} more', style: t.titleSmall?.copyWith(color: look.fg, fontWeight: FontWeight.w700)),
                 Icon(Icons.chevron_right, color: look.fg),
               ],
             ),

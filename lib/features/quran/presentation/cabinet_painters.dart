@@ -57,7 +57,7 @@ class NichePainter extends CustomPainter {
     canvas.drawRect(
       Offset.zero & s,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [Color(0xFF0E4636), QuranColors.velvetDeep],

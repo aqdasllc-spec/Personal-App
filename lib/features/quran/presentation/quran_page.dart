@@ -126,7 +126,7 @@ class _QuranHomePageState extends ConsumerState<QuranHomePage> {
               onPressed: () => showQuranSettings(context),
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             indicatorColor: QuranColors.gold,
             labelColor: QuranColors.goldLight,
             unselectedLabelColor: QuranColors.creamMuted,
@@ -220,7 +220,7 @@ class _QuranHomePageState extends ConsumerState<QuranHomePage> {
                               IconButton(
                                 key: Key('para-listen-$n'),
                                 tooltip: playingHere && audio.playing ? 'Pause' : 'Listen to para $n',
-                                icon: Icon(playingHere && audio.playing ? Icons.pause_circle : Icons.play_circle_outline, color: QuranColors.goldDeep),
+                                icon: Icon(playingHere && audio.playing ? Icons.pause_circle : Icons.play_circle_outline, color: context.colors.brass),
                                 onPressed: () {
                                   final ctl = ref.read(quranAudioProvider.notifier);
                                   playingHere ? ctl.toggle() : ctl.playRange(q, from, to);
@@ -275,14 +275,14 @@ class _QuranHomePageState extends ConsumerState<QuranHomePage> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.bookmark, color: QuranColors.gold),
+                Icon(Icons.bookmark, color: QuranColors.gold),
                 const SizedBox(width: Space.s12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Continue reading', style: TextStyle(color: QuranColors.creamMuted, fontSize: 12)),
-                      Text('${s.name} ${last.$1}:${last.$2}', style: const TextStyle(color: QuranColors.goldLight, fontSize: 17, fontWeight: FontWeight.w600)),
+                      Text('Continue reading', style: TextStyle(color: QuranColors.creamMuted, fontSize: 12)),
+                      Text('${s.name} ${last.$1}:${last.$2}', style: TextStyle(color: QuranColors.goldLight, fontSize: 17, fontWeight: FontWeight.w600)),
                     ],
                   ),
                 ),
@@ -306,7 +306,7 @@ class _NumberBadge extends StatelessWidget {
     child: CustomPaint(
       painter: const _StarBadgePainter(),
       child: Center(
-        child: Text('$n', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: QuranColors.goldDeep)),
+        child: Text('$n', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.colors.brass)),
       ),
     ),
   );
@@ -480,7 +480,7 @@ class _SurahPageState extends ConsumerState<SurahPage> {
                   '${s.english} · ${s.revelation} · ${s.ayahCount} ayahs',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11.5, color: QuranColors.creamMuted),
+                  style: TextStyle(fontSize: 11.5, color: QuranColors.creamMuted),
                 ),
               ],
             ),
@@ -629,7 +629,7 @@ class _SurahPageState extends ConsumerState<SurahPage> {
     padding: const EdgeInsets.all(Space.s24),
     child: Column(
       children: [
-        Text('۞', style: quranArabic(28, color: QuranColors.goldDeep).copyWith(height: 1.2)),
+        Text('۞', style: quranArabic(28, color: context.colors.brass).copyWith(height: 1.2)),
         const SizedBox(height: Space.s12),
         if (s.number < 114)
           FilledButton.icon(
@@ -666,7 +666,7 @@ class _SurahHeader extends StatelessWidget {
                 Text(
                   '${surah.name} · ${surah.english} · ${surah.revelation} · ${surah.ayahCount} ayahs',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: QuranColors.creamMuted, fontSize: 12),
+                  style: TextStyle(color: QuranColors.creamMuted, fontSize: 12),
                 ),
                 if (bismillah != null) ...[
                   const SizedBox(height: Space.s8),
@@ -748,18 +748,18 @@ class _AyahTile extends StatelessWidget {
                   border: Border.all(color: QuranColors.gold),
                   borderRadius: BorderRadius.circular(999),
                 ),
-                child: Text('${surah.number}:$ayah', style: t.labelSmall?.copyWith(color: QuranColors.goldDeep, fontWeight: FontWeight.w700)),
+                child: Text('${surah.number}:$ayah', style: t.labelSmall?.copyWith(color: context.colors.brass, fontWeight: FontWeight.w700)),
               ),
               if (sajda) ...[
                 const SizedBox(width: 6),
                 Tooltip(
                   message: 'Sajdah (prostration of recitation)',
-                  child: Text('۩ Sajdah', style: t.labelSmall?.copyWith(color: QuranColors.goldDeep)),
+                  child: Text('۩ Sajdah', style: t.labelSmall?.copyWith(color: context.colors.brass)),
                 ),
               ],
               if (reciting) ...[
                 const SizedBox(width: 6),
-                Icon(Icons.graphic_eq, size: 16, color: QuranColors.goldDeep),
+                Icon(Icons.graphic_eq, size: 16, color: context.colors.brass),
               ],
               const Spacer(),
               IconButton(
@@ -780,7 +780,7 @@ class _AyahTile extends StatelessWidget {
                 key: Key('bm-${surah.number}-$ayah'),
                 tooltip: bookmarked ? 'Bookmarked: edit the note' : 'Bookmark with a note',
                 visualDensity: VisualDensity.compact,
-                icon: Icon(bookmarked ? Icons.bookmark : Icons.bookmark_border, color: bookmarked ? QuranColors.goldDeep : null),
+                icon: Icon(bookmarked ? Icons.bookmark : Icons.bookmark_border, color: bookmarked ? context.colors.brass : null),
                 onPressed: onBookmark,
               ),
               IconButton(
@@ -836,7 +836,7 @@ class _AyahTile extends StatelessWidget {
                     TextSpan(
                       text: '\u00A0ع',
                       semanticsLabel: 'end of ruku $rukuEnd',
-                      style: TextStyle(color: QuranColors.goldDeep, fontWeight: FontWeight.w700, fontSize: 20 * scale),
+                      style: TextStyle(color: context.colors.brass, fontWeight: FontWeight.w700, fontSize: 20 * scale),
                     ),
                 ],
               ),
@@ -887,7 +887,7 @@ class _AudioBar extends ConsumerWidget {
                       a.error ?? (a.translationTurn ? 'Translation of ${a.surah}:${a.ayah}' : '${quran.surah(a.surah ?? 1).name} ${a.surah}:${a.ayah}'),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: QuranColors.goldLight, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: QuranColors.goldLight, fontWeight: FontWeight.w600),
                     ),
                     Text(
                       [
@@ -899,7 +899,7 @@ class _AudioBar extends ConsumerWidget {
                       key: const Key('audio-subtitle'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: QuranColors.creamMuted, fontSize: 12),
+                      style: TextStyle(color: QuranColors.creamMuted, fontSize: 12),
                     ),
                   ],
                 ),
@@ -1036,7 +1036,7 @@ class _QuranSettings extends ConsumerWidget {
             ListTile(
               key: Key('reciter-${r.id}'),
               contentPadding: EdgeInsets.zero,
-              leading: Icon(r.id == reciter.id ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: r.id == reciter.id ? QuranColors.goldDeep : null),
+              leading: Icon(r.id == reciter.id ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: r.id == reciter.id ? context.colors.brass : null),
               title: Text(r.name),
               trailing: Text(r.arabic, style: arabicText(15).copyWith(height: 1.2)),
               onTap: () {
@@ -1119,7 +1119,7 @@ class _KhatmCard extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(Space.s16, Space.s16, Space.s16, 0),
         child: OutlinedButton.icon(
           key: const Key('khatm-set'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: QuranColors.goldDeep, side: const BorderSide(color: QuranColors.gold)),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: context.colors.brass, side: BorderSide(color: QuranColors.gold)),
           onPressed: () => showKhatmSetup(context, ref, quran),
           icon: const Icon(Icons.flag_outlined),
           label: const Text('Set a khatm goal (finish the Quran in … days)'),
@@ -1129,7 +1129,7 @@ class _KhatmCard extends ConsumerWidget {
     final today = khatmToday(plan, DateTime.now());
     final from = quran.refOf(quran.firstOnPage(today.from));
     final (statusText, statusColor) = switch (today.status) {
-      KhatmStatus.finished => ('Khatm complete. May Allah accept it.', QuranColors.goldDeep),
+      KhatmStatus.finished => ('Khatm complete. May Allah accept it.', context.colors.brass),
       KhatmStatus.doneToday => ("Today's portion is done", c.ok),
       KhatmStatus.onTrack => ('On track', c.ok),
       KhatmStatus.behind => ('${today.behindBy} ${today.behindBy == 1 ? 'page' : 'pages'} behind (included in today\'s portion)', c.warn),
@@ -1145,7 +1145,7 @@ class _KhatmCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.flag, color: QuranColors.goldDeep),
+                  Icon(Icons.flag, color: context.colors.brass),
                   const SizedBox(width: Space.s8),
                   Expanded(child: Text('Khatm · day ${today.day} of ${plan.days}', style: t.titleMedium)),
                   PopupMenuButton<String>(

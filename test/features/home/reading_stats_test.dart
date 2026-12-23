@@ -120,13 +120,12 @@ void main() {
       expect(find.text('10 of 10 pages today'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle), findsOneWidget, reason: 'goal reached');
       expect(find.text('1-day streak'), findsOneWidget);
-      expect(find.text('Best: 1'), findsOneWidget);
       expect(find.byKey(const Key('stats-bar-6')), findsNothing, reason: 'the week is a tap away');
       await t.ensureVisible(find.byKey(const Key('stats-more')));
       await t.pump();
       await t.tap(find.byKey(const Key('stats-more')));
       await io(t, rounds: 2);
-      expect(find.text('Last 7 days: 10 pages · 30 min with a book open'), findsOneWidget);
+      expect(find.text('Last 7 days: 10 pages · 30 min with a book open · best streak 1'), findsOneWidget);
       expect(find.byKey(const Key('stats-bar-6')), findsOneWidget);
       expect(now.year, greaterThan(2000));
       await endIt(t);

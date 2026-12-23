@@ -21,6 +21,7 @@ import '../quran/data/quran_data.dart' show QuranData;
 import '../quran/domain/khatm.dart';
 import '../quran/prayer/prayer.dart' show hijriEnglish, hijriUrdu;
 import '../quran/prayer/prayer_providers.dart' show prayerSettingsProvider;
+import '../quran/prayer/prayer_strip.dart';
 import '../quran/presentation/quran_cabinet.dart';
 import '../quran/presentation/quran_style.dart' show urduDigits, urduText;
 import '../update/update_ui.dart';
@@ -60,11 +61,10 @@ class HomePage extends ConsumerWidget {
               const SizedBox(height: Space.s12),
               const UpdateLine(),
               const AttentionLine(),
-              const QuranCabinet(),
+              const _Prayers(),
             ];
+            final day = _TodayCard(agenda: agenda, today: today);
             final rest = [
-              _TodayCard(agenda: agenda, today: today),
-              gap,
               _ReadingCard(books: books),
               if (upcoming.isNotEmpty) ...[gap, _UpcomingCard(items: upcoming)],
             ];
@@ -76,15 +76,15 @@ class HomePage extends ConsumerWidget {
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: first)),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...first, gap, const QuranCabinet()])),
                         const SizedBox(width: Space.s16),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rest)),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [day, gap, ...rest])),
                       ],
                     )
                   : Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 720),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...first, gap, ...rest]),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...first, gap, day, gap, const QuranCabinet(), gap, ...rest]),
                       ),
                     ),
             );
@@ -113,6 +113,12 @@ class HomePage extends ConsumerWidget {
     }
     return out;
   }
+}
+
+class _Prayers extends ConsumerWidget {
+  const _Prayers();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PrayerStrip(urdu: ref.watch(dailyLangProvider) == DailyLang.urdu);
 }
 
 String greeting(DateTime now) => now.hour < 12
@@ -218,40 +224,31 @@ class _StatsState extends ConsumerState<_Stats> {
         if (stats.isEmpty)
           Text('Open a book and read: your pages, streak and daily goal show up here.', key: const Key('stats-empty'), style: t.bodySmall)
         else ...[
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '$todayPages of $goal pages today',
-                  key: const Key('stats-today'),
-                  style: t.titleSmall,
-                ),
+          InkWell(
+            key: const Key('stats-more'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => setState(() => _week = !_week),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: Space.s12,
+                      children: [
+                        Text('$todayPages of $goal pages today', key: const Key('stats-today'), style: t.titleSmall),
+                        if (streak > 0) Text('$streak-day streak', key: const Key('stats-streak'), style: t.titleSmall?.copyWith(color: c.brass)),
+                      ],
+                    ),
+                  ),
+                  if (todayPages >= goal) Icon(Icons.check_circle, color: c.ok, size: 20),
+                  Icon(_week ? Icons.expand_less : Icons.expand_more, color: c.textMuted, semanticLabel: _week ? 'Hide the last 7 days' : 'Show the last 7 days'),
+                ],
               ),
-              if (todayPages >= goal) const Icon(Icons.check_circle, color: Color(0xFF30A46C), size: 20),
-            ],
+            ),
           ),
-          const SizedBox(height: Space.s8),
-          LinearProgressIndicator(value: (todayPages / goal).clamp(0.0, 1.0), minHeight: 8, borderRadius: BorderRadius.circular(4)),
+          LinearProgressIndicator(value: (todayPages / goal).clamp(0.0, 1.0), minHeight: 5, borderRadius: BorderRadius.circular(3)),
           const SizedBox(height: Space.s12),
-          Row(
-            children: [
-              const Icon(Icons.local_fire_department_outlined, size: 20),
-              const SizedBox(width: 4),
-              Text(
-                streak == 0 ? 'No streak yet' : '$streak-day streak',
-                key: const Key('stats-streak'),
-                style: t.bodyMedium,
-              ),
-              const SizedBox(width: Space.s12),
-              Expanded(child: Text('Best: ${bestStreak(days)}', key: const Key('stats-best'), style: t.bodySmall)),
-              IconButton(
-                key: const Key('stats-more'),
-                tooltip: _week ? 'Hide the last 7 days' : 'Show the last 7 days',
-                icon: Icon(_week ? Icons.expand_less : Icons.bar_chart),
-                onPressed: () => setState(() => _week = !_week),
-              ),
-            ],
-          ),
           if (_week) SizedBox(
             height: 48,
             child: Row(
@@ -279,12 +276,12 @@ class _StatsState extends ConsumerState<_Stats> {
           ),
           if (_week) const SizedBox(height: Space.s8),
           if (_week) Text(
-            'Last 7 days: ${week.fold(0, (a, b) => a + b)} pages · ${readingTimeLabel(weekTime)} with a book open',
+            'Last 7 days: ${week.fold(0, (a, b) => a + b)} pages · ${readingTimeLabel(weekTime)} with a book open · best streak ${bestStreak(days)}',
             key: const Key('stats-week'),
             style: t.bodySmall,
           ),
         ],
-        Align(alignment: AlignmentDirectional.centerStart, child: goalButton),
+        if (_week || stats.isEmpty) Align(alignment: AlignmentDirectional.centerStart, child: goalButton),
       ],
     );
   }
@@ -465,10 +462,10 @@ class _Card extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      padding: const EdgeInsets.all(Space.s16),
+      padding: const EdgeInsets.fromLTRB(Space.s16, Space.s8, Space.s16, Space.s16),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(Radii.card),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: c.border),
       ),
       child: Column(
@@ -482,7 +479,7 @@ class _Card extends StatelessWidget {
               ?trailing,
             ],
           ),
-          const SizedBox(height: Space.s8),
+          const SizedBox(height: Space.s4),
           ...children,
         ],
       ),
@@ -518,12 +515,12 @@ class _TodayCard extends ConsumerWidget {
       trailing: TextButton(
         key: const Key('home-open-planner'),
         onPressed: openPlanner,
-        child: const Text('Open planner'),
+        child: const Text('See all'),
       ),
       children: [
         if (empty)
           Text(
-            'Nothing planned for today. Add a task, or enjoy the free day.',
+            'Nothing planned.',
             style: t.bodySmall,
           ),
         if (agenda.overdue.isNotEmpty) ...[
@@ -533,7 +530,7 @@ class _TodayCard extends ConsumerWidget {
             style: t.labelLarge?.copyWith(color: context.colors.danger),
           ),
           for (final i in agenda.overdue.take(3))
-            TaskTile(item: i, showDate: true, onOpen: openPlanner),
+            TaskTile(item: i, dense: true, showDate: true, onOpen: openPlanner),
           const SizedBox(height: Space.s8),
         ],
         for (final e in events)
@@ -546,7 +543,7 @@ class _TodayCard extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     e.title,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -557,7 +554,7 @@ class _TodayCard extends ConsumerWidget {
               ],
             ),
           ),
-        for (final i in shown) TaskTile(item: i, onOpen: openPlanner),
+        for (final i in shown) TaskTile(item: i, dense: true, onOpen: openPlanner),
         if (agenda.tasks.length > _max)
           TextButton(
             onPressed: openPlanner,
@@ -593,13 +590,14 @@ class _UpcomingCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: Space.s4),
             child: Row(
               children: [
-                SizedBox(
-                  width: 64,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 64),
                   child: Text(
                     '${weekdayShort(e.day.weekday)} ${e.day.day}',
                     style: t.labelLarge,
                   ),
                 ),
+                const SizedBox(width: Space.s8),
                 Icon(
                   e.item.kind == ItemKind.event
                       ? Icons.event
@@ -610,7 +608,7 @@ class _UpcomingCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     e.item.title,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -673,7 +671,7 @@ class _ReadingCard extends ConsumerWidget {
           )
         else
           SizedBox(
-            height: 104 + MediaQuery.textScalerOf(context).scale(16) + 3,
+            height: 104 + MediaQuery.textScalerOf(context).scale(34) + 6,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: recent.length,
@@ -696,7 +694,7 @@ class _ReadingCard extends ConsumerWidget {
                           const SizedBox(height: Space.s4),
                           Text(
                             b.title,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: t.bodySmall,
                           ),

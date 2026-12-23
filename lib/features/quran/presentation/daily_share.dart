@@ -127,7 +127,7 @@ class _DailyShareSheetState extends ConsumerState<_DailyShareSheet> {
                             child: Column(
                               children: [
                                 Text(titleUr, textDirection: TextDirection.rtl, style: urduText(20, color: QuranColors.goldLight, weight: FontWeight.w700)),
-                                Text(titleEn.toUpperCase(), style: const TextStyle(color: QuranColors.gold, fontSize: 11.5, letterSpacing: 2.2, fontWeight: FontWeight.w700)),
+                                Text(titleEn.toUpperCase(), style: TextStyle(color: QuranColors.gold, fontSize: 11.5, letterSpacing: 2.2, fontWeight: FontWeight.w700)),
                               ],
                             ),
                           ),
@@ -167,7 +167,7 @@ class _DailyShareSheetState extends ConsumerState<_DailyShareSheet> {
                               ],
                               const SizedBox(height: 14),
                               if (urdu) Text(refUr, textDirection: TextDirection.rtl, textAlign: TextAlign.center, style: urduText(12.5, color: QuranColors.goldDeep)),
-                              if (english) Text(refEn, textAlign: TextAlign.center, style: const TextStyle(color: QuranColors.goldDeep, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                              if (english) Text(refEn, textAlign: TextAlign.center, style: TextStyle(color: QuranColors.goldDeep, fontSize: 12.5, fontWeight: FontWeight.w700)),
                             ],
                           ),
                         ),
@@ -227,7 +227,7 @@ class _ArchPainter extends CustomPainter {
       ..quadraticBezierTo(w * .98, h * .12, w, h * .45)
       ..lineTo(w, h)
       ..close();
-    canvas.drawPath(arch, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [QuranColors.velvet, QuranColors.velvetDeep]).createShader(Offset.zero & size));
+    canvas.drawPath(arch, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [QuranColors.velvet, QuranColors.velvetDeep]).createShader(Offset.zero & size));
     canvas.drawPath(arch, Paint()
       ..color = QuranColors.gold
       ..style = PaintingStyle.stroke

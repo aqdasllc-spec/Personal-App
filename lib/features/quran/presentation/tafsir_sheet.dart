@@ -104,7 +104,7 @@ class _TafsirSheet extends ConsumerWidget {
                       ed.urdu ? 'آیات ${urduDigits(x.from)}–${urduDigits(x.to)} کی تفسیر ایک ساتھ' : 'Ayahs ${x.from}–${x.to} are explained together',
                       key: const Key('tafsir-together'),
                       textDirection: ed.urdu ? TextDirection.rtl : TextDirection.ltr,
-                      style: ed.urdu ? urduText(13, color: QuranColors.goldDeep) : t.labelMedium?.copyWith(color: QuranColors.goldDeep),
+                      style: ed.urdu ? urduText(13, color: context.colors.brass) : t.labelMedium?.copyWith(color: context.colors.brass),
                     ),
                   ),
                 for (final p in x.text.split(RegExp(r'\n+')).map((p) => p.trim()).where((p) => p.isNotEmpty))
@@ -115,7 +115,7 @@ class _TafsirSheet extends ConsumerWidget {
                             p,
                             textDirection: TextDirection.rtl,
                             textAlign: TextAlign.center,
-                            style: arabicText(18, color: QuranColors.goldDeep),
+                            style: arabicText(18, color: context.colors.brass),
                           )
                         : (ed.urdu
                               ? Text.rich(urduSpan(p, urduText(15, color: c.text).copyWith(height: 2.05)), textDirection: TextDirection.rtl, textAlign: TextAlign.justify)

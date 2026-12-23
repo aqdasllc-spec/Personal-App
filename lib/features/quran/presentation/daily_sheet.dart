@@ -59,7 +59,7 @@ class _DailySheet extends ConsumerWidget {
       maxChildSize: .95,
       expand: false,
       builder: (context, scroll) => Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [QuranColors.velvet, QuranColors.velvetDeep]),
           borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
           border: Border(top: BorderSide(color: QuranColors.gold, width: 2)),
@@ -79,7 +79,7 @@ class _DailySheet extends ConsumerWidget {
                   child: Text(
                     title,
                     textDirection: dir,
-                    style: urdu ? urduText(18, color: QuranColors.goldLight, weight: FontWeight.w700) : const TextStyle(color: QuranColors.goldLight, fontSize: 18, fontWeight: FontWeight.w700),
+                    style: urdu ? urduText(18, color: QuranColors.goldLight, weight: FontWeight.w700) : TextStyle(color: QuranColors.goldLight, fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                 ),
                 SegmentedButton<bool>(
@@ -115,7 +115,7 @@ class _DailySheet extends ConsumerWidget {
             Text.rich(
               urdu && (hadith || q.urduRtl)
                   ? urduSpan(translation, urduText(16, color: QuranColors.cream).copyWith(height: 2.05))
-                  : TextSpan(text: translation, style: const TextStyle(color: QuranColors.cream, fontSize: 16, height: 1.55)),
+                  : TextSpan(text: translation, style: TextStyle(color: QuranColors.cream, fontSize: 16, height: 1.55)),
               key: const Key('sheet-translation'),
               textDirection: urdu && (hadith || q.urduRtl) ? TextDirection.rtl : TextDirection.ltr,
               textAlign: TextAlign.justify,
@@ -125,7 +125,7 @@ class _DailySheet extends ConsumerWidget {
               reference,
               textDirection: dir,
               textAlign: urdu ? TextAlign.right : TextAlign.left,
-              style: urdu ? urduText(13, color: QuranColors.gold) : const TextStyle(color: QuranColors.gold, fontSize: 13, fontWeight: FontWeight.w600),
+              style: urdu ? urduText(13, color: QuranColors.gold) : TextStyle(color: QuranColors.gold, fontSize: 13, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 20),
             Wrap(
@@ -151,7 +151,7 @@ class _DailySheet extends ConsumerWidget {
                 if (ayah != null)
                   OutlinedButton.icon(
                     key: const Key('sheet-open-quran'),
-                    style: OutlinedButton.styleFrom(foregroundColor: QuranColors.goldLight, side: const BorderSide(color: QuranColors.gold)),
+                    style: OutlinedButton.styleFrom(foregroundColor: QuranColors.goldLight, side: BorderSide(color: QuranColors.gold)),
                     onPressed: () {
                       Navigator.of(context).pop();
                       context.push('${Routes.quran}/${ayah!.surah.number}?ayah=${ayah.from}');
@@ -161,14 +161,14 @@ class _DailySheet extends ConsumerWidget {
                   ),
                 OutlinedButton.icon(
                   key: const Key('sheet-share'),
-                  style: OutlinedButton.styleFrom(foregroundColor: QuranColors.goldLight, side: const BorderSide(color: QuranColors.gold)),
+                  style: OutlinedButton.styleFrom(foregroundColor: QuranColors.goldLight, side: BorderSide(color: QuranColors.gold)),
                   onPressed: () => showDailyShare(context, hadith: hadith, now: now),
                   icon: const Icon(Icons.image_outlined, size: 18),
                   label: Text(urdu ? 'تصویر بھیجیں' : 'Share picture', style: urdu ? urduText(13).copyWith(height: 1.2) : null),
                 ),
                 OutlinedButton.icon(
                   key: const Key('sheet-copy'),
-                  style: OutlinedButton.styleFrom(foregroundColor: QuranColors.goldLight, side: const BorderSide(color: QuranColors.gold)),
+                  style: OutlinedButton.styleFrom(foregroundColor: QuranColors.goldLight, side: BorderSide(color: QuranColors.gold)),
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: copyText));
                     if (context.mounted) {
@@ -182,7 +182,7 @@ class _DailySheet extends ConsumerWidget {
             ),
             if (playingThis && audio.error != null) ...[
               const SizedBox(height: 10),
-              Text(audio.error!, textAlign: TextAlign.center, style: const TextStyle(color: QuranColors.creamMuted, fontSize: 12)),
+              Text(audio.error!, textAlign: TextAlign.center, style: TextStyle(color: QuranColors.creamMuted, fontSize: 12)),
             ],
             const SizedBox(height: 20),
             Text(
@@ -193,7 +193,7 @@ class _DailySheet extends ConsumerWidget {
                         : 'Translation: Saheeh International. Arabic text: King Fahd Quran Complex.'),
               textDirection: dir,
               textAlign: TextAlign.center,
-              style: urdu ? urduText(11, color: QuranColors.creamMuted) : const TextStyle(color: QuranColors.creamMuted, fontSize: 11),
+              style: urdu ? urduText(11, color: QuranColors.creamMuted) : TextStyle(color: QuranColors.creamMuted, fontSize: 11),
             ),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:adhan/adhan.dart' as adhan;
 import 'package:hijri/hijri_calendar.dart';
@@ -21,14 +22,19 @@ enum Prayer {
   final String salah, salahUrdu;
   bool get isPrayer => this != sunrise;
 
+  /// The short name to show on [d]: Jumu'ah in Dhuhr's place on Fridays.
+  String shownOn(DateTime d) => this == dhuhr && d.weekday == DateTime.friday ? "Jumu'ah" : english;
+
   /// On Fridays the midday prayer is Jumu'ah.
   String salahOn(DateTime d) => this == dhuhr && d.weekday == DateTime.friday ? "Salat-ul-Jumu'ah" : salah;
   String salahUrduOn(DateTime d) => this == dhuhr && d.weekday == DateTime.friday ? 'نمازِ جمعہ' : salahUrdu;
 }
 
-/// How a prayer reminder sounds. The first three speak or play a sound through an alarm that sounds even in silent
+/// How a prayer reminder sounds. Those that [rings] speak or play a sound through an alarm that sounds even in silent
 /// mode and keeps going (if chosen) until "I'm up" is tapped; the rest are ordinary notifications.
 enum PrayerTone {
+  qanun('Qanun, maqam Hijaz', 'قانون، مقام حجاز'),
+  same('The adhan sound', 'اذان والی آواز'), // for the reminder before iqamah: whatever plays at the adhan
   spoken('Says the prayer name', 'نماز کا نام بولے'),
   voice('Says your own words', 'آپ کے الفاظ بولے'),
   own('Your own sound (e.g. an Azan)', 'اپنی آواز (مثلاً اذان)'),
@@ -41,19 +47,26 @@ enum PrayerTone {
   final String label, urdu;
 
   /// Rung by the alarm (speech or a sound file) rather than shown as a notification.
-  bool get rings => this == spoken || this == voice || this == own;
+  bool get rings => this == qanun || this == spoken || this == voice || this == own;
 }
 
-/// The words the second reminder says by default; {prayer} becomes the prayer's name.
-const defaultGetUpWords = 'Get up now, otherwise {prayer} will be missed.';
+/// The built-in sound: a phrase for the qanun in maqam Hijaz (made by tool/qanun_sound.py).
+const qanunSound = 'assets/sounds/qanun_hijaz.mp3';
+
+/// The words the reminder before iqamah says by default; {prayer} becomes the prayer's name, {min} the minutes left.
+const defaultGetUpWords = '{prayer} begins in {min} minutes. Get up and pray.';
+
+/// Minutes from the adhan to the iqamah until the user sets those of their mosque.
+const usualIqamah = {Prayer.fajr: 20, Prayer.dhuhr: 15, Prayer.asr: 15, Prayer.maghrib: 7, Prayer.isha: 15};
 
 /// A prayer's name the way a voice should say it ("Salat ul Fajr").
 String spokenName(Prayer p, DateTime d) => p.salahOn(d).replaceAll('-', ' ');
 
-/// [words] with {prayer} replaced, ready to be said.
-String getUpSpeech(String words, Prayer p, DateTime d) {
+/// [words] with {prayer} and {min} replaced, ready to be said.
+String getUpSpeech(String words, Prayer p, DateTime d, {int minutes = 5}) {
   final w = words.trim().isEmpty ? defaultGetUpWords : words.trim();
-  return w.replaceAll('{prayer}', spokenName(p, d));
+  final said = w.replaceAll('{prayer}', spokenName(p, d)).replaceAll('{min}', '$minutes');
+  return minutes == 1 ? said.replaceAll('1 minutes', '1 minute') : said;
 }
 
 /// Calculation methods (the angles and rules each authority uses). Karachi is the usual choice in Pakistan and India.
@@ -73,6 +86,17 @@ enum PrayerMethod {
   const PrayerMethod(this.label, this.method);
   final String label;
   final adhan.CalculationMethod method;
+
+  /// Short enough for one line: "Karachi", "ISNA".
+  String get short => switch (this) {
+    karachi => 'Karachi',
+    ummAlQura => 'Makkah',
+    egyptian => 'Egypt',
+    northAmerica => 'ISNA',
+    turkey => 'Diyanet',
+    moonSighting => 'Moonsighting',
+    _ => label,
+  };
 }
 
 /// Everything the prayer times depend on. Stored on this device only.
@@ -88,18 +112,20 @@ class PrayerSettings {
     this.tones = const {},
     this.sounds = const {},
     this.firstKeepRinging = false,
-    this.secondAfterSeconds = 0,
-    this.secondFajrOnly = false,
-    this.secondTone = PrayerTone.voice,
+    this.iqamahOn = false,
+    this.iqamahBefore = 5,
+    this.iqamah = const {},
+    this.iqamahOff = const {},
+    this.secondTone = PrayerTone.same,
     this.secondKeepRinging = true,
     this.secondWords = defaultGetUpWords,
     this.secondSound,
     this.offsets = const {},
   });
 
-  /// How the reminder at each prayer's time sounds (not set = it says the prayer's name).
+  /// How the reminder at each prayer's time sounds (not set = the qanun).
   final Map<Prayer, PrayerTone> tones;
-  PrayerTone toneOf(Prayer p) => tones[p] ?? PrayerTone.spoken;
+  PrayerTone toneOf(Prayer p) => tones[p] ?? PrayerTone.qanun;
 
   /// The user's own sound for each prayer ([PrayerTone.own]): a file in the app's documents folder.
   final Map<Prayer, String> sounds;
@@ -107,7 +133,7 @@ class PrayerSettings {
   /// The reminder at the time keeps sounding until "I'm up" (spoken / own sound).
   final bool firstKeepRinging;
 
-  /// What the second reminder says ([PrayerTone.voice]); {prayer} becomes the prayer's name.
+  /// What the reminder before iqamah says ([PrayerTone.voice]).
   final String secondWords;
 
   /// The second reminder's own sound ([PrayerTone.own]).
@@ -116,11 +142,21 @@ class PrayerSettings {
   /// Minutes added to (or taken from) each calculated time, to match the local mosque.
   final Map<Prayer, int> offsets;
 
-  /// A second reminder this long after the prayer time ("get up now"); 0 = none.
-  final int secondAfterSeconds;
+  /// A second reminder, this many minutes before the iqamah.
+  final bool iqamahOn;
+  final int iqamahBefore;
 
-  /// The second reminder for Fajr only (true) or for every prayer with a bell (false).
-  final bool secondFajrOnly;
+  /// Minutes from the adhan to the iqamah at the user's mosque (not set = [usualIqamah]).
+  final Map<Prayer, int> iqamah;
+  int iqamahAfter(Prayer p) => iqamah[p] ?? usualIqamah[p] ?? 15;
+
+  /// Prayers without that second reminder.
+  final Set<Prayer> iqamahOff;
+
+  /// Minutes from the adhan to the second reminder: never at the adhan itself, even when the iqamah is very soon.
+  int remindAfter(Prayer p) => (iqamahAfter(p) - iqamahBefore).clamp(1, 1 << 20);
+
+  bool get hasReminders => hasLocation && (alerts.isNotEmpty || (iqamahOn && Prayer.values.any((p) => p.isPrayer && !iqamahOff.contains(p))));
   final PrayerTone secondTone;
 
   /// The second reminder keeps ringing until you open it.
@@ -154,8 +190,10 @@ class PrayerSettings {
     Map<Prayer, PrayerTone>? tones,
     Map<Prayer, String>? sounds,
     bool? firstKeepRinging,
-    int? secondAfterSeconds,
-    bool? secondFajrOnly,
+    bool? iqamahOn,
+    int? iqamahBefore,
+    Map<Prayer, int>? iqamah,
+    Set<Prayer>? iqamahOff,
     PrayerTone? secondTone,
     bool? secondKeepRinging,
     String? secondWords,
@@ -172,8 +210,10 @@ class PrayerSettings {
     tones: tones ?? this.tones,
     sounds: sounds ?? this.sounds,
     firstKeepRinging: firstKeepRinging ?? this.firstKeepRinging,
-    secondAfterSeconds: secondAfterSeconds ?? this.secondAfterSeconds,
-    secondFajrOnly: secondFajrOnly ?? this.secondFajrOnly,
+    iqamahOn: iqamahOn ?? this.iqamahOn,
+    iqamahBefore: iqamahBefore ?? this.iqamahBefore,
+    iqamah: iqamah ?? this.iqamah,
+    iqamahOff: iqamahOff ?? this.iqamahOff,
     secondTone: secondTone ?? this.secondTone,
     secondKeepRinging: secondKeepRinging ?? this.secondKeepRinging,
     secondWords: secondWords ?? this.secondWords,
@@ -181,11 +221,18 @@ class PrayerSettings {
     offsets: offsets ?? this.offsets,
   );
 
+  /// The same tone (and file) for every prayer.
+  PrayerSettings withToneForAll(PrayerTone t, {String? sound}) => copyWith(
+    tones: {for (final p in Prayer.values.where((p) => p.isPrayer)) p: t},
+    sounds: sound == null ? null : {for (final p in Prayer.values.where((p) => p.isPrayer)) p: sound},
+  );
+
   /// One prayer's tone changed (and, for [PrayerTone.own], its file).
   PrayerSettings withTone(Prayer p, PrayerTone t, {String? sound}) =>
       copyWith(tones: {...tones, p: t}, sounds: sound == null ? null : {...sounds, p: sound});
 
   String encode() => jsonEncode({
+    'v': 2,
     'lat': lat,
     'lng': lng,
     'place': place,
@@ -196,8 +243,10 @@ class PrayerSettings {
     'tones': {for (final e in tones.entries) e.key.name: e.value.name},
     'sounds': {for (final e in sounds.entries) e.key.name: e.value},
     'firstLoop': firstKeepRinging,
-    'second': secondAfterSeconds,
-    'secondFajr': secondFajrOnly,
+    'iqamahOn': iqamahOn,
+    'before': iqamahBefore,
+    'iqamah': {for (final e in iqamah.entries) e.key.name: e.value},
+    'iqamahOff': [for (final p in iqamahOff) p.name],
     'secondTone': secondTone.name,
     'insistent': secondKeepRinging,
     'words': secondWords,
@@ -208,6 +257,25 @@ class PrayerSettings {
   static PrayerSettings? decode(String raw) {
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
+      Set<Prayer> set(Object? v) => {for (final a in (v is List ? v : const [])) ...Prayer.values.where((p) => p.name == a)};
+      final alerts = set(j['alerts']);
+      var tones = _byPrayer(j['tones'], (v) => PrayerTone.values.where((t) => t.name == v).firstOrNull);
+      var secondTone = PrayerTone.values.where((t) => t.name == j['secondTone']).firstOrNull ?? PrayerTone.same;
+      var iqamahOn = j['iqamahOn'] as bool? ?? false;
+      var iqamah = _byPrayer(j['iqamah'], (v) => v is num ? v.toInt().clamp(1, 120) : null);
+      var iqamahOff = set(j['iqamahOff']);
+      if (j['v'] == null) {
+        // Saved before the qanun came: it now plays at every adhan, except where the user had chosen a file of their
+        // own. A second reminder keeps its minute: 10 min after the adhan becomes 5 min before an iqamah at 15.
+        tones = {for (final e in tones.entries) if (e.value == PrayerTone.own) e.key: e.value};
+        secondTone = secondTone == PrayerTone.own || secondTone == PrayerTone.voice ? secondTone : PrayerTone.same;
+        final after = ((j['second'] as num?) ?? 0).toInt().clamp(0, 3599);
+        if (after > 0) {
+          iqamahOn = true;
+          iqamah = {for (final p in Prayer.values) if (p.isPrayer) p: (after / 60).round().clamp(1, 60) + 5};
+          iqamahOff = {for (final p in Prayer.values) if (p.isPrayer && (!alerts.contains(p) || (j['secondFajr'] == true && p != Prayer.fajr))) p};
+        }
+      }
       return PrayerSettings(
         lat: (j['lat'] as num?)?.toDouble(),
         lng: (j['lng'] as num?)?.toDouble(),
@@ -215,13 +283,15 @@ class PrayerSettings {
         method: PrayerMethod.values.where((m) => m.name == j['method']).firstOrNull ?? PrayerMethod.karachi,
         hanafi: j['hanafi'] as bool? ?? true,
         hijriOffset: ((j['hijri'] as num?) ?? 0).toInt().clamp(-2, 2),
-        alerts: {for (final a in (j['alerts'] as List? ?? const [])) ...Prayer.values.where((p) => p.name == a)},
-        tones: _byPrayer(j['tones'], (v) => PrayerTone.values.where((t) => t.name == v).firstOrNull),
+        alerts: alerts,
+        tones: tones,
         sounds: _byPrayer(j['sounds'], (v) => v is String && v.isNotEmpty ? v : null),
         firstKeepRinging: j['firstLoop'] as bool? ?? false,
-        secondAfterSeconds: ((j['second'] as num?) ?? 0).toInt().clamp(0, 3599),
-        secondFajrOnly: j['secondFajr'] as bool? ?? false,
-        secondTone: PrayerTone.values.where((t) => t.name == j['secondTone']).firstOrNull ?? PrayerTone.voice,
+        iqamahOn: iqamahOn,
+        iqamahBefore: ((j['before'] as num?) ?? 5).toInt().clamp(1, 60),
+        iqamah: iqamah,
+        iqamahOff: iqamahOff,
+        secondTone: secondTone,
         secondKeepRinging: j['insistent'] as bool? ?? true,
         secondWords: (j['words'] as String?) ?? defaultGetUpWords,
         secondSound: j['secondSound'] as String?,
@@ -278,61 +348,65 @@ PrayerDay prayerDay(PrayerSettings s, DateTime date) {
   return (current: Prayer.isha, next: Prayer.fajr, nextAt: tomorrow.times[Prayer.fajr]!);
 }
 
-/// "10 min", "2 min 30 s", "45 s".
-String minSec(int seconds) {
-  final m = seconds ~/ 60, s = seconds % 60;
-  return [if (m > 0) '$m min', if (s > 0 || m == 0) '$s s'].join(' ');
+/// The reminder at [p]'s adhan ([at]).
+Reminder adhanReminder(PrayerSettings s, Prayer p, DateTime at, {required int id, String? payload}) {
+  final name = p.salahOn(at), nameUrdu = p.salahUrduOn(at), tone = s.toneOf(p);
+  return Reminder(
+    id: id,
+    at: at,
+    title: '$name · $nameUrdu',
+    body: 'It is time for $name. · $nameUrdu کا وقت ہو گیا ہے۔',
+    payload: payload ?? 'prayer:${p.name}',
+    tone: tone.name,
+    insistent: tone.rings && s.firstKeepRinging,
+    speech: tone == PrayerTone.spoken ? spokenName(p, at) : null,
+    sound: _soundOf(tone, s.sounds[p]),
+  );
 }
 
-/// Reminders for the chosen prayers over the next [days] days (from [now] on): one at the prayer time, and, if set,
-/// a second one a little later ("get up now").
+/// The reminder before [p]'s iqamah ([at] is when it comes): the adhan's sound again, or the user's own words.
+Reminder iqamahReminder(PrayerSettings s, Prayer p, DateTime at, {required int id, String? payload}) {
+  final name = p.salahOn(at), nameUrdu = p.salahUrduOn(at);
+  final same = s.secondTone == PrayerTone.same, tone = same ? s.toneOf(p) : s.secondTone;
+  final left = s.iqamahAfter(p) - s.remindAfter(p);
+  return Reminder(
+    id: id,
+    at: at,
+    title: left > 0 ? '$name in $left min · $nameUrdu $left منٹ میں' : '$name now · $nameUrdu کا وقت',
+    body: 'The iqamah is near. Get up and pray. · اقامت قریب ہے، نماز کے لیے اٹھیں۔',
+    payload: payload ?? 'prayer-again:${p.name}',
+    tone: tone.name,
+    insistent: s.secondKeepRinging,
+    speech: switch (tone) {
+      PrayerTone.voice => getUpSpeech(s.secondWords, p, at, minutes: left < 1 ? 1 : left),
+      PrayerTone.spoken => spokenName(p, at),
+      _ => null,
+    },
+    sound: _soundOf(tone, same ? s.sounds[p] : s.secondSound),
+  );
+}
+
+String? _soundOf(PrayerTone t, String? own) => switch (t) {
+  PrayerTone.qanun => qanunSound,
+  PrayerTone.own => own,
+  _ => null,
+};
+
+/// Reminders over the next [days] days (from [now] on): one at the adhan of each prayer with a bell, and one before the
+/// iqamah where that is on.
 List<Reminder> prayerAlarms(PrayerSettings s, DateTime now, {int days = 7}) {
-  if (!s.hasLocation || s.alerts.isEmpty) return const [];
+  if (!s.hasReminders) return const [];
   final out = <Reminder>[];
   for (var d = 0; d < days; d++) {
     final date = DateTime(now.year, now.month, now.day + d);
     final day = prayerDay(s, date);
     final dayNo = DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
-    final base = prayerNotificationIds + (dayNo % 4000) * 16; // 16 ids a day: 0-5 at the time, 8-13 the second
-    for (final p in Prayer.values) {
-      if (!p.isPrayer || !s.alerts.contains(p)) continue;
+    final base = prayerNotificationIds + (dayNo % 4000) * 16; // 16 ids a day: 0-5 at the time, 8-13 before iqamah
+    for (final p in Prayer.values.where((p) => p.isPrayer)) {
       final at = day.times[p]!;
-      final name = p.salahOn(date), nameUrdu = p.salahUrduOn(date);
-      if (at.isAfter(now)) {
-        out.add(
-          Reminder(
-            id: base + p.index,
-            at: at,
-            title: '$name · $nameUrdu',
-            body: 'It is time for $name. · $nameUrdu کا وقت ہو گیا ہے۔',
-            payload: 'prayer:${p.name}',
-            tone: s.toneOf(p).name,
-            insistent: s.toneOf(p).rings && s.firstKeepRinging,
-            speech: s.toneOf(p) == PrayerTone.spoken ? spokenName(p, date) : null,
-            sound: s.toneOf(p) == PrayerTone.own ? s.sounds[p] : null,
-          ),
-        );
-      }
-      if (s.secondAfterSeconds > 0 && (!s.secondFajrOnly || p == Prayer.fajr)) {
-        final later = at.add(Duration(seconds: s.secondAfterSeconds));
-        if (later.isAfter(now)) {
-          out.add(
-            Reminder(
-              id: base + 8 + p.index,
-              at: later,
-              title: 'Get up for $name · اٹھیں، $nameUrdu ادا کریں',
-              body: 'Its time began ${minSec(s.secondAfterSeconds)} ago. Pray now. · وقت شروع ہوئے ${minSec(s.secondAfterSeconds)} ہو گئے، ابھی ادا کریں۔',
-              payload: 'prayer-again:${p.name}',
-              tone: s.secondTone.name,
-              insistent: s.secondKeepRinging,
-              speech: s.secondTone == PrayerTone.voice
-                  ? getUpSpeech(s.secondWords, p, date)
-                  : (s.secondTone == PrayerTone.spoken ? spokenName(p, date) : null),
-              sound: s.secondTone == PrayerTone.own ? s.secondSound : null,
-            ),
-          );
-        }
-      }
+      if (s.alerts.contains(p) && at.isAfter(now)) out.add(adhanReminder(s, p, at, id: base + p.index));
+      final later = at.add(Duration(minutes: s.remindAfter(p)));
+      if (s.iqamahOn && !s.iqamahOff.contains(p) && later.isAfter(now)) out.add(iqamahReminder(s, p, later, id: base + 8 + p.index));
     }
   }
   out.sort((a, b) => a.at.compareTo(b.at));
@@ -521,4 +595,26 @@ class PrayerLog {
       return const PrayerLog();
     }
   }
+}
+
+/// Where the sun stands seen from [lat], [lng] at [at]: degrees clockwise from true north, and its height over the
+/// horizon (negative at night). The low-precision formulas of the Astronomical Almanac, good to about a tenth of a
+/// degree: a way to check the compass, or to find the Qibla without one.
+({double azimuth, double altitude}) sunPosition(double lat, double lng, DateTime at) {
+  const r = math.pi / 180;
+  final n = at.toUtc().millisecondsSinceEpoch / 86400000 - 10957.5; // days since J2000
+  final l = 280.460 + .9856474 * n, g = (357.528 + .9856003 * n) * r;
+  final lam = (l + 1.915 * math.sin(g) + .020 * math.sin(2 * g)) * r, eps = (23.439 - .0000004 * n) * r;
+  final ra = math.atan2(math.cos(eps) * math.sin(lam), math.cos(lam)), dec = math.asin(math.sin(eps) * math.sin(lam));
+  final hour = (280.46061837 + 360.98564736629 * n + lng) * r - ra;
+  final alt = math.asin(math.sin(lat * r) * math.sin(dec) + math.cos(lat * r) * math.cos(dec) * math.cos(hour));
+  final az = math.atan2(-math.sin(hour), math.tan(dec) * math.cos(lat * r) - math.sin(lat * r) * math.cos(hour));
+  return (azimuth: (az / r + 360) % 360, altitude: alt / r);
+}
+
+/// Kilometres to the Kaaba along the shortest way.
+int kaabaDistance(double lat, double lng) {
+  const r = math.pi / 180, kLat = 21.4225 * r, kLng = 39.8262 * r;
+  final a = lat * r, x = math.sin(a) * math.sin(kLat) + math.cos(a) * math.cos(kLat) * math.cos(lng * r - kLng);
+  return (6371 * math.acos(x.clamp(-1, 1))).round();
 }

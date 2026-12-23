@@ -10,8 +10,9 @@ const _sans = 'Inter';
 const _serifFallback = ['Georgia', 'Times New Roman', 'ScheherazadeNew', 'serif'];
 const _sansFallback = ['Segoe UI', 'Roboto', 'Helvetica Neue', 'ScheherazadeNew', 'sans-serif'];
 
-ThemeData buildTheme(Brightness b) {
-  final c = b == Brightness.light ? FolioColors.light : FolioColors.dark;
+ThemeData buildTheme(Brightness b, [AppPalette? palette]) {
+  final p = palette ?? AppPalette.active;
+  final c = b == Brightness.light ? p.light : p.dark;
   final scheme = ColorScheme(
     brightness: b,
     primary: c.accent,
@@ -106,6 +107,12 @@ ThemeData buildTheme(Brightness b) {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     ),
+    // off switches and unchosen chips must be seen too
+    switchTheme: SwitchThemeData(
+      trackOutlineColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? Colors.transparent : c.textMuted),
+      thumbColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? c.onAccent : c.textMuted),
+    ),
+    chipTheme: ChipThemeData(selectedColor: c.accentSoft, side: BorderSide(color: c.textMuted.withValues(alpha: .45)), shape: const StadiumBorder()),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.surface,
       indicatorColor: c.accentSoft,

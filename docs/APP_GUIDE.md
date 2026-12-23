@@ -7,20 +7,24 @@ Everything works offline. Signing in only adds syncing between your devices.
 
 ## Home
 - **Greeting** with today's date in both calendars, and a **search** button (all your books). A sync sign shows only when something is wrong.
-- **The amber line** (only when there is something to do): late tasks, tasks due tomorrow, vault papers that ended or end soon, an old backup. Tap it for the list: *Done* ticks a task; vault papers are counted but not named until you unlock.
-- **The green cabinet**, from top to bottom:
-  - **Next prayer**, its time and how long is left. Tap it for all prayer times.
-  - **The five prayers** with their times: tap one to mark it prayed, tap again to take it back (missed ones are marked on the Prayer times page).
-  - **Ayah or Hadith of the day**, large and centred, with the translation below. The buttons under it: Ayah / Hadith, اردو or English (remembered), **Listen**, **Share** as a picture. Tap the text to read it in full, copy it or open it in the Quran.
-  - **Read the Quran**: opens it, and shows where you stopped or today's khatm pages.
-- **Prayer reminders** (Prayer times page → Reminders): a sound **per prayer**. By default a voice says the prayer's name (*Salat ul Fajr*, three times; Jumu'ah on Fridays) like an alarm, even in silent mode; or **your own sound** (pick an audio file, e.g. an Azan), or the phone's alarm, ringtone, notification sound, or vibrate only. *Keep sounding until I tap "I'm up"* makes it go on. A **second reminder** "get up and pray" comes the minutes and seconds you choose after the prayer time (e.g. before the jama'ah), for Fajr only or every prayer with a bell; by default it **says your own words** (type them; `{prayer}` becomes the prayer's name), loud, until you tap the big **I'm up** button (full screen, or the button in the notification). *Try it* plays each one in 5 seconds. **Make sure they come:** reminders are set three weeks ahead (opening Auraq moves this on; two days before the end a notification asks you to open it once), *Make reminders reliable* opens the phone's battery setting, and *Phone settings for Auraq* is where Xiaomi / Oppo / Vivo keep "Autostart". Tapping a reminder opens Prayer times.
-- **Today's prayers** (Prayer times page): tap a prayer once for prayed, twice for missed; days in a row with all five; **Qaza** to make up (missed ones are added by themselves; *Made up* takes one off; add missed days or years from the past).
-- **Did you pray?** (Prayer times page → *Sunnah, Jumu'ah and Islamic dates*): some minutes after each prayer time (20-120, always before the next prayer) a quiet notification asks, with **Prayed** and **Missed** buttons; the answer goes into today's prayers and the qaza count, even with the app closed. Prayers already marked are not asked.
-- **Jumu'ah:** set your mosque's khutbah time; on Fridays a reminder 15-90 minutes before, with the alarm sound. **Surah Al-Kahf** on Fridays and **Surah Al-Mulk** at night: a reminder at the time you choose; tap it to open the surah.
-- **Islamic dates:** the evening before Ramadan, Eid al-Fitr, Arafah, Eid al-Adha, Ashura (and the 9th), Shab-e-Barat, the last ten nights and Laylat al-Qadr (27th), and the Islamic New Year; optional **Monday and Thursday** fasts and the **white days** (13th-15th), never on the days fasting is not allowed nor in Ramadan. *Coming Islamic dates* lists the next eight with their dates. They follow the Hijri adjustment.
-- **More times today:** Ishraq / Chasht, Tahajjud (the last third of the night), the times prayer is disliked (sunrise, zawal, sunset); in Ramadan, Sehri ends and Iftar. **Mosque times** (Settings on that page): add or take away minutes per prayer. **Qibla** (top right): a compass that turns you towards the Kaaba (hold the phone flat), with the bearing in degrees.
-- **Home-screen widget** (Android: long-press the home screen → Widgets → Auraq): the next prayer, its time and a live countdown; tap it to open Prayer times.
-- **Prayer times (tap *Next prayer* on Home):** all of today's times, a bell per prayer (a reminder at that time), your place (from the phone, or typed in), the calculation method (Karachi by default), Asr (Hanafi by default) and a ±2 day Hijri adjustment for local moon sighting. Calculated on the phone; nothing is sent anywhere.
+- **The amber line** (only when there is something to do; it shows the most urgent and how many more): late tasks, tasks due tomorrow, vault papers that ended or end soon, an old backup. Tap it for the list: *Done* ticks a task; vault papers are counted but not named until you unlock.
+- **Prayer card**: the next prayer, its time and how long is left (tap it for the Prayer times page), and the five prayers: tap a circle to mark it prayed, tap again to take it back.
+- **Today**: your tasks and events, and a box to add one.
+- **Ayah or Hadith of the day**, large and centred, with the translation. Above it: Ayah / Hadith, اردو or English (remembered), **Listen**, **Share** as a picture. Tap the text to read it in full. **Read the Quran** below it shows where you stopped or today's khatm pages.
+- **Prayer times page:** both dates, the next prayer, and the day as a line: the sun (a moon at night) moves along it past the five prayers. Under it two tabs:
+  - **Prayers**: tap a circle once for prayed, twice for missed; the bell is the reminder at that adhan.
+  - **More times**: Tahajjud, Ishraq and Chasht, the times when it is better not to pray, and in Ramadan the end of Sehri and Iftar.
+  - Then **Qibla**, **Adhkar** and **Qaza** (missed prayers are added by themselves; take one off when made up; add missed days or years).
+- **Reminders** (a row on that page):
+  - **At the adhan**: for the prayers you choose. It plays a **qanun in maqam Hijaz** that comes with the app; *Change* offers your own file (e.g. an Azan), the prayer's name spoken, or the phone's sounds. It sounds even in silent mode.
+  - **Before the iqamah**: how many minutes before, with the **same sound** or **my words** (`{prayer}` and `{min}` are filled in). *Iqamah times* sets how many minutes after each adhan your mosque prays, and leaves out prayers you don't want.
+  - **Ring until I tap "I'm up"** for either one.
+  - **Friday**: Jumu'ah before the khutbah, Surah Al-Kahf. **Every day**: *Did you pray?* (a quiet question with Prayed / Missed buttons; the answer fills the circles) and Surah Al-Mulk.
+  - **Check that they come**: the next ones and whether the phone has them set, a full test in 2 minutes, and the phone's settings (Autostart on Xiaomi, Oppo and Vivo). Reminders are set three weeks ahead; opening Auraq moves this on.
+- **Islamic dates** (a row on that page): the next one with the days left, those after it, reminders the evening before (also for Monday and Thursday fasts and the white days), and the moon-sighting adjustment.
+- **Place and method** (the row with your city): your place, the calculation method (Karachi by default), Asr (Hanafi by default), and *Match my mosque* to move a time by minutes. Worked out on the phone; nothing is sent anywhere.
+- **Qibla:** turn until the gold arc closes and the dial lights up; the phone may be held flat or upright. The small sun on the dial should point at the real sun: if it does, the compass is right. **Find it by the sun** works by day without a compass. If the compass is disturbed it says so.
+- **Home-screen widget** (Android: long-press the home screen → Widgets → Auraq): the next prayer, its time and a live countdown.
 - **Khatm goal:** in the Quran, *Set a khatm goal* (7 to 60 days, from Al-Fatiha or from where you are): each day's pages, on track or how many pages behind, progress; it follows your reading by itself. Home shows today's pages under the Quran, and the **Reading** card shows the Quran pages read today next to the khatm progress.
 - **In the Quran:** every surah (search by name or number; spellings like "Yasin" or "Fatiha" work) or the 30 juz; Continue reading. Each ayah: Arabic (Uthmani script) with the Urdu (Fateh Muhammad Jalandhry), English (Saheeh International), both, or Arabic only (the translate button). **Listen** recites from any ayah with a choice of 14 reciters, optionally followed by each ayah's Urdu or English translation, and keeps going with the screen off (lock-screen controls); the ayah being recited is highlighted and kept on screen. Text size and reciter: the sliders button. Your place is remembered as you read (or tap the pin on an ayah).
   - **Search** (magnifier): a word in Arabic (any spelling, with or without vowel marks; Arabic script also searches the Urdu) or English.
@@ -103,6 +107,8 @@ Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. 
 - Limits: reading text works for Latin script only; scanning and blocking screenshots need Android.
 
 ## Settings
+
+- **Appearance**: four colour schemes (Plum, Emerald, Midnight, Ink), and Auto, Light or Dark. Auto follows the phone.
 - **Account & sync**, **App lock** (fingerprint / PIN), **Rotation**. Light and dark follow your phone.
 - **Storage**: space used, recently removed books.
 - **Sync**: with an account, tasks and events sync as before, and now also your **highlights, bookmarks, drawings, tag colours and saved views** (the PDFs themselves only when you press Sync on a book).

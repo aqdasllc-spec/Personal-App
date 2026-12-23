@@ -32,6 +32,9 @@ class PrayerSettingsController extends Notifier<PrayerSettings> {
     return const PrayerSettings();
   }
 
+  /// The settings now (for work that ends after its page has gone).
+  PrayerSettings get current => state;
+
   void set(PrayerSettings s) {
     state = s;
     try {
@@ -51,7 +54,7 @@ class PrayerSettingsController extends Notifier<PrayerSettings> {
     final all = [...prayerAlarms(s, now, days: days), ..._tests.where((r) => r.at.isAfter(now))]..sort((a, b) => a.at.compareTo(b.at));
     bool rings(Reminder r) => PrayerTone.values.where((t) => t.name == r.tone).firstOrNull?.rings ?? false;
     final ringing = all.where(rings).toList(), quiet = all.where((r) => !rings(r)).toList();
-    final nudge = [if (android && s.alerts.isNotEmpty && s.hasLocation) prayerRenewalNudge(now, days)];
+    final nudge = [if (android && s.hasReminders) prayerRenewalNudge(now, days)];
     final sched = ref.read(reminderSchedulerProvider);
     final ringer = ref.read(prayerRingerProvider);
     final gen = ++_generation;
@@ -88,30 +91,9 @@ class PrayerSettingsController extends Notifier<PrayerSettings> {
     final n = prayerNow(s, t);
     final p = n.next == Prayer.sunrise ? Prayer.dhuhr : n.next;
     final at = DateTime(t.year, t.month, t.day, t.hour, t.minute).add(const Duration(minutes: 2));
-    final first = s.toneOf(p), second = s.secondTone;
     _tests = [
-      Reminder(
-        id: prayerNotificationIds + 0xfff2,
-        at: at,
-        title: 'Test: ${p.salahOn(at)} · ${p.salahUrduOn(at)}',
-        body: 'This is how the reminder at the prayer time comes.',
-        payload: 'prayer:test',
-        tone: first.name,
-        insistent: first.rings && s.firstKeepRinging,
-        speech: first == PrayerTone.spoken ? spokenName(p, at) : null,
-        sound: first == PrayerTone.own ? s.sounds[p] : null,
-      ),
-      Reminder(
-        id: prayerNotificationIds + 0xfff3,
-        at: at.add(const Duration(minutes: 1)),
-        title: 'Test: get up for ${p.salahOn(at)} · اٹھیں، ${p.salahUrduOn(at)} ادا کریں',
-        body: 'This is how the second reminder comes.',
-        payload: 'prayer-again:test',
-        tone: second.name,
-        insistent: s.secondKeepRinging,
-        speech: second == PrayerTone.voice ? getUpSpeech(s.secondWords, p, at) : (second == PrayerTone.spoken ? spokenName(p, at) : null),
-        sound: second == PrayerTone.own ? s.secondSound : null,
-      ),
+      adhanReminder(s, p, at, id: prayerNotificationIds + 0xfff2, payload: 'prayer:test'),
+      iqamahReminder(s, p, at.add(const Duration(minutes: 1)), id: prayerNotificationIds + 0xfff3, payload: 'prayer-again:test'),
     ];
     resync();
     return _tests;

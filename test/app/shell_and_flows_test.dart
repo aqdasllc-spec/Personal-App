@@ -74,7 +74,7 @@ void main() {
       await t.pumpAndSettle();
       final ctx = t.element(find.byType(Scaffold).first);
       expect(Theme.of(ctx).brightness, Brightness.dark);
-      expect(ctx.colors.bg, FolioColors.dark.bg);
+      expect(ctx.colors.bg, AppPalette.active.dark.bg);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 1));
@@ -236,7 +236,7 @@ void main() {
       return (l1 > l2 ? l1 + .05 : l2 + .05) / (l1 > l2 ? l2 + .05 : l1 + .05);
     }
 
-    for (final (name, c) in [('light', FolioColors.light), ('dark', FolioColors.dark)]) {
+    for (final (name, c) in [('light', AppPalette.active.light), ('dark', AppPalette.active.dark)]) {
       test('$name: body text >= 7:1; muted/accent/status text >= 4.5:1 on their surfaces', () {
         expect(ratio(c.text, c.bg), greaterThanOrEqualTo(7), reason: 'text on bg');
         expect(ratio(c.text, c.surface), greaterThanOrEqualTo(7), reason: 'text on surface');

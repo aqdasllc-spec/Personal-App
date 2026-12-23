@@ -10,6 +10,7 @@ import '../auth/auth_repository.dart';
 import '../library/application/library_controller.dart';
 import '../update/update.dart';
 import '../update/update_ui.dart';
+import 'appearance_tiles.dart';
 import 'backup_tiles.dart';
 import 'notifications_tiles.dart';
 import '../welcome/welcome_page.dart';
@@ -103,6 +104,7 @@ class SettingsPage extends ConsumerWidget {
                 : () => ref.read(syncControllerProvider.notifier).syncNow(),
           ),
         ]),
+        const _Section('Appearance', [AppearanceTiles()]),
         if (mobile)
           _Section('Display', [
             Padding(

@@ -117,7 +117,7 @@ class _AdhkarPageState extends ConsumerState<AdhkarPage> {
                           Text(
                             n == items.length ? 'All said today. May Allah accept.' : '$n of ${items.length} said today',
                             key: const Key('adhkar-progress'),
-                            style: const TextStyle(color: QuranColors.creamMuted, fontSize: 12),
+                            style: TextStyle(color: QuranColors.creamMuted, fontSize: 12),
                           ),
                         ],
                       ),
@@ -194,7 +194,7 @@ class _DhikrCard extends StatelessWidget {
                 child: Text(
                   d.count == 1 ? 'Once' : '${d.count} times',
                   key: Key('dhikr-count-${d.n}'),
-                  style: const TextStyle(color: QuranColors.goldLight, fontSize: 12, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: QuranColors.goldLight, fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ),
               if (title != null) ...[
@@ -203,7 +203,7 @@ class _DhikrCard extends StatelessWidget {
                   child: Text(
                     title,
                     overflow: TextOverflow.ellipsis,
-                    style: t.labelMedium?.copyWith(color: QuranColors.goldDeep),
+                    style: t.labelMedium?.copyWith(color: context.colors.brass),
                   ),
                 ),
               ],
@@ -211,7 +211,7 @@ class _DhikrCard extends StatelessWidget {
               IconButton(
                 key: Key('dhikr-done-${d.n}'),
                 tooltip: done ? 'Said (tap to undo)' : 'Mark as said',
-                icon: Icon(done ? Icons.check_circle : Icons.radio_button_unchecked, color: done ? QuranColors.goldDeep : c.textMuted),
+                icon: Icon(done ? Icons.check_circle : Icons.radio_button_unchecked, color: done ? context.colors.brass : c.textMuted),
                 onPressed: onDone,
               ),
             ],
@@ -234,7 +234,7 @@ class _DhikrCard extends StatelessWidget {
             const SizedBox(height: Space.s8),
             Text(
               d.translit,
-              style: t.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: QuranColors.goldDeep),
+              style: t.bodyMedium?.copyWith(fontStyle: FontStyle.italic, color: context.colors.brass),
             ),
           ],
           const SizedBox(height: Space.s8),
@@ -252,7 +252,7 @@ class _DhikrCard extends StatelessWidget {
                   key: Key('dhikr-more-${d.n}'),
                   tilePadding: EdgeInsets.zero,
                   childrenPadding: const EdgeInsets.only(bottom: Space.s4),
-                  title: Text(d.virtue.isNotEmpty ? 'Its virtue and source' : 'Source', style: t.labelLarge?.copyWith(color: QuranColors.goldDeep)),
+                  title: Text(d.virtue.isNotEmpty ? 'Its virtue and source' : 'Source', style: t.labelLarge?.copyWith(color: context.colors.brass)),
                   children: [
                     if (d.virtue.isNotEmpty)
                       Text(

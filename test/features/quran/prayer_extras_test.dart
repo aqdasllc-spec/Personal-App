@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 import 'package:folio/app/app.dart';
 import 'package:folio/app/router.dart';
 import 'package:folio/design_system/theme.dart';
 import 'package:folio/features/quran/prayer/battery.dart';
-import 'package:folio/features/quran/prayer/prayer_cards.dart';
+import 'package:folio/features/quran/prayer/prayer_page.dart';
 import 'package:folio/features/quran/prayer/prayer_providers.dart';
 import 'package:go_router/go_router.dart';
 
@@ -31,6 +32,38 @@ void main() {
     // tilted forward 30°, still pointing north
     expect(headingFrom([0, 4.9, 8.49], [0, 20 * 0.866 + 40 * .5, -40 * .866 + 20 * .5]), closeTo(0, .5));
     expect(headingFrom([0, 0, 0], [0, 20, -40]), isNull);
+  });
+
+  test('the compass can be listened to again after it was closed', () async {
+    final g = StreamController<AccelerometerEvent>.broadcast(), m = StreamController<MagnetometerEvent>.broadcast();
+    final s = sensorHeadings(gravity: g.stream, magnet: m.stream), at = DateTime(2026);
+    for (var i = 0; i < 2; i++) {
+      final got = <Heading>[];
+      final sub = s.listen(got.add);
+      g.add(AccelerometerEvent(0, 0, 9.8, at));
+      await pumpEventQueue();
+      m.add(MagnetometerEvent(-20, 0, -40, at));
+      await pumpEventQueue();
+      expect(got.single.degrees, closeTo(90, .01), reason: 'visit ${i + 1}');
+      await sub.cancel();
+      expect(m.hasListener, isFalse);
+    }
+  });
+
+  testWidgets('no compass: it says so, and the sun shows the way by day', (t) async {
+    final env = await TestEnv.create();
+    addTearDown(env.db.close);
+    await t.runAsync(() => env.store.setState('prayer_settings', lahore.encode()));
+    final noon = prayerDay(lahore, DateTime(2026, 11, 10)).times[Prayer.dhuhr]!;
+    await t.pumpWidget(ProviderScope(overrides: [...env.overrides, headingStreamProvider.overrideWithValue(null)], child: MaterialApp(theme: buildTheme(Brightness.light), home: QiblaPage(now: () => noon))));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await t.pump();
+    expect(find.text('This phone has no working compass.'), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('qibla-sun')), 200);
+    await t.tap(find.byKey(const Key('qibla-sun')));
+    await t.pump();
+    expect(find.text('Use the compass'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
   });
 
   test('more times: Tahajjud is the last third of the night (Maghrib to next Fajr), Ishraq 20 min after sunrise, zawal before Dhuhr', () {
@@ -121,22 +154,23 @@ void main() {
       addTearDown(t.view.reset);
       final env = await TestEnv.create();
       addTearDown(env.db.close);
+      await t.runAsync(() => env.store.setState('prayer_settings', lahore.encode()));
       final now = DateTime(2026, 11, 10, 8); // after Fajr, before Isha (Lahore times, in the test's time zone)
       await t.pumpWidget(ProviderScope(
         overrides: env.overrides,
-        child: MaterialApp(theme: buildTheme(Brightness.light), home: Scaffold(body: ListView(children: [PrayerLogCard(settings: lahore, now: now)]))),
+        child: MaterialApp(theme: buildTheme(Brightness.light), home: PrayerPage(now: () => now)),
       ));
       await wait(t);
       final at = prayerDay(lahore, now).times;
       final asrBegun = !at[Prayer.asr]!.isAfter(now);
       await t.tap(find.byKey(const Key('log-fajr')));
       await wait(t, 2);
-      final c = ProviderScope.containerOf(t.element(find.byType(PrayerLogCard)));
+      final c = ProviderScope.containerOf(t.element(find.byType(PrayerPage)));
       expect(c.read(prayerLogProvider).on(now, Prayer.fajr), isTrue);
       await t.tap(find.byKey(const Key('log-fajr')));
       await wait(t, 2);
       expect(c.read(prayerLogProvider).on(now, Prayer.fajr), isFalse);
-      expect(find.text('1 prayers'), findsOneWidget);
+      expect(find.text('Qaza 1'), findsOneWidget);
       await t.tap(find.byKey(const Key('log-isha')));
       await wait(t, 2);
       expect(c.read(prayerLogProvider).on(now, Prayer.isha), isNull, reason: 'its time has not come');
@@ -178,7 +212,8 @@ void main() {
       unawaited(GoRouter.of(t.element(find.byType(Scaffold).first)).push(Routes.prayer));
       await wait(t, 8);
       final before = t.widget<Text>(find.byKey(const Key('prayer-time-isha'))).data;
-      await t.scrollUntilVisible(find.byKey(const Key('mosque-times')), 300, scrollable: find.descendant(of: find.byKey(const Key('prayer-page')), matching: find.byType(Scrollable)).first);
+      await t.tap(find.byKey(const Key('place-open')));
+      await wait(t, 6);
       await t.tap(find.byKey(const Key('mosque-times')));
       await wait(t, 3);
       for (var i = 0; i < 10; i++) {
@@ -189,20 +224,32 @@ void main() {
       await t.tap(find.byKey(const Key('offset-save')));
       await wait(t, 4);
       expect(find.text('Isha +10 min'), findsOneWidget);
-      await t.scrollUntilVisible(find.byKey(const Key('prayer-time-isha')), -300, scrollable: find.descendant(of: find.byKey(const Key('prayer-page')), matching: find.byType(Scrollable)).first);
+      await t.pageBack();
+      await wait(t, 6);
       expect(t.widget<Text>(find.byKey(const Key('prayer-time-isha'))).data, isNot(before));
 
       await t.tap(find.byKey(const Key('qibla-open')));
       await wait(t, 6);
-      expect(t.widget<Text>(find.byKey(const Key('qibla-bearing'))).data, 'The Kaaba is 260° from north (W)');
-      headings.add((degrees: 260.4, field: 45));
+      expect(t.widget<Text>(find.byKey(const Key('qibla-bearing'))).data, '260° from north, W · ${'${kaabaDistance(31.5204, 74.3587)}'.replaceFirst('3', '3,')} km');
+      headings.add((degrees: 260.4, field: 45, accuracy: 3));
       await wait(t, 2);
       expect(t.widget<Text>(find.byKey(const Key('qibla-hint'))).data, 'You are facing the Qibla');
       for (var i = 0; i < 40; i++) {
-        headings.add((degrees: 200, field: 45));
+        headings.add((degrees: 200, field: 45, accuracy: 3));
       }
       await wait(t, 3);
       expect(t.widget<Text>(find.byKey(const Key('qibla-hint'))).data, startsWith('Turn right'));
+
+      // leaving and coming back starts the compass again
+      await t.pageBack();
+      await wait(t, 6);
+      expect(headings.hasListener, isFalse, reason: 'the sensors rest while the page is closed');
+      await t.tap(find.byKey(const Key('qibla-open')));
+      await wait(t, 6);
+      headings.add((degrees: 260.4, field: 20, accuracy: 0));
+      await wait(t, 2);
+      expect(t.widget<Text>(find.byKey(const Key('qibla-hint'))).data, 'You are facing the Qibla');
+      expect(t.widget<Text>(find.byKey(const Key('qibla-tip'))).data, contains('figure 8'));
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 1));
     });

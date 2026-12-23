@@ -8,14 +8,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../../design_system/tokens.dart';
-import '../presentation/cabinet_painters.dart';
 import '../presentation/quran_style.dart';
 import 'prayer.dart';
 import 'prayer_providers.dart';
 
 /// The way the top of the phone points: degrees clockwise from magnetic north, and how strong the magnetic field is
 /// (in microtesla; far from 25-65 means the compass needs calibrating or something metal is near).
-typedef Heading = ({double degrees, double field});
+/// [accuracy] is what the phone says of its compass: 3 good, 2 fair, 1 poor, 0 useless, -1 not known.
+typedef Heading = ({double degrees, double field, int accuracy});
 
 /// Works out the heading from the accelerometer (which way is down) and the magnetometer, tilt-compensated
 /// (the same arithmetic as Android's SensorManager.getRotationMatrix / getOrientation).
@@ -34,20 +34,35 @@ double? headingFrom(List<double> g, List<double> m) {
   return (deg + 360) % 360;
 }
 
-/// The compass: a stream of headings (tests give their own).
+/// The compass: a stream of headings (tests give their own). It can be listened to again and again: the sensors run
+/// only while somebody listens.
+///
+/// Android combines the gyroscope, accelerometer and magnetometer itself (see CompassStream.kt), which is far steadier
+/// than the magnetometer alone. Elsewhere the last two are combined here.
 final headingStreamProvider = Provider<Stream<Heading>?>((_) {
-  if (kIsWeb || (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.iOS)) return null;
-  final out = StreamController<Heading>();
+  if (kIsWeb) return null;
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    return const EventChannel('folio/compass').receiveBroadcastStream().map((e) {
+      final l = e as List;
+      return (degrees: (l[0] as num).toDouble(), field: (l[1] as num).toDouble(), accuracy: (l[2] as num).toInt());
+    });
+  }
+  return defaultTargetPlatform == TargetPlatform.iOS ? sensorHeadings() : null;
+});
+
+/// Headings from the accelerometer and the magnetometer.
+Stream<Heading> sensorHeadings({Stream<AccelerometerEvent>? gravity, Stream<MagnetometerEvent>? magnet}) {
+  final out = StreamController<Heading>.broadcast();
   List<double>? g;
   StreamSubscription<AccelerometerEvent>? a;
   StreamSubscription<MagnetometerEvent>? m;
   out.onListen = () {
-    a = accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen((e) => g = [e.x, e.y, e.z], onError: out.addError);
-    m = magnetometerEventStream(samplingPeriod: SensorInterval.uiInterval).listen((e) {
+    a = (gravity ?? accelerometerEventStream(samplingPeriod: SensorInterval.uiInterval)).listen((e) => g = [e.x, e.y, e.z], onError: out.addError);
+    m = (magnet ?? magnetometerEventStream(samplingPeriod: SensorInterval.uiInterval)).listen((e) {
       final gg = g;
       if (gg == null) return;
       final h = headingFrom(gg, [e.x, e.y, e.z]);
-      if (h != null) out.add((degrees: h, field: math.sqrt(e.x * e.x + e.y * e.y + e.z * e.z)));
+      if (h != null) out.add((degrees: h, field: math.sqrt(e.x * e.x + e.y * e.y + e.z * e.z), accuracy: -1));
     }, onError: out.addError);
   };
   out.onCancel = () {
@@ -55,7 +70,7 @@ final headingStreamProvider = Provider<Stream<Heading>?>((_) {
     m?.cancel();
   };
   return out.stream;
-});
+}
 
 /// How far true north is from magnetic north here (degrees, east positive), from the phone's model of the Earth's field.
 final declinationProvider = FutureProvider.family<double, (double, double)>((ref, at) async {
@@ -73,37 +88,50 @@ String compassPoint(double deg) {
 }
 
 class QiblaPage extends ConsumerStatefulWidget {
-  const QiblaPage({super.key});
+  const QiblaPage({super.key, this.now});
+  final DateTime Function()? now;
   @override
   ConsumerState<QiblaPage> createState() => _QiblaPageState();
 }
 
 class _QiblaPageState extends ConsumerState<QiblaPage> {
   StreamSubscription<Heading>? _sub;
+  Timer? _tick, _silent;
   double? _heading; // smoothed, true north
   double _field = 45;
-  bool _noSensor = false;
-  bool _wasFacing = false;
+  int _accuracy = -1;
+  bool _noSensor = false, _wasFacing = false;
+
+  /// Finding it by the sun: the top of the phone is held towards the sun, so no compass is needed.
+  bool _bySun = false;
 
   @override
   void initState() {
     super.initState();
+    _tick = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {}); // the sun moves on
+    });
     final stream = ref.read(headingStreamProvider);
     if (stream == null) {
       _noSensor = true;
       return;
     }
+    _silent = Timer(const Duration(seconds: 5), () {
+      if (mounted && _heading == null) setState(() => _noSensor = true);
+    });
     _sub = stream.listen((h) {
       final s = ref.read(prayerSettingsProvider);
       final decl = s.hasLocation ? (ref.read(declinationProvider((s.lat!, s.lng!))).value ?? 0) : 0;
       final trueDeg = (h.degrees + decl + 360) % 360;
       final prev = _heading;
       // smooth the needle, going the short way round
-      final next = prev == null ? trueDeg : (prev + _shortest(prev, trueDeg) * .2 + 360) % 360;
+      final next = prev == null ? trueDeg : (prev + _shortest(prev, trueDeg) * .25 + 360) % 360;
       if (mounted) {
         setState(() {
+          _noSensor = false;
           _heading = next;
           _field = h.field;
+          _accuracy = h.accuracy;
         });
       }
     }, onError: (Object _) {
@@ -115,6 +143,8 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
 
   @override
   void dispose() {
+    _tick?.cancel();
+    _silent?.cancel();
     _sub?.cancel();
     super.dispose();
   }
@@ -122,142 +152,176 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(prayerSettingsProvider);
-    final t = Theme.of(context).textTheme;
     if (s.hasLocation) ref.watch(declinationProvider((s.lat!, s.lng!)));
-    final qibla = s.hasLocation ? qiblaBearing(s.lat!, s.lng!) : null;
-    final h = _heading;
-    final off = qibla == null || h == null ? null : _shortest(h, qibla);
-    final facing = off != null && off.abs() <= 4;
-    if (facing && !_wasFacing) HapticFeedback.mediumImpact();
-    _wasFacing = facing;
-    final badField = _field < 20 || _field > 70;
+    final body = TextStyle(color: QuranColors.creamMuted, fontSize: 15, height: 1.45);
     return Scaffold(
       backgroundColor: QuranColors.velvetDeep,
-      appBar: AppBar(backgroundColor: QuranColors.velvet, foregroundColor: QuranColors.goldLight, title: const Text('Qibla · قبلہ')),
-      body: Stack(
-        children: [
-          const Positioned.fill(child: CustomPaint(painter: StarLatticePainter(opacity: .08))),
-          ListView(
+      appBar: AppBar(backgroundColor: QuranColors.velvetDeep, surfaceTintColor: Colors.transparent, foregroundColor: QuranColors.cream, title: const Text('Qibla')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: ListView(
             key: const Key('qibla-page'),
-            padding: const EdgeInsets.all(Space.s24),
-            children: [
-              if (qibla == null)
-                Text('Set your place on the prayer times page first.', style: t.bodyLarge?.copyWith(color: Colors.white))
-              else ...[
-                Text(
-                  'The Kaaba is ${qibla.round()}° from north (${compassPoint(qibla)})',
-                  key: const Key('qibla-bearing'),
-                  textAlign: TextAlign.center,
-                  style: t.titleMedium?.copyWith(color: QuranColors.goldLight),
-                ),
-                const SizedBox(height: Space.s24),
-                AspectRatio(
-                  aspectRatio: 1,
-                  child: CustomPaint(
-                    key: const Key('qibla-dial'),
-                    painter: _DialPainter(heading: h ?? 0, qibla: qibla, facing: facing, live: h != null, letters: t.titleMedium ?? const TextStyle()),
-                  ),
-                ),
-                const SizedBox(height: Space.s24),
-                Text(
-                  _noSensor
-                      ? 'This phone has no compass. Face ${qibla.round()}° from north: use the sun, a map, or another compass.'
-                      : h == null
-                      ? 'Hold the phone flat…'
-                      : facing
-                      ? 'You are facing the Qibla'
-                      : 'Turn ${off! > 0 ? 'right' : 'left'} ${off.abs().round()}°',
-                  key: const Key('qibla-hint'),
-                  textAlign: TextAlign.center,
-                  style: t.headlineSmall?.copyWith(color: facing ? QuranColors.gold : Colors.white, fontWeight: FontWeight.w600),
-                ),
-                if (facing)
-                  Text('آپ کا رخ قبلہ کی طرف ہے', textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: urduText(18, color: QuranColors.goldLight)),
-                const SizedBox(height: Space.s16),
-                Text(
-                  badField && h != null
-                      ? 'The compass looks disturbed: move away from metal and magnets, then wave the phone in a figure 8.'
-                      : 'Hold the phone flat, away from metal and magnets. If the needle seems wrong, wave the phone in a figure 8 to calibrate it.',
-                  key: const Key('qibla-tip'),
-                  textAlign: TextAlign.center,
-                  style: t.bodySmall?.copyWith(color: badField && h != null ? Colors.orangeAccent : Colors.white70),
-                ),
-              ],
-            ],
+            padding: const EdgeInsets.fromLTRB(Space.s24, Space.s8, Space.s24, Space.s32),
+            children: s.hasLocation ? _finder(s, body) : [Text('Set your place on the prayer times page first.', style: body)],
           ),
-        ],
+        ),
       ),
     );
   }
+
+  List<Widget> _finder(PrayerSettings s, TextStyle body) {
+    final qibla = qiblaBearing(s.lat!, s.lng!), sun = sunPosition(s.lat!, s.lng!, (widget.now ?? DateTime.now)());
+    final sunUp = sun.altitude > 3;
+    final bySun = _bySun && sunUp;
+    final live = !bySun && !_noSensor && _heading != null;
+    final h = bySun ? sun.azimuth : (live ? _heading! : 0.0);
+    final off = live || bySun ? _shortest(h, qibla) : null;
+    final facing = live && off!.abs() <= 4;
+    if (facing && !_wasFacing) HapticFeedback.mediumImpact();
+    _wasFacing = facing;
+    final poor = live && (_field < 20 || _field > 75 || _accuracy == 0 || _accuracy == 1);
+    final hint = bySun
+        ? 'Point the top of the phone at the sun. The Kaaba is where its mark is.'
+        : _noSensor
+        ? 'This phone has no working compass.'
+        : !live
+        ? 'Looking for the compass…'
+        : facing
+        ? 'You are facing the Qibla'
+        : 'Turn ${off! > 0 ? 'right' : 'left'} ${off.abs().round()}°';
+    final km = '${kaabaDistance(s.lat!, s.lng!)}'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
+    return [
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          hint,
+          key: const Key('qibla-hint'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontFamily: 'Fraunces', fontSize: bySun ? 20 : 28, height: 1.3, fontWeight: FontWeight.w600, color: facing ? QuranColors.gold : QuranColors.cream),
+        ),
+      ),
+      const SizedBox(height: Space.s24),
+      ExcludeSemantics(
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: CustomPaint(
+            key: const Key('qibla-dial'),
+            painter: _DialPainter(heading: h, qibla: qibla, sun: sunUp ? sun.azimuth : null, facing: facing, turn: live ? off : null, colors: (QuranColors.gold, QuranColors.cream, QuranColors.creamMuted, QuranColors.velvet)),
+          ),
+        ),
+      ),
+      const SizedBox(height: Space.s24),
+      Text('${qibla.round()}° from north, ${compassPoint(qibla)} · $km km', key: const Key('qibla-bearing'), textAlign: TextAlign.center, style: body.copyWith(color: QuranColors.goldLight, fontWeight: FontWeight.w600)),
+      const SizedBox(height: Space.s8),
+      Text(
+        bySun
+            ? 'Do not look straight at the sun: line the phone up with its shadow instead.'
+            : poor
+            ? 'The compass is disturbed. Move away from metal and magnets, and wave the phone in a figure 8.'
+            : _noSensor
+            ? (sunUp ? 'Use the sun instead.' : 'Try again by day to find it by the sun.')
+            : sunUp
+            ? 'To check: the small sun should point at the real one.'
+            : 'Keep away from metal and magnets.',
+        key: const Key('qibla-tip'),
+        textAlign: TextAlign.center,
+        style: body.copyWith(color: poor ? QuranColors.gold : null),
+      ),
+      if (sunUp)
+        Padding(
+          padding: const EdgeInsets.only(top: Space.s16),
+          child: Center(
+            child: OutlinedButton.icon(
+              key: const Key('qibla-sun'),
+              style: OutlinedButton.styleFrom(foregroundColor: QuranColors.cream, side: BorderSide(color: QuranColors.creamMuted.withValues(alpha: .5)), minimumSize: const Size(48, 48)),
+              onPressed: () => setState(() => _bySun = !_bySun),
+              icon: Icon(bySun ? Icons.explore_outlined : Icons.wb_sunny_outlined, size: 20),
+              label: Text(bySun ? 'Use the compass' : 'Find it by the sun'),
+            ),
+          ),
+        ),
+    ];
+  }
 }
 
+/// A quiet dial: it turns so that everything on it lies in its real direction. The notch at the top is the phone; the
+/// gold arc is how far to turn.
 class _DialPainter extends CustomPainter {
-  _DialPainter({required this.heading, required this.qibla, required this.facing, required this.live, required this.letters});
+  _DialPainter({required this.heading, required this.qibla, this.sun, required this.facing, this.turn, required this.colors});
   final double heading, qibla;
-  final bool facing, live;
-  final TextStyle letters;
+  final double? sun, turn;
+  final bool facing;
+  final (Color gold, Color cream, Color muted, Color fill) colors;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final ctr = size.center(Offset.zero);
-    final r = size.shortestSide / 2 - 8;
-    final gold = Paint()
-      ..color = QuranColors.gold
+    final (gold, cream, muted, fill) = colors;
+    final ctr = size.center(Offset.zero), r = size.shortestSide / 2 - 24;
+    Offset at(double deg, double radius) {
+      final a = (deg - heading) * math.pi / 180;
+      return ctr + Offset(math.sin(a) * radius, -math.cos(a) * radius);
+    }
+
+    canvas.drawCircle(ctr, r, Paint()..color = facing ? Color.alphaBlend(gold.withValues(alpha: .22), fill) : fill);
+    final ring = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
-    canvas.drawCircle(ctr, r, gold);
-    canvas.drawCircle(ctr, r - 10, gold..strokeWidth = 1);
-    if (facing) {
-      canvas.drawCircle(ctr, r - 12, Paint()..color = QuranColors.gold.withValues(alpha: .14));
+      ..strokeWidth = 2
+      ..color = facing ? gold : muted.withValues(alpha: .4);
+    canvas.drawCircle(ctr, r, ring);
+    for (var d = 0; d < 360; d += 30) {
+      if (d % 90 != 0) canvas.drawCircle(at(d.toDouble(), r - 24), 1.8, Paint()..color = muted.withValues(alpha: .7));
     }
-    canvas.save();
-    canvas.translate(ctr.dx, ctr.dy);
-    canvas.rotate(-heading * math.pi / 180); // the dial turns so north stays north
-    final tick = Paint()..color = QuranColors.goldLight.withValues(alpha: .7);
-    for (var d = 0; d < 360; d += 15) {
-      final a = d * math.pi / 180;
-      final long = d % 90 == 0;
-      tick.strokeWidth = long ? 3 : 1.4;
-      canvas.drawLine(Offset(math.sin(a) * (r - 14), -math.cos(a) * (r - 14)), Offset(math.sin(a) * (r - (long ? 30 : 22)), -math.cos(a) * (r - (long ? 30 : 22))), tick);
+    for (final (d, l) in const [(0.0, 'N'), (90.0, 'E'), (180.0, 'S'), (270.0, 'W')]) {
+      _text(canvas, l, at(d, r - 24), TextStyle(fontFamily: 'Inter', color: d == 0 ? cream : muted, fontSize: 17, fontWeight: d == 0 ? FontWeight.w700 : FontWeight.w500));
     }
-    for (final (d, l) in [(0, 'N'), (90, 'E'), (180, 'S'), (270, 'W')]) {
-      final a = d * math.pi / 180;
-      final tp = TextPainter(
-        text: TextSpan(text: l, style: letters.copyWith(color: d == 0 ? QuranColors.gold : QuranColors.goldLight, fontSize: 18, fontWeight: FontWeight.w700)),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final p = Offset(math.sin(a) * (r - 48), -math.cos(a) * (r - 48));
-      canvas.save();
-      canvas.translate(p.dx, p.dy);
-      canvas.rotate(heading * math.pi / 180); // letters stay upright
-      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
-      canvas.restore();
+    final t = turn;
+    if (t != null && !facing) {
+      canvas.drawArc(Rect.fromCircle(center: ctr, radius: r), -math.pi / 2, t * math.pi / 180, false, Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round
+        ..color = gold);
     }
-    // the Kaaba on the rim at the Qibla bearing, with a line from the centre
-    final q = qibla * math.pi / 180;
-    final kaaba = Offset(math.sin(q) * (r - 4), -math.cos(q) * (r - 4));
-    canvas.drawLine(Offset.zero, kaaba * .82, Paint()
-      ..color = QuranColors.gold
-      ..strokeWidth = 4
+    // the way to the Kaaba
+    final k = at(qibla, r);
+    canvas.drawLine(ctr, Offset.lerp(ctr, k, .62)!, Paint()
+      ..color = gold
+      ..strokeWidth = 3
       ..strokeCap = StrokeCap.round);
-    canvas.save();
-    canvas.translate(kaaba.dx, kaaba.dy);
-    canvas.rotate(heading * math.pi / 180);
-    final box = Rect.fromCenter(center: Offset.zero, width: 26, height: 26);
-    canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(3)), Paint()..color = const Color(0xFF111111));
-    canvas.drawRect(Rect.fromLTWH(box.left, box.top + 6, box.width, 4), Paint()..color = QuranColors.gold);
-    canvas.restore();
-    canvas.restore();
-    // the phone's direction: a fixed arrow at the top
-    final arrow = Path()
-      ..moveTo(ctr.dx, ctr.dy - r + 2)
-      ..lineTo(ctr.dx - 12, ctr.dy - r + 26)
-      ..lineTo(ctr.dx + 12, ctr.dy - r + 26)
-      ..close();
-    canvas.drawPath(arrow, Paint()..color = live ? (facing ? QuranColors.gold : Colors.white) : Colors.white38);
-    canvas.drawCircle(ctr, 6, Paint()..color = QuranColors.gold);
+    canvas.drawCircle(ctr, 5, Paint()..color = gold);
+    canvas.drawCircle(k, 23, Paint()..color = gold);
+    final box = Rect.fromCenter(center: k, width: 22, height: 22);
+    canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(3)), Paint()..color = const Color(0xFF15100F));
+    canvas.drawRect(Rect.fromLTWH(box.left, box.top + 5, box.width, 3), Paint()..color = gold);
+    if (sun case final sun?) {
+      final o = at(sun, r * .58), p = Paint()
+        ..color = cream
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round;
+      canvas.drawCircle(o, 6, p);
+      for (var i = 0; i < 8; i++) {
+        final u = Offset(math.cos(i * math.pi / 4), math.sin(i * math.pi / 4));
+        canvas.drawLine(o + u * 9.5, o + u * 12.5, p);
+      }
+    }
+    // the top of the phone
+    final top = ctr.dy - r;
+    canvas.drawPath(
+      Path()
+        ..moveTo(ctr.dx, top - 5)
+        ..lineTo(ctr.dx - 9, top - 20)
+        ..lineTo(ctr.dx + 9, top - 20)
+        ..close(),
+      Paint()..color = facing ? gold : cream,
+    );
+  }
+
+  void _text(Canvas canvas, String s, Offset at, TextStyle style) {
+    final tp = TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr)..layout();
+    tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
   }
 
   @override
-  bool shouldRepaint(_DialPainter o) => o.heading != heading || o.qibla != qibla || o.facing != facing || o.live != live;
+  bool shouldRepaint(_DialPainter o) => o.heading != heading || o.qibla != qibla || o.facing != facing || o.sun != sun || o.turn != turn || o.colors != colors;
 }

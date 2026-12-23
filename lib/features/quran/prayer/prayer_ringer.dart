@@ -186,6 +186,7 @@ class AlarmRinger implements PrayerRinger {
   Future<(String?, String?)> _audioFor(Reminder r, Directory docs) async {
     final sound = r.sound;
     if (sound != null) {
+      if (sound.startsWith('assets/')) return (sound, null); // comes with the app
       if (await File('${docs.path}/$sound').exists()) return (sound, null);
       return (null, 'Your sound file is missing; the phone\'s alarm sound is used instead. Choose it again.');
     }

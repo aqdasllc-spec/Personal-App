@@ -226,12 +226,26 @@ enum IslamicDay {
   final int month, day;
   final String english, urdu;
 
+  /// The name without its explanation.
+  String get short => switch (this) {
+    ashura9 => '9 Muharram',
+    shabEBarat => 'Shab-e-Barat',
+    lastTen => 'Last ten nights',
+    qadr => 'Laylat al-Qadr',
+    arafah => 'Day of Arafah',
+    ramadan => 'Ramadan',
+    _ => english,
+  };
+
   /// A recommended fast that day.
   final bool fast;
 
   /// Its night (the evening before) is the time to remember.
   final bool night;
 }
+
+/// "today", "tomorrow", "in 12 days".
+String inDays(int d) => d == 0 ? 'today' : (d == 1 ? 'tomorrow' : 'in $d days');
 
 /// An Islamic date on the calendar: the Gregorian day it falls on.
 typedef IslamicDate = ({DateTime date, IslamicDay day, int hijriYear});

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/quran/prayer/prayer_reminders_card.dart';
+import 'package:folio/features/quran/prayer/prayer_reminders_page.dart';
 import 'package:folio/features/quran/prayer/prayer_ringer.dart';
 import 'package:folio/app/router.dart';
 import 'package:go_router/go_router.dart';
@@ -122,17 +122,63 @@ void main() {
       expect(monday.title, 'Salat-ul-Zuhr · نمازِ ظہر');
     });
 
-    test('spoken reminders: the name is said ("Salat ul Fajr"), the get-up reminder says your words with the prayer in them', () {
-      final s = lahore.copyWith(alerts: {Prayer.fajr, Prayer.maghrib}, secondAfterSeconds: 600, secondWords: 'Get up, otherwise {prayer} will be missed');
-      final a = prayerAlarms(s, DateTime(2026, 11, 13), days: 1); // a Friday
-      final fajr = a.singleWhere((r) => r.payload == 'prayer:fajr');
-      expect((fajr.tone, fajr.speech, fajr.insistent), ('spoken', 'Salat ul Fajr', false));
-      final again = a.singleWhere((r) => r.payload == 'prayer-again:fajr');
-      expect((again.tone, again.speech, again.insistent), ('voice', 'Get up, otherwise Salat ul Fajr will be missed', true));
-      expect(getUpSpeech('', Prayer.dhuhr, DateTime(2026, 11, 13)), "Get up now, otherwise Salat ul Jumu'ah will be missed.");
-      final own = prayerAlarms(s.withTone(Prayer.maghrib, PrayerTone.own, sound: 'prayer_sounds/1_azan.mp3').copyWith(firstKeepRinging: true), DateTime(2026, 11, 13), days: 1)
-          .singleWhere((r) => r.payload == 'prayer:maghrib');
-      expect((own.tone, own.sound, own.speech, own.insistent), ('own', 'prayer_sounds/1_azan.mp3', null, true));
+    test('at the adhan: the qanun by default; one sound for all, or spoken, or your own file', () {
+      final s = lahore.copyWith(alerts: {Prayer.fajr, Prayer.maghrib});
+      Reminder maghrib(PrayerSettings s) => prayerAlarms(s, DateTime(2026, 11, 13), days: 1).singleWhere((r) => r.payload == 'prayer:maghrib');
+      final q = maghrib(s);
+      expect((q.tone, q.sound, q.speech, q.insistent), ('qanun', qanunSound, null, false));
+      expect(PrayerTone.qanun.rings, isTrue, reason: 'it sounds like an alarm, also in silent mode');
+      expect(maghrib(s.withToneForAll(PrayerTone.spoken)).speech, 'Salat ul Maghrib');
+      final own = maghrib(s.withToneForAll(PrayerTone.own, sound: 'prayer_sounds/1_azan.mp3').copyWith(firstKeepRinging: true));
+      expect((own.tone, own.sound, own.insistent), ('own', 'prayer_sounds/1_azan.mp3', true));
+    });
+
+    test('before the iqamah: so many minutes before it, for the chosen prayers, the same sound or your words', () {
+      final now = DateTime(2026, 11, 10), day = prayerDay(lahore, now);
+      final s = lahore.copyWith(alerts: {Prayer.asr}, iqamahOn: true, iqamahBefore: 5, iqamah: {Prayer.fajr: 25}, iqamahOff: {Prayer.isha});
+      final a = prayerAlarms(s, now, days: 1);
+      Reminder of(Prayer p) => a.singleWhere((r) => r.payload == 'prayer-again:${p.name}');
+      expect(a.length, 5, reason: "Asr's adhan, and four before the iqamah (not Isha); the bell does not matter to these");
+      expect(of(Prayer.fajr).at, day.times[Prayer.fajr]!.add(const Duration(minutes: 20)));
+      expect(of(Prayer.dhuhr).at, day.times[Prayer.dhuhr]!.add(Duration(minutes: usualIqamah[Prayer.dhuhr]! - 5)));
+      expect(of(Prayer.fajr).title, startsWith('Salat-ul-Fajr in 5 min'));
+      expect((of(Prayer.fajr).tone, of(Prayer.fajr).sound, of(Prayer.fajr).insistent), ('qanun', qanunSound, true), reason: 'the same sound as the adhan');
+      final words = prayerAlarms(s.copyWith(secondTone: PrayerTone.voice, secondWords: 'Get up, {prayer} is in {min} minutes'), now, days: 1).singleWhere((r) => r.payload == 'prayer-again:fajr');
+      expect((words.tone, words.speech, words.sound), ('voice', 'Get up, Salat ul Fajr is in 5 minutes', null));
+      // more minutes than there are between adhan and iqamah: right after the adhan, and it says how long is really left
+      final soon = prayerAlarms(s.copyWith(iqamahBefore: 30), now, days: 1).singleWhere((r) => r.payload == 'prayer-again:maghrib');
+      expect(soon.at, day.times[Prayer.maghrib]!.add(const Duration(minutes: 1)));
+      expect(soon.title, contains('in 6 min'));
+      expect(getUpSpeech('', Prayer.dhuhr, DateTime(2026, 11, 13), minutes: 1), "Salat ul Jumu'ah begins in 1 minute. Get up and pray.");
+      final ids = prayerAlarms(s.copyWith(alerts: {...Prayer.values.where((p) => p.isPrayer)}), now, days: 21).map((r) => r.id).toList();
+      expect(ids.toSet().length, ids.length, reason: 'unique over three weeks');
+      expect(ids.every((i) => i >= prayerNotificationIds && i < prayerNotificationIds + 0x10000), isTrue);
+    });
+
+    test('settings from before the qanun: it plays now, own files stay, the second reminder keeps its minute and its prayers', () {
+      final o = PrayerSettings.decode('{"lat":31.5,"lng":74.3,"alerts":["fajr","isha"],"tones":{"fajr":"spoken","isha":"own"},"sounds":{"isha":"x.mp3"},"second":600,"secondFajr":true,"secondTone":"alarm"}')!;
+      expect((o.toneOf(Prayer.fajr), o.toneOf(Prayer.isha), o.secondTone), (PrayerTone.qanun, PrayerTone.own, PrayerTone.same));
+      expect((o.iqamahOn, o.iqamahBefore, o.remindAfter(Prayer.fajr)), (true, 5, 10));
+      expect(o.iqamahOff, {Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha});
+      final words = PrayerSettings.decode('{"lat":1,"lng":2,"alerts":["fajr"],"second":600,"secondTone":"voice","words":"Uth jao"}')!;
+      expect((words.secondTone, words.secondWords, words.iqamahOff.contains(Prayer.fajr)), (PrayerTone.voice, 'Uth jao', false));
+      expect(PrayerSettings.decode('{"lat":1,"lng":2,"alerts":["fajr"]}')!.iqamahOn, isFalse);
+      expect(PrayerSettings.decode(o.encode())!.encode(), o.encode(), reason: 'moved over once, then left alone');
+    });
+
+    test('the sun: due south and highest at midday, in the east at sunrise, below the horizon at night', () {
+      final day = prayerDay(lahore, DateTime(2026, 11, 10));
+      // the test machine may be in any time zone: ask at the instant
+      final noon = sunPosition(31.5204, 74.3587, day.times[Prayer.dhuhr]!);
+      expect(noon.azimuth, closeTo(180, 2));
+      expect(noon.altitude, closeTo(90 - 31.52 - 17.1, .7), reason: 'declination about -17.1 on 10 November');
+      final rise = sunPosition(31.5204, 74.3587, day.times[Prayer.sunrise]!);
+      expect(rise.altitude, closeTo(-.83, .5));
+      expect(rise.azimuth, closeTo(110, 2));
+      // the sun stands over the Kaaba on 28 May at 12:18 Makkah time: from anywhere it then lies towards the Qibla
+      final over = DateTime.utc(2026, 5, 28, 9, 18);
+      expect(sunPosition(31.5204, 74.3587, over).azimuth, closeTo(qiblaBearing(31.5204, 74.3587), .5));
+      expect(kaabaDistance(31.5204, 74.3587), closeTo(3510, 120));
     });
 
     test('an alarm that is ringing (or just rang) is never cancelled when the reminders are set again', () {
@@ -159,34 +205,6 @@ void main() {
       expect(n.at, DateTime(2026, 11, 29, 21, 30));
       expect(n.payload, 'prayer-renew');
       expect(a.any((r) => r.id == n.id), isFalse);
-    });
-
-    test('second reminder: minutes and seconds after the time, Fajr only or every prayer, its own tone, keeps ringing', () {
-      final s = lahore.copyWith(alerts: {Prayer.fajr, Prayer.asr}, secondAfterSeconds: 10 * 60 + 30, secondFajrOnly: true, tones: {Prayer.fajr: PrayerTone.notification, Prayer.asr: PrayerTone.notification}, secondTone: PrayerTone.alarm);
-      final now = DateTime(2026, 11, 10);
-      final day = prayerDay(lahore, now);
-      final a = prayerAlarms(s, now, days: 1);
-      expect(a.length, 3, reason: 'Fajr, Fajr again, Asr');
-      final again = a.singleWhere((r) => r.payload == 'prayer-again:fajr');
-      expect(again.at, day.times[Prayer.fajr]!.add(const Duration(minutes: 10, seconds: 30)));
-      expect(again.title, 'Get up for Salat-ul-Fajr · اٹھیں، نمازِ فجر ادا کریں');
-      expect(again.body, contains('10 min 30 s ago'));
-      expect((again.tone, again.insistent), ('alarm', true));
-      final first = a.singleWhere((r) => r.payload == 'prayer:fajr');
-      expect((first.tone, first.insistent), ('notification', false));
-      expect(a.map((r) => r.id).toSet().length, a.length);
-      final all = prayerAlarms(s.copyWith(secondFajrOnly: false, secondKeepRinging: false), now, days: 1);
-      expect(all.length, 4);
-      expect(all.where((r) => r.payload.startsWith('prayer-again')).every((r) => !r.insistent), isTrue);
-      final ids = prayerAlarms(s.copyWith(secondFajrOnly: false), now, days: 7).map((r) => r.id).toList();
-      expect(ids.toSet().length, ids.length, reason: 'unique over a week');
-      expect(ids.every((i) => i >= prayerNotificationIds && i < prayerNotificationIds + 0x10000), isTrue);
-    });
-
-    test('minutes and seconds in words', () {
-      expect(minSec(600), '10 min');
-      expect(minSec(150), '2 min 30 s');
-      expect(minSec(45), '45 s');
     });
 
     test('planner reminder ids never fall in the prayer range', () {
@@ -218,8 +236,10 @@ void main() {
         tones: {Prayer.isha: PrayerTone.own, Prayer.fajr: PrayerTone.ringtone},
         sounds: {Prayer.isha: 'prayer_sounds/1_azan.mp3'},
         firstKeepRinging: true,
-        secondAfterSeconds: 95,
-        secondFajrOnly: false,
+        iqamahOn: true,
+        iqamahBefore: 7,
+        iqamah: {Prayer.asr: 22},
+        iqamahOff: {Prayer.dhuhr},
         secondTone: PrayerTone.vibrate,
         secondKeepRinging: false,
         secondWords: 'Uth jao',
@@ -227,14 +247,14 @@ void main() {
         offsets: {Prayer.isha: 15, Prayer.fajr: -3},
       );
       final back = PrayerSettings.decode(s.encode())!;
-      expect((back.secondAfterSeconds, back.secondFajrOnly, back.secondTone, back.secondKeepRinging), (95, false, PrayerTone.vibrate, false));
+      expect((back.iqamahOn, back.iqamahBefore, back.iqamahAfter(Prayer.asr), back.iqamahOff.single, back.secondTone, back.secondKeepRinging), (true, 7, 22, Prayer.dhuhr, PrayerTone.vibrate, false));
       expect((back.firstKeepRinging, back.secondWords, back.secondSound), (true, 'Uth jao', s.secondSound));
       expect(back.tones, s.tones);
       expect(back.sounds, s.sounds);
       expect(back.offsets, s.offsets);
-      expect(back.toneOf(Prayer.asr), PrayerTone.spoken, reason: 'not chosen: says the name');
+      expect(back.toneOf(Prayer.asr), PrayerTone.qanun, reason: 'not chosen: the qanun');
       final old = PrayerSettings.decode('{"lat":1,"lng":2,"tone":"alarm","secondTone":"alarm"}')!;
-      expect((old.toneOf(Prayer.fajr), old.secondTone, old.secondWords), (PrayerTone.spoken, PrayerTone.alarm, defaultGetUpWords), reason: 'settings saved by the last version');
+      expect((old.toneOf(Prayer.fajr), old.secondTone, old.secondWords), (PrayerTone.qanun, PrayerTone.same, defaultGetUpWords), reason: 'settings saved by the last version');
       expect((back.lat, back.lng, back.place, back.method, back.hanafi, back.hijriOffset), (s.lat, s.lng, s.place, s.method, s.hanafi, s.hijriOffset));
       expect(back.alerts, s.alerts);
       expect(PrayerSettings.decode('not json'), isNull);
@@ -288,7 +308,10 @@ void main() {
     });
 
     Future<void> center(WidgetTester t, Finder f) async {
-      final page = find.byKey(const Key('prayer-page'));
+      var page = find.byKey(const Key('prayer-page'));
+      for (final k in ['prayer-reminders', 'islamic-dates-card', 'prayer-place-page']) {
+        if (find.byKey(Key(k)).evaluate().isNotEmpty) page = find.byKey(Key(k));
+      }
       if (f.evaluate().isEmpty && page.evaluate().isNotEmpty) {
         // the page is a lazy list: scroll down until the item has been built
         await t.scrollUntilVisible(f, 300, scrollable: find.descendant(of: page, matching: find.byType(Scrollable)).first);
@@ -305,7 +328,13 @@ void main() {
       await wait(t, 8);
     }
 
-    testWidgets('a reminder per prayer: Isha plays your own sound (an Azan file you choose), Fajr keeps saying its name', (t) async {
+    Future<void> to(WidgetTester t, String key) async {
+      await center(t, find.byKey(Key(key)));
+      await t.tap(find.byKey(Key(key)));
+      await wait(t, 5);
+    }
+
+    testWidgets('reminders: the qanun, or your own Azan file, for every prayer; bells per prayer', (t) async {
       var picks = 0;
       final (env, _) = await open(t, more: [
         prayerSoundPickerProvider.overrideWithValue(() async {
@@ -314,17 +343,48 @@ void main() {
         }),
       ]);
       await toPrayerPageWithPlace(t, env);
-      await center(t, find.byKey(const Key('prayer-tone-isha')));
-      await t.tap(find.byKey(const Key('prayer-tone-isha')));
-      await wait(t, 4);
-      await t.tap(find.text('Your own sound (e.g. an Azan)').last);
+      expect(env.ringer.alarms.firstWhere((r) => r.payload == 'prayer:isha').sound, qanunSound);
+      await to(t, 'reminders-open');
+      expect(t.widget<Text>(find.byKey(const Key('adhan-sound-name'))).data, 'Qanun, maqam Hijaz');
+      await to(t, 'adhan-sound');
+      await t.tap(find.byKey(const Key('sound-own')));
       await wait(t, 6);
       expect(picks, 1);
       expect(find.text('my azan.mp3'), findsOneWidget);
       final isha = env.ringer.alarms.firstWhere((r) => r.payload == 'prayer:isha');
       expect((isha.tone, isha.sound), ('own', 'prayer_sounds/123_my azan.mp3'));
-      expect(env.ringer.alarms.firstWhere((r) => r.payload == 'prayer:fajr').speech, 'Salat ul Fajr');
-      expect(find.text('Says “Salat ul Fajr”'), findsOneWidget);
+      expect(env.ringer.alarms.any((r) => r.payload == 'prayer:asr'), isFalse);
+      await to(t, 'bell-asr');
+      expect(env.ringer.alarms.any((r) => r.payload == 'prayer:asr'), isTrue);
+      await endIt(t);
+    });
+
+    testWidgets('before the iqamah: on, minutes, my words with a sample, and the iqamah of each prayer', (t) async {
+      final (env, _) = await open(t);
+      await toPrayerPageWithPlace(t, env);
+      await to(t, 'reminders-open');
+      await to(t, 'prayer-second');
+      Iterable<Reminder> again() => env.ringer.alarms.where((r) => r.payload.startsWith('prayer-again:'));
+      expect(again().first.sound, qanunSound, reason: 'the same sound unless you choose words');
+      await to(t, 'before-plus');
+      expect(t.widget<Text>(find.byKey(const Key('before-value'))).data, '6 min before');
+      await center(t, find.text('My words'));
+      await t.tap(find.text('My words'));
+      await wait(t, 3);
+      await t.enterText(find.byKey(const Key('second-words')), 'Chalo, {prayer} in {min} minutes');
+      await t.pump(const Duration(seconds: 1));
+      await wait(t, 4);
+      expect(t.widget<Text>(find.byKey(const Key('second-sample'))).data, contains('Chalo, Salat ul Fajr in 6 minutes'));
+      expect(again().firstWhere((r) => r.payload.endsWith('fajr')).speech, 'Chalo, Salat ul Fajr in 6 minutes');
+      await to(t, 'iqamah-times');
+      await t.tap(find.byKey(const Key('iqamah-fajr-plus')));
+      await t.tap(find.byKey(const Key('iqamah-on-isha')));
+      await wait(t, 4);
+      expect(t.widget<Text>(find.byKey(const Key('iqamah-fajr-value'))).data, '21 min');
+      expect(again().any((r) => r.payload.endsWith('isha')), isFalse);
+      final raw = await t.runAsync(() => env.store.state('prayer_settings'));
+      final saved = PrayerSettings.decode(raw ?? '')!;
+      expect((saved.iqamahOn, saved.iqamahBefore, saved.iqamahAfter(Prayer.fajr), saved.secondTone), (true, 6, 21, PrayerTone.voice));
       await endIt(t);
     });
 
@@ -333,7 +393,8 @@ void main() {
       await toPrayerPageWithPlace(t, env);
       expect(sched.prayer.where((r) => r.payload == 'prayer:fajr').every((r) => r.tone == 'alarm'), isTrue);
       expect(sched.prayer.where((r) => r.payload == 'prayer:fajr'), isNotEmpty);
-      await center(t, find.byKey(const Key('ring-problem')));
+      expect(find.textContaining('Needs a look'), findsOneWidget);
+      await to(t, 'reminders-open');
       expect(find.byKey(const Key('ring-problem')), findsOneWidget);
       await endIt(t);
     });
@@ -341,6 +402,8 @@ void main() {
     testWidgets('coming reminders show as set; Full test sets a reminder in 2 minutes and the second a minute later, like real ones', (t) async {
       final (env, _) = await open(t);
       await toPrayerPageWithPlace(t, env);
+      await to(t, 'reminders-open');
+      await to(t, 'reliability');
       await center(t, find.byKey(const Key('prayer-coming')));
       await wait(t, 3);
       expect(find.text('set ✓'), findsWidgets);
@@ -351,8 +414,8 @@ void main() {
       expect(tests.length, 2);
       expect(tests[1].at.difference(tests[0].at), const Duration(minutes: 1));
       expect(tests[0].at.difference(DateTime.now()).inSeconds, inInclusiveRange(55, 125));
-      expect(tests[0].speech, isNotNull);
-      expect((tests[1].tone, tests[1].insistent), ('voice', true));
+      expect(tests[0].sound, qanunSound);
+      expect((tests[1].tone, tests[1].insistent), ('qanun', true));
       expect(env.ringer.alarms.where((r) => !r.payload.endsWith(':test')), isNotEmpty, reason: 'the real ones stay set');
       await endIt(t);
     });
@@ -360,13 +423,16 @@ void main() {
     testWidgets('Sunnah and Islamic dates: "Did you pray?" asks after the prayers; the coming dates are listed', (t) async {
       final (env, sched) = await open(t);
       await toPrayerPageWithPlace(t, env);
+      await to(t, 'reminders-open');
       await center(t, find.byKey(const Key('ask-prayed')));
       await t.tap(find.byKey(const Key('ask-prayed')));
       await wait(t, 4);
       expect(sched.islamic.where((r) => r.payload.startsWith('check:')), isNotEmpty);
       expect(sched.islamic.where((r) => r.payload.startsWith('check:')).every((r) => r.title.startsWith('Did you pray')), isTrue);
-      await center(t, find.byKey(const Key('islamic-dates-card')));
-      expect(find.text('Ramadan begins'), findsOneWidget);
+      await t.pageBack();
+      await wait(t, 5);
+      await to(t, 'dates-open');
+      expect(find.text('Ramadan'), findsOneWidget);
       expect(await t.runAsync(() => env.store.state('islamic_reminders')), contains('"ask":true'));
       // marking a prayer in the log stops its question
       final today = DateTime.now();
@@ -378,12 +444,13 @@ void main() {
     testWidgets('battery saving: a warning and a button to the setting; how far ahead reminders are set', (t) async {
       final (env, _) = await open(t, before: (e) => e.battery.unrestricted = false);
       await toPrayerPageWithPlace(t, env);
-      await center(t, find.byKey(const Key('battery-allow')));
+      await to(t, 'reminders-open');
       expect(find.byKey(const Key('battery-warning')), findsOneWidget);
-      expect(find.byKey(const Key('prayer-until')), findsOneWidget);
       await t.tap(find.byKey(const Key('battery-allow')));
       await wait(t, 2);
       expect(env.battery.asked, 1);
+      await to(t, 'reliability');
+      await center(t, find.byKey(const Key('prayer-until')));
       await center(t, find.byKey(const Key('app-settings')));
       await t.tap(find.byKey(const Key('app-settings')));
       await wait(t, 2);
@@ -423,42 +490,19 @@ void main() {
       await t.tap(find.byKey(const Key('prayer-alert-asr')));
       await wait(t, 4);
       expect(sched.asked, isTrue, reason: 'notification permission asked when the first reminder is turned on');
-      expect(env.ringer.alarms, isNotEmpty, reason: 'spoken by default: rung by the alarm');
-      expect(env.ringer.alarms.every((r) => r.title.contains('Asr') && r.speech == 'Salat ul Asr'), isTrue);
+      expect(env.ringer.alarms, isNotEmpty, reason: 'the qanun: rung by the alarm');
+      expect(env.ringer.alarms.every((r) => r.title.contains('Asr') && r.sound == qanunSound), isTrue);
       expect(sched.prayer.single.payload, 'prayer-renew', reason: 'only the "open Auraq" nudge is a notification');
 
-      // the second reminder: 2 min 15 s after Fajr, alarm sound, keeps ringing; try it
-      await center(t, find.byKey(const Key('prayer-second')));
-      await t.tap(find.byKey(const Key('prayer-second')));
-      await wait(t, 3);
-      await center(t, find.byKey(const Key('second-min')));
-      await t.tap(find.byKey(const Key('second-min')));
-      await wait(t, 4);
-      await t.tap(find.text('2').last);
-      await wait(t, 4);
-      await t.tap(find.byKey(const Key('second-sec')));
-      await wait(t, 4);
-      await t.tap(find.text('15').last);
-      await wait(t, 4);
-      expect(t.widget<Text>(find.byKey(const Key('second-summary'))).data, '2 min 15 s after the prayer time.');
-      expect(await t.runAsync(() => env.store.state('prayer_settings')), contains('"second":135'));
-      await t.scrollUntilVisible(find.byKey(const Key('prayer-alert-fajr')), -200, scrollable: find.descendant(of: find.byKey(const Key('prayer-page')), matching: find.byType(Scrollable)).first);
-      await wait(t, 2);
-      await t.tap(find.byKey(const Key('prayer-alert-fajr')));
-      await wait(t, 3);
-      expect(env.ringer.alarms.any((r) => r.payload == 'prayer-again:fajr' && r.tone == 'voice' && r.insistent && r.speech == 'Get up now, otherwise Salat ul Fajr will be missed.'), isTrue);
-      // own words
-      await center(t, find.byKey(const Key('second-words')));
-      await t.enterText(find.byKey(const Key('second-words')), 'Wake up, {prayer} is waiting');
-      await wait(t, 12);
-      expect(t.widget<Text>(find.byKey(const Key('second-sample'))).data, 'For Fajr it says: “Wake up, Salat ul Fajr is waiting”');
-      expect(env.ringer.alarms.any((r) => r.payload == 'prayer-again:fajr' && r.speech == 'Wake up, Salat ul Fajr is waiting'), isTrue);
-      await center(t, find.byKey(const Key('prayer-test-second')));
-      await t.tap(find.byKey(const Key('prayer-test-second')));
-      await wait(t, 3);
+      // the one before the iqamah can be tried at once
+      await to(t, 'reminders-open');
+      await to(t, 'prayer-second');
+      await to(t, 'prayer-test-second');
       expect(env.ringer.tests.single.insistent, isTrue);
-      expect(env.ringer.tests.single.tone, 'voice');
+      expect(env.ringer.tests.single.sound, qanunSound);
       expect(env.ringer.tests.single.at.difference(DateTime.now()).inSeconds, lessThanOrEqualTo(5));
+      await t.pageBack();
+      await wait(t, 6);
 
       await t.pageBack();
       await wait(t, 6);
@@ -491,14 +535,11 @@ void main() {
 
       // Hijri adjustment
       final before = t.widget<Text>(find.byKey(const Key('prayer-hijri'))).data;
-      final page = find.descendant(of: find.byKey(const Key('prayer-page')), matching: find.byType(Scrollable)).first;
-      await t.scrollUntilVisible(find.byKey(const Key('hijri-minus')), 200, scrollable: page);
-      await wait(t, 2);
-      await t.tap(find.byKey(const Key('hijri-minus')));
-      await wait(t, 3);
-      expect(t.widget<Text>(find.byKey(const Key('hijri-offset'))).data, '-1');
-      await t.scrollUntilVisible(find.byKey(const Key('prayer-hijri')), -300, scrollable: page);
-      await wait(t, 2);
+      await to(t, 'dates-open');
+      await to(t, 'hijri-minus');
+      expect(t.widget<Text>(find.byKey(const Key('hijri-value'))).data, '-1');
+      await t.pageBack();
+      await wait(t, 6);
       expect(t.widget<Text>(find.byKey(const Key('prayer-hijri'))).data, isNot(before));
       await endIt(t);
     });

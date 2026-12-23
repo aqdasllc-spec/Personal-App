@@ -50,7 +50,7 @@ class _Ringing extends StatelessWidget {
                 child: Column(
                   children: [
                     const Spacer(),
-                    const Icon(Icons.mosque_outlined, size: 56, color: QuranColors.gold),
+                    Icon(Icons.mosque_outlined, size: 56, color: QuranColors.gold),
                     const SizedBox(height: 20),
                     if (urdu.isNotEmpty)
                       Text(urdu, textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: urduText(30, color: QuranColors.goldLight)),

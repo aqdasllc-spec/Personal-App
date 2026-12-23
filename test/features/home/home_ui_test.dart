@@ -49,7 +49,7 @@ void main() {
   testWidgets('a fresh Home says there is nothing planned and the library is empty', (t) async {
     await openHome(t, null);
     expect(find.text('Today'), findsOneWidget);
-    expect(find.textContaining('Nothing planned for today'), findsOneWidget);
+    expect(find.textContaining('Nothing planned'), findsOneWidget);
     expect(find.textContaining('Your library is empty'), findsOneWidget);
     expect(find.text('Coming up'), findsNothing);
     await end(t);

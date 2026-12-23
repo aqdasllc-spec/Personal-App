@@ -38,7 +38,7 @@ void main() {
     await openHomeTab(t, env);
     final line = find.byKey(const Key('home-attention'));
     expect(find.descendant(of: line, matching: find.text('Electricity bill is overdue')), findsOneWidget);
-    expect(find.descendant(of: line, matching: find.textContaining('1 vault paper has expired')), findsOneWidget);
+    expect(find.descendant(of: line, matching: find.text('+4')), findsOneWidget, reason: 'an expired paper, one ending, the task of tomorrow, the vault backup');
     expect(find.textContaining('English test'), findsNothing);
     await tapKey(t, 'home-attention');
     expect(find.text('Due tomorrow'), findsOneWidget);

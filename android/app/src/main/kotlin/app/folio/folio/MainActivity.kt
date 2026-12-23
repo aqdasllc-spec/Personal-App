@@ -10,6 +10,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 // local_auth (biometric app lock) needs a FragmentActivity on Android; audio_service (lock-screen controls for
@@ -88,6 +89,8 @@ class MainActivity : AudioServiceFragmentActivity() {
                 result.notImplemented()
             }
         }
+        // The Qibla's compass.
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "folio/compass").setStreamHandler(CompassStream(this))
         // New versions of the app (Home, "Update available").
         val updater = AppUpdater(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "folio/update").setMethodCallHandler { call, result ->
