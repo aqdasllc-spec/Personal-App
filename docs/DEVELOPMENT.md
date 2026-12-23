@@ -90,7 +90,13 @@ Build machine notes: the Android SDK comes from `dl.google.com` (allowed in the 
 `assets/quran/*.json.gz` are generated, never edited by hand: `python3 tool/quran/build_assets.py` downloads the published datasets, checks them (counts, alignment, spot checks) and writes the files. The Quran corner's fonts are in `assets/fonts` (OFL, licences alongside and registered in the app's licence page).
 
 ## Sending out an update (the app's "Update available")
-The app asks `api.github.com/repos/aqdasllc-spec/Personal-App/releases/latest` once a day (`lib/features/update/`). Users see a release when all of this is true:
+**Automatic** (`.github/workflows/release.yml`): raise `version:` in `pubspec.yaml` (the number after `+` must go up), add a `## <version>` section to `docs/RELEASE_NOTES.md`, and push both. GitHub runs the tests, builds, signs, checks the package, version and signing key, and publishes `auraq-<build>.apk`. The app finds it within a day.
+- Needs four repository secrets (Settings → Secrets and variables → Actions): `KEYSTORE_BASE64` (folio-release.jks as base64; `tool/key_to_text.html` makes it, offline), `KEY_PROPERTIES` (the whole key.properties), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. Without them it publishes nothing and says so.
+- To start it by hand: Actions → release → Run workflow. A version that is already published is left alone.
+
+**What the app looks for:**
+
+It asks `api.github.com/repos/aqdasllc-spec/Personal-App/releases/latest` once a day (`lib/features/update/`). Users see a release when all of this is true:
 1. `version:` in `pubspec.yaml` has a higher build number (after the `+`) than the installed app, and the APK is built **with the release key** (above). With another key the app refuses it.
 2. A GitHub release exists, not a draft or pre-release, tagged exactly `v<version>+<build>`, for example `v1.1.0+13`.
 3. The APK is attached under a name ending in `.apk` without "preview" in it (Auraq Preview only takes files with "preview" in the name). GitHub adds the SHA-256 checksum the app verifies.

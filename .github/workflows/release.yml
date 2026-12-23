@@ -1,0 +1,108 @@
+# Builds, signs and publishes the Android app whenever the version in pubspec.yaml goes up.
+# The app itself then shows "Update available" (lib/features/update/). See docs/DEVELOPMENT.md.
+name: release
+on:
+  push:
+    branches: [claude/personal-library-productivity-app-d0eoh2]
+    paths: [pubspec.yaml]
+  workflow_dispatch: # the "Run workflow" button
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.v.outputs.go }}
+      version: ${{ steps.v.outputs.version }}
+      build: ${{ steps.v.outputs.build }}
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: v
+        name: Is there something new to publish?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          READY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEY_PROPERTIES != '' && secrets.SUPABASE_URL != '' && secrets.SUPABASE_PUBLISHABLE_KEY != '' }}
+        run: |
+          full=$(sed -n 's/^version: *//p' pubspec.yaml | tr -d '\r ')
+          if ! [[ "$full" =~ ^[0-9]+(\.[0-9]+)*\+[0-9]+$ ]]; then echo "::error::pubspec.yaml: version must look like 1.2.0+15"; exit 1; fi
+          version=${full%+*} build=${full#*+} tag="v$full"
+          { echo "version=$version"; echo "build=$build"; echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::notice::$tag is already published. Raise the version in pubspec.yaml to publish again."
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$READY" != "true" ]; then
+            msg="Nothing published: add the secrets KEYSTORE_BASE64, KEY_PROPERTIES, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY first."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "::error::$msg"; exit 1; fi
+            echo "::notice::$msg"; exit 0
+          fi
+          bash tool/release_notes.sh "$version" > /dev/null
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
+  test: # no secrets here
+    needs: check
+    if: needs.check.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}" }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  publish:
+    needs: [check, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the release
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      BUILD: ${{ needs.check.outputs.build }}
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}" }
+      - run: flutter pub get
+      - name: Unpack the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
+        run: bash tool/release_key.sh "$RUNNER_TEMP/signing"
+      - name: Build
+        env:
+          FOLIO_KEY_PROPERTIES: ${{ runner.temp }}/signing/key.properties
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          case "$SUPABASE_PUBLISHABLE_KEY" in sb_secret_*) echo "::error::SUPABASE_PUBLISHABLE_KEY holds a secret key. Use the publishable one."; exit 1;; esac
+          flutter build apk --release --target-platform android-arm64 \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/signing"
+      - name: Check the app before anyone gets it
+        run: |
+          mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk "out/auraq-$BUILD.apk"
+          bash tool/release_verify.sh "out/auraq-$BUILD.apk" "$VERSION" "$BUILD"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash tool/release_notes.sh "$VERSION" > out/notes.md
+          gh release create "$TAG" "out/auraq-$BUILD.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Auraq $VERSION" --notes-file out/notes.md --latest
