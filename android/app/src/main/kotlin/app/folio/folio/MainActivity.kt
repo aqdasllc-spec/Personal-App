@@ -88,6 +88,19 @@ class MainActivity : AudioServiceFragmentActivity() {
                 result.notImplemented()
             }
         }
+        // New versions of the app (Home, "Update available").
+        val updater = AppUpdater(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "folio/update").setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "installed" -> result.success(updater.installed())
+                    "install" -> result.success(updater.install(call.arguments as String))
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("update", e.message, null)
+            }
+        }
         // Prayer alarms: phones that "optimise" an app's battery may hold its alarms back.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "folio/battery").setMethodCallHandler { call, result ->
             when (call.method) {

@@ -114,3 +114,8 @@ Press and hold the Folio icon: **Continue reading**, **Add a task**, **Planner: 
 
 ---
 Not built yet: a Windows/macOS text-recogniser, syncing reading statistics, downloading recitations for offline listening, Quran bookmarks in sync.
+
+## App updates
+When a new version is out, Home shows **Update available** at the top. Tap it to read what is new, then **Download and install**. The first time, Android asks you to allow installs from this app: turn it on, go back and tap **Install**. Your books, papers and settings stay.
+- **Later** hides that version from Home. You can still get it in Settings → App updates.
+- The app looks once a day and downloads nothing until you tap. You can switch the daily look off in Settings.

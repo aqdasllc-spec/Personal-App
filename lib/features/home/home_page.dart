@@ -23,6 +23,7 @@ import '../quran/prayer/prayer.dart' show hijriEnglish, hijriUrdu;
 import '../quran/prayer/prayer_providers.dart' show prayerSettingsProvider;
 import '../quran/presentation/quran_cabinet.dart';
 import '../quran/presentation/quran_style.dart' show urduDigits, urduText;
+import '../update/update_ui.dart';
 import '../vault/presentation/vault_style.dart' show vaultTitle;
 import '../welcome/welcome_page.dart';
 import 'attention.dart';
@@ -57,6 +58,7 @@ class HomePage extends ConsumerWidget {
               const WelcomeGate(),
               _Header(today: today),
               const SizedBox(height: Space.s12),
+              const UpdateLine(),
               const AttentionLine(),
               const QuranCabinet(),
             ];

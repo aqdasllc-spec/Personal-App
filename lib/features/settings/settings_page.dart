@@ -8,6 +8,8 @@ import '../../design_system/components.dart';
 import '../../design_system/tokens.dart';
 import '../auth/auth_repository.dart';
 import '../library/application/library_controller.dart';
+import '../update/update.dart';
+import '../update/update_ui.dart';
 import 'backup_tiles.dart';
 import 'notifications_tiles.dart';
 import '../welcome/welcome_page.dart';
@@ -177,6 +179,7 @@ class SettingsPage extends ConsumerWidget {
         _Section('Notifications', const [NotificationsTiles()]),
         _Section('Backup', const [BackupTiles()]),
         _Section('Storage', const [StorageTiles()]),
+        if (ref.watch(updateProvider.select((s) => s.app != null))) _Section('App updates', const [UpdateTiles()]),
         _Section('Help', const [HelpTiles()]),
         _Section('Security', [
           SwitchListTile(
