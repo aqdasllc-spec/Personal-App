@@ -23,7 +23,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <!-- "Quiet at the masjid": looks where the phone is every 5 seconds, only for about an hour from each adhan. -->
+    <!-- "Quiet at the masjid": looks where the phone is every 5 to 60 seconds, only for about an hour from each adhan. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
     <!-- Added by the alarm plugin for sounds kept in shared storage; Auraaq copies chosen sounds into its own folder. -->

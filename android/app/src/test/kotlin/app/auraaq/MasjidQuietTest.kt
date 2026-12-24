@@ -29,7 +29,7 @@ class MasjidQuietTest {
         MasjidQuiet::class.java.declaredMethods.first { it.name == name && it.parameterCount == args.size + 1 }.apply { isAccessible = true }.invoke(MasjidQuiet, c, *args)
     }
     private fun at(lat: Double, acc: Float = 15f) = Location("test").apply { latitude = lat; longitude = 74.36; accuracy = acc; time = System.currentTimeMillis() }
-    private fun look(lat: Double, acc: Float = 15f) = call("look", at(lat, acc), false, false)
+    private fun look(lat: Double, acc: Float = 15f) = call("look", at(lat, acc), false, false, false)
 
     @Before fun setUp() {
         shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
@@ -52,9 +52,21 @@ class MasjidQuietTest {
         assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
     }
 
-    @Test fun `every five seconds in prayer time, slower for a visit after it, then not at all`() {
+    @Test fun `the nearer a masjid the more often it looks, slower inside, and not at all between prayers`() {
         window(-10, 50)
+        prefs.edit().putString("at", "31.52,74.36").commit()
+        MasjidQuiet.fix(c, at(31.50))
+        assertEquals(60_000L, MasjidQuiet.pace(c))
+        MasjidQuiet.fix(c, at(31.515)) // 555 m
+        assertEquals(20_000L, MasjidQuiet.pace(c))
+        MasjidQuiet.fix(c, at(31.518)) // 222 m
         assertEquals(5000L, MasjidQuiet.pace(c))
+        look(31.5202)
+        assertEquals(15_000L, MasjidQuiet.pace(c))
+        MasjidQuiet.fix(c, at(31.5225)) // gone? look closely
+        assertEquals(5000L, MasjidQuiet.pace(c))
+        repeat(3) { MasjidQuiet.fix(c, at(31.5225)) }
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
         window(30, 90)
         assertEquals(null, MasjidQuiet.pace(c))
         prefs.edit().putStringSet("inside", setOf("a")).commit()
@@ -83,13 +95,13 @@ class MasjidQuietTest {
 
     @Test fun `I am at one now counts at any time`() {
         window(30, 90)
-        call("look", at(31.5202), false, true)
+        call("look", at(31.5202), false, true, false)
         assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
     }
 
     @Test fun `a look every few minutes waits a minute before the phone goes quiet`() {
         window(-10, 50)
-        call("look", at(31.5202), true, false)
+        call("look", at(31.5202), true, false, false)
         assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
         assertEquals(true, JSONObject(prefs.getString("entered", "{}")!!).has("a"))
     }

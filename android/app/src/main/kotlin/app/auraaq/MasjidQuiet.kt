@@ -37,7 +37,7 @@ import org.json.JSONObject
  * The phone goes quiet at a masjid and gets its sound back on leaving.
  *
  * It watches only around prayer: from each adhan for about an hour (the app sends these times), and as long as a visit
- * goes on. Then the phone looks where it is every five seconds (MasjidWatch), and Android also watches a small circle around each masjid
+ * goes on. Then the phone looks where it is, the more often the nearer a masjid (MasjidWatch), and Android also watches a small circle around each masjid
  * (geofences). Between prayers nothing runs. "All day" leaves the circles on instead, with one around the whole area that
  * tells when to look up the masjids of a new place.
  * Rules: a phone that is already quiet is left alone, and sound comes back only if nobody changed it meanwhile.
@@ -229,21 +229,29 @@ object MasjidQuiet {
     private fun allDay(c: Context, w: List<LongArray>) = prefs(c).getBoolean("allDay", false) || w.isEmpty()
     private fun watchNow(c: Context, w: List<LongArray> = windows(c)) = allDay(c, w) || w[0][0] <= System.currentTimeMillis() || inside(c).isNotEmpty()
 
-    /** Milliseconds between two looks: five seconds in prayer time, half a minute for a visit that goes on after it,
-     *  null when there is nothing to watch. */
+    /** Metres to the nearest masjid at the last look. */
+    private var nearest: Float? = null
+
+    /** Milliseconds between two looks; null when there is nothing to watch. Far from every masjid there is time; near
+     *  one it looks every five seconds, also when a first reading says that the visit is over. */
     fun pace(c: Context): Long? {
         val w = windows(c)
         if (!prefs(c).getBoolean("enabled", false) || !fine(c) || allDay(c, w)) return null
-        return if (w[0][0] <= System.currentTimeMillis()) 5000L else if (inside(c).isNotEmpty()) 30_000L else null
+        val prayer = w[0][0] <= System.currentTimeMillis()
+        if (inside(c).isNotEmpty()) return if (outs > 0) 5000L else if (prayer) 15_000L else 30_000L
+        if (!prayer) return null
+        val m = nearest ?: return 5000L
+        return if (m < 300) 5000L else if (m < 1000) 20_000L else 60_000L
     }
 
     private var searched = 0L
     private var outs = 0
 
-    /** One of the looks every five seconds. */
+    /** One of the looks of [MasjidWatch]. */
     fun fix(c: Context, l: Location) {
         seen = l
-        look(c, l, wait = true)
+        nearest = list(c).filter { !it.optBoolean("off") }.minOfOrNull { metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) } ?: Float.MAX_VALUE
+        look(c, l, wait = true, often = true)
         val all = entered(c)
         if (all.length() > 0) {
             val r = prefs(c).getInt("radius", 100)
@@ -363,7 +371,7 @@ object MasjidQuiet {
 
     /** The place is known now: arrive or leave without waiting for Android to notice. [wait]: only after a minute there
      *  (it may be passing by). [here]: its owner says so, at any time of the day. */
-    private fun look(c: Context, l: Location, wait: Boolean = false, here: Boolean = false) {
+    private fun look(c: Context, l: Location, wait: Boolean = false, here: Boolean = false, often: Boolean = false) {
         val p = prefs(c)
         if (!p.getBoolean("enabled", false)) return
         val r = p.getInt("radius", 100)
@@ -371,7 +379,10 @@ object MasjidQuiet {
         val gone = inside(c).filter { (far[it] ?: Float.MAX_VALUE) - l.accuracy > r + MARGIN }
         // one stray reading indoors must not bring the sound back in the prayer: several in a row say it
         outs = if (gone.isEmpty()) 0 else outs + 1
-        if (!wait || pace(c) != 5000L || outs >= 4) leave(c, gone)
+        if (!often || outs >= 4) {
+            leave(c, gone)
+            outs = 0
+        }
         if (l.accuracy > r || !(here || watchNow(c))) return // too vague to say, or not around prayer
         val there = list(c).filter { !it.optBoolean("off") && far[it.getString("id")]!! <= r }.map { it.getString("id") }
         if (wait) enter(c, there) else arrive(c, there, l)

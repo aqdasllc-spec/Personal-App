@@ -344,7 +344,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
             ],
           ),
           Text(
-            '${s.allDay ? '' : 'It checks where you are every 5 seconds for about an hour from each adhan (on Friday around the khutbah), and until you leave the masjid. A small notification shows while it does. This uses more battery. Between prayers nothing runs, and visits are not noticed.\n\n'}In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
+            '${s.allDay ? '' : 'For about an hour from each adhan (on Friday around the khutbah), and until you leave the masjid, it checks where you are: every 5 seconds near a masjid, once a minute when you are far. A small notification shows while it does. Between prayers nothing runs, and visits are not noticed.\n\n'}In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
             'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\nMasjids: © OpenStreetMap contributors.',
             style: t.bodySmall?.copyWith(color: c.textMuted),
           ),

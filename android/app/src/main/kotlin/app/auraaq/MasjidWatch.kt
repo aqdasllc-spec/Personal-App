@@ -15,7 +15,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 
 /**
- * Around prayer time: where is the phone, every five seconds. Android allows that only to a service with a notification.
+ * Around prayer time: where is the phone, every 5 to 60 seconds (MasjidQuiet.pace). Android allows that only to a service with a notification.
  * It ends by itself when the hour is over and the masjid is left (MasjidQuiet decides). If Android does not let it start,
  * or stops it, MasjidQuiet still looks every few minutes and starts it again.
  */
