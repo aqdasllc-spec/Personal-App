@@ -4,22 +4,23 @@ import 'dart:ui' as ui;
 
 import 'package:pdfrx/pdfrx.dart';
 
-/// Renders the first page of a PDF as PNG bytes (used for the book preview).
+/// Renders the first page of a PDF as PNG bytes (used for the book preview), or another page (the open book on the desk).
 /// An interface so tests need no native PDF engine.
 abstract class CoverRenderer {
-  Future<Uint8List?> renderFirstPage(File pdf, {int width = 420});
+  Future<Uint8List?> renderPage(File pdf, int number, {int width = 420});
+  Future<Uint8List?> renderFirstPage(File pdf, {int width = 420}) => renderPage(pdf, 1, width: width);
 }
 
-class PdfrxCoverRenderer implements CoverRenderer {
+class PdfrxCoverRenderer extends CoverRenderer {
   @override
-  Future<Uint8List?> renderFirstPage(File pdf, {int width = 420}) async {
+  Future<Uint8List?> renderPage(File pdf, int number, {int width = 420}) async {
     PdfDocument? doc;
     ui.Image? image;
     try {
       await pdfrxFlutterInitialize();
       doc = await PdfDocument.openFile(pdf.path);
-      if (doc.pages.isEmpty) return null;
-      final page = doc.pages.first;
+      if (number < 1 || number > doc.pages.length) return null;
+      final page = doc.pages[number - 1];
       final height = (width * page.height / page.width).round().clamp(
         1,
         width * 3,

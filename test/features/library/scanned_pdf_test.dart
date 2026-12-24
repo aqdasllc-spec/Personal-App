@@ -51,6 +51,7 @@ Future<(TestEnv, BookRow)> openScan(
       matching: find.text('Library'),
     ),
   );
+  await openAllBooks(t);
   await io(t);
   await t.tap(find.byKey(Key('book-${b.id}')));
   await io(t);

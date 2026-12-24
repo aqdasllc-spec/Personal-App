@@ -9,6 +9,7 @@ import '../features/settings/settings_page.dart';
 import 'providers.dart';
 import '../features/planner/presentation/planner_page.dart';
 import 'shell/adaptive_shell.dart';
+import '../features/library/presentation/desk_page.dart';
 import '../features/library/presentation/library_page.dart';
 import '../features/library/presentation/reader_page.dart';
 import '../features/quran/presentation/quran_extras.dart';
@@ -139,8 +140,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.library,
-                builder: (_, _) => const LibraryPage(),
+                builder: (_, _) => const DeskPage(),
                 routes: [
+                  GoRoute(path: 'all', builder: (_, s) => LibraryPage(find: s.uri.queryParameters['find'] == '1')),
                   GoRoute(
                     path: 'search',
                     parentNavigatorKey: _rootKey,

@@ -32,6 +32,7 @@ Future<TestEnv> open(WidgetTester t, {double w = 411, double h = 890}) async {
   await t.pumpWidget(env.app);
   await t.pumpAndSettle();
   await t.tap(w < 600 ? find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')) : (w < 900 ? find.byTooltip('Library') : find.text('Library')));
+  await openAllBooks(t);
   await io(t);
   return env;
 }
@@ -149,7 +150,7 @@ void main() {
     await addBooks(t, e, [makePdf('Spec.pdf', 5)]);
     final b = (await books(t, e)).single;
     expect(b.shelfId, isNotNull);
-    await t.tap(find.text('All books'));
+    await t.tap(find.byKey(const Key('chip-all')));
     await t.pumpAndSettle();
     expect(find.byKey(Key('book-${b.id}')), findsOneWidget);
     await t.pumpWidget(const SizedBox());

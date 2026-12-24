@@ -201,11 +201,11 @@ final shelvesProvider = StreamProvider<List<ShelfRow>>(
   (ref) => ref.watch(libraryRepositoryProvider).watchShelves(),
 );
 
-/// Shelves (one for each category), covers or a list. The names are saved: do not change them.
+/// A list by category, covers, or wooden shelves (one for each category). The names are saved: do not change them.
 enum LibraryView {
-  shelf('Shelves', Icons.shelves),
+  list('List', Icons.view_list_outlined),
   grid('Covers', Icons.grid_view_outlined),
-  list('List', Icons.view_list_outlined);
+  shelf('Shelves', Icons.shelves);
 
   const LibraryView(this.label, this.icon);
   final String label;
@@ -284,7 +284,7 @@ ReadStatus statusOf(BookRow b) {
 
 class LibraryUi {
   const LibraryUi({
-    this.view = LibraryView.grid,
+    this.view = LibraryView.list,
     this.filter = const AllBooks(),
     this.query = '',
     this.sort = LibrarySort.added,

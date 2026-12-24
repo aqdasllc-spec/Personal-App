@@ -47,6 +47,7 @@ Future<(TestEnv, BookRow)> open(WidgetTester t, {double w = 411, double h = 890,
   if (!home) {
     final nav = w < 600 ? find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')) : (w < 900 ? find.byTooltip('Library') : find.bySemanticsLabel('Library').first);
     await t.tap(nav);
+    await openAllBooks(t);
     await io(t);
   }
   return (env, book);
@@ -70,7 +71,7 @@ void main() {
     expect(find.textContaining('100 pages · 25% read'), findsOneWidget);
     await waitFor(t, find.byKey(const Key('peek-image')));
     expect(find.byKey(const Key('peek-image')), findsOneWidget, reason: 'first page');
-    expect(env.covers.calls, 1);
+    expect(env.covers.calls, 3, reason: 'the cover once, and the two pages open on the desk');
     // centred on the screen
     final r = t.getRect(find.byKey(Key('peek-${b.id}')));
     expect((r.center.dx - 411 / 2).abs(), lessThan(2));

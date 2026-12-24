@@ -16,6 +16,7 @@ import 'islamic_dates_page.dart';
 import 'prayer.dart';
 import 'masjid_quiet.dart';
 import 'masjid_quiet_page.dart';
+import 'namaz_texts_page.dart';
 import 'prayer_place_page.dart';
 import 'prayer_providers.dart';
 import 'qaza_page.dart';
@@ -145,6 +146,8 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
               ),
           ],
         ),
+        const SizedBox(height: Space.s16),
+        NamazCard(now: now, prayer: s.hasLocation ? prayerNow(s, now).current ?? Prayer.dhuhr : Prayer.fajr, onOpen: () => _open(NamazTextsPage(now: widget.now))),
       ],
     );
   }

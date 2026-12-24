@@ -128,6 +128,7 @@ for the review
       ));
       await io(t);
       await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')));
+      await openAllBooks(t);
       await io(t);
       return (env, b);
     }

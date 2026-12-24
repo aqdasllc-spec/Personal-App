@@ -89,6 +89,12 @@ Build machine notes: the Android SDK comes from `dl.google.com` (allowed in the 
 ## Quran and hadith data
 `assets/quran/*.json.gz` are generated, never edited by hand: `python3 tool/quran/build_assets.py` downloads the published datasets, checks them (counts, alignment, spot checks) and writes the files. The Quran corner's fonts are in `assets/fonts` (OFL, licences alongside and registered in the app's licence page).
 
+Texts about prayer: `tool/quran/build_namaz.py <folder with the downloaded editions>` picks the ayat and hadith by number and writes
+`lib/features/quran/data/namaz_texts.dart`. Only hadith graded sahih are used. Do not edit the texts by hand.
+
+Adhan sounds: `tool/prayer_sounds.py` (numpy, ffmpeg) plucks and blows them by calculation and writes `assets/sounds/`. A new one needs a value
+in `PrayerTone`; it must stay under 30 seconds.
+
 ## Sending out an update (the app's "Update available")
 **Automatic** (`.github/workflows/release.yml`): raise `version:` in `pubspec.yaml` (the number after `+` must go up), add a `## <version>` section to `docs/RELEASE_NOTES.md`, and push both. GitHub runs the tests, builds, signs, checks the package, version and signing key, and publishes `auraaq-<build>.apk`. The app finds it within a day.
 - Needs two repository secrets (Settings → Secrets and variables → Actions): `KEYSTORE_BASE64` (auraaq-release.jks as base64; `tool/key_to_text.html` makes it, offline) and `KEY_PROPERTIES` (the whole key.properties). Releases are built without a Supabase address, so they have no account and no sync. Without them it publishes nothing and says so.

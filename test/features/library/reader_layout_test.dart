@@ -30,6 +30,7 @@ Future<(TestEnv, BookRow)> openIt(WidgetTester t, {Size size = const Size(411, 8
   await io(t);
   final bar = find.descendant(of: find.byType(NavigationBar), matching: find.text('Library'));
   await t.tap(bar.evaluate().isNotEmpty ? bar : find.text('Library').first); // phone: bottom bar, wide screen: side rail
+  await openAllBooks(t);
   await io(t);
   await t.tap(find.byKey(Key('book-${b.id}')));
   await io(t);

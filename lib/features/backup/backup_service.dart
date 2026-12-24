@@ -142,6 +142,7 @@ class BackupService {
     };
     final data = jsonEncode({
       'tagColors': tagColors ?? '{}',
+      'desk': await _store.state('desk') ?? '',
       'prefs': prefs,
       'pageInk': [for (final t in ink) t.toJson()],
       'pageTexts': [for (final t in pageTexts) t.toJson()],
@@ -483,6 +484,8 @@ class BackupService {
         encodeTagColors({...restoredColors, ...mine}),
       );
     }
+    // the desk: only when nothing was put on this device's desk yet
+    if (data['desk'] case final String desk when desk.isNotEmpty && (await _store.state('desk') ?? '').isEmpty) await _store.setState('desk', desk);
     // Quran and prayer settings, bookmarks, khatm, prayer log: merged with what this device already has
     final restoredPrefs = data['prefs'];
     if (restoredPrefs is Map) {

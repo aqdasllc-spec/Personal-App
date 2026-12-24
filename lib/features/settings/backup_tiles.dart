@@ -5,6 +5,7 @@ import '../../design_system/tokens.dart';
 import '../../app/providers.dart';
 import '../backup/backup_controller.dart';
 import '../backup/backup_service.dart';
+import '../library/application/desk.dart';
 import '../planner/application/planner_controller.dart';
 import '../planner/presentation/format.dart';
 
@@ -142,6 +143,7 @@ class _BackupTilesState extends ConsumerState<BackupTiles> {
       setState(() => _busy = false);
       await ref.read(plannerControllerProvider.notifier).refresh();
       ref.invalidate(dataSummaryProvider);
+      ref.invalidate(deskProvider);
       if (!mounted) return;
       await showDialog<void>(
         context: context,
@@ -195,7 +197,7 @@ class _BackupTilesState extends ConsumerState<BackupTiles> {
           title: Text(backupAge(last, DateTime.now())),
           subtitle: Text(
             '${sum == null ? '' : '${sum.tasks} tasks · ${sum.events} events · ${sum.books} books on this device.\n'}'
-            'The backup is one file. You can protect it with a password when you make it; without one it is not encrypted, so keep it somewhere private.',
+            'One file with everything except your vault. Give it a password, or keep it somewhere private.',
           ),
         ),
         Padding(

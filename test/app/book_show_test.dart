@@ -81,6 +81,7 @@ void main() {
     await io(t);
     expect(_book, findsNothing);
     await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')));
+    await openAllBooks(t);
     await io(t);
     await t.tap(find.byKey(Key('book-$id')));
     await t.pump();

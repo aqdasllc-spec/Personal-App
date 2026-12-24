@@ -2,11 +2,14 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
-## 1.6.2
+## 1.7.0
 
-- Quiet at the masjid is more reliable: for about an hour from each adhan it checks where you are, every 5 seconds near a masjid and less often far away
-- "Try it now" shows that your phone may go quiet, and a red row says when something is in the way
-- Masjid: a new masjid no longer goes unnoticed because an earlier visit was never closed
+- New Library: a desk. The book you are reading lies open at its page, your next books are in line, and finished ones stand on a shelf
+- All books: a list by category; tap + to put a book on your desk
+- Six new adhan sounds: qanun in Hijaz Kar, Bayati, Rast and Nahawand, an oud and a nay. Listen first, then choose
+- Ayat and hadith about prayer, with their sources, in Arabic, English and Urdu; a short one also comes with each adhan reminder
+- Clearer Settings: every row says how it is set now
+- Quiet at the masjid is more reliable: for about an hour from each adhan it checks where you are, every 5 seconds near a masjid and less often far away. "Try it now" shows that your phone may go quiet
 
 ## 1.6.0
 

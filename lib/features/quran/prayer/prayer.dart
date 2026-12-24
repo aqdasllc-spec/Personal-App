@@ -5,6 +5,7 @@ import 'package:adhan/adhan.dart' as adhan;
 import 'package:hijri/hijri_calendar.dart';
 
 import '../../planner/domain/reminders.dart';
+import '../data/namaz_texts.dart';
 
 /// The five prayers, and sunrise (shown, never reminded: the time Fajr ends).
 enum Prayer {
@@ -33,7 +34,13 @@ enum Prayer {
 /// How a prayer reminder sounds. Those that [rings] speak or play a sound through an alarm that sounds even in silent
 /// mode and keeps going (if chosen) until "I'm up" is tapped; the rest are ordinary notifications.
 enum PrayerTone {
-  qanun('Qanun, maqam Hijaz', 'قانون، مقام حجاز'),
+  qanun('Qanun, maqam Hijaz', 'قانون، مقام حجاز', asset: qanunSound),
+  hijazkar('Qanun, maqam Hijaz Kar', 'قانون، مقام حجاز کار', asset: 'assets/sounds/qanun_hijazkar.mp3'),
+  bayati('Qanun, maqam Bayati', 'قانون، مقام بیاتی', asset: 'assets/sounds/qanun_bayati.mp3'),
+  rast('Qanun, maqam Rast', 'قانون، مقام راست', asset: 'assets/sounds/qanun_rast.mp3'),
+  nahawand('Qanun, maqam Nahawand', 'قانون، مقام نہاوند', asset: 'assets/sounds/qanun_nahawand.mp3'),
+  oud('Oud, maqam Hijaz', 'عود، مقام حجاز', asset: 'assets/sounds/oud_hijaz.mp3'),
+  nay('Nay (reed flute), maqam Hijaz', 'نے، مقام حجاز', asset: 'assets/sounds/nay_hijaz.mp3'),
   same('The adhan sound', 'اذان والی آواز'), // for the reminder before iqamah: whatever plays at the adhan
   spoken('Says the prayer name', 'نماز کا نام بولے'),
   voice('Says your own words', 'آپ کے الفاظ بولے'),
@@ -43,14 +50,17 @@ enum PrayerTone {
   notification('Phone notification sound', 'نوٹیفکیشن کی آواز'),
   vibrate('Vibrate only', 'صرف وائبریشن');
 
-  const PrayerTone(this.label, this.urdu);
+  const PrayerTone(this.label, this.urdu, {this.asset});
   final String label, urdu;
 
+  /// The app's own sound (made by tool/qanun_sound.py and tool/prayer_sounds.py); null for the others.
+  final String? asset;
+
   /// Rung by the alarm (speech or a sound file) rather than shown as a notification.
-  bool get rings => this == qanun || this == spoken || this == voice || this == own;
+  bool get rings => asset != null || this == spoken || this == voice || this == own;
 }
 
-/// The built-in sound: a phrase for the qanun in maqam Hijaz (made by tool/qanun_sound.py).
+/// The sound until another is chosen: a phrase for the qanun in maqam Hijaz.
 const qanunSound = 'assets/sounds/qanun_hijaz.mp3';
 
 /// The words the reminder before iqamah says by default; {prayer} becomes the prayer's name, {min} the minutes left.
@@ -112,6 +122,7 @@ class PrayerSettings {
     this.tones = const {},
     this.sounds = const {},
     this.firstKeepRinging = false,
+    this.texts = true,
     this.iqamahOn = false,
     this.iqamahBefore = 5,
     this.iqamah = const {},
@@ -132,6 +143,9 @@ class PrayerSettings {
 
   /// The reminder at the time keeps sounding until "I'm up" (spoken / own sound).
   final bool firstKeepRinging;
+
+  /// A short ayah or hadith about prayer comes with the reminder at the adhan.
+  final bool texts;
 
   /// What the reminder before iqamah says ([PrayerTone.voice]).
   final String secondWords;
@@ -190,6 +204,7 @@ class PrayerSettings {
     Map<Prayer, PrayerTone>? tones,
     Map<Prayer, String>? sounds,
     bool? firstKeepRinging,
+    bool? texts,
     bool? iqamahOn,
     int? iqamahBefore,
     Map<Prayer, int>? iqamah,
@@ -210,6 +225,7 @@ class PrayerSettings {
     tones: tones ?? this.tones,
     sounds: sounds ?? this.sounds,
     firstKeepRinging: firstKeepRinging ?? this.firstKeepRinging,
+    texts: texts ?? this.texts,
     iqamahOn: iqamahOn ?? this.iqamahOn,
     iqamahBefore: iqamahBefore ?? this.iqamahBefore,
     iqamah: iqamah ?? this.iqamah,
@@ -243,6 +259,7 @@ class PrayerSettings {
     'tones': {for (final e in tones.entries) e.key.name: e.value.name},
     'sounds': {for (final e in sounds.entries) e.key.name: e.value},
     'firstLoop': firstKeepRinging,
+    'texts': texts,
     'iqamahOn': iqamahOn,
     'before': iqamahBefore,
     'iqamah': {for (final e in iqamah.entries) e.key.name: e.value},
@@ -287,6 +304,7 @@ class PrayerSettings {
         tones: tones,
         sounds: _byPrayer(j['sounds'], (v) => v is String && v.isNotEmpty ? v : null),
         firstKeepRinging: j['firstLoop'] as bool? ?? false,
+        texts: j['texts'] as bool? ?? true,
         iqamahOn: iqamahOn,
         iqamahBefore: ((j['before'] as num?) ?? 5).toInt().clamp(1, 60),
         iqamah: iqamah,
@@ -351,11 +369,14 @@ PrayerDay prayerDay(PrayerSettings s, DateTime date) {
 /// The reminder at [p]'s adhan ([at]).
 Reminder adhanReminder(PrayerSettings s, Prayer p, DateTime at, {required int id, String? payload}) {
   final name = p.salahOn(at), nameUrdu = p.salahUrduOn(at), tone = s.toneOf(p);
+  final text = s.texts ? namazTextFor(p, at) : null;
+  String line(String t) => t.replaceAll('\n', ' ');
   return Reminder(
     id: id,
     at: at,
     title: '$name · $nameUrdu',
-    body: 'It is time for $name. · $nameUrdu کا وقت ہو گیا ہے۔',
+    // both languages, split by " · " on the ringing screen
+    body: 'It is time for $name.${text == null ? '' : '\n${line(text.english)} (${text.source})'} · $nameUrdu کا وقت ہو گیا ہے۔${text == null ? '' : '\n${line(text.urdu)}'}',
     payload: payload ?? 'prayer:${p.name}',
     tone: tone.name,
     insistent: tone.rings && s.firstKeepRinging,
@@ -386,11 +407,33 @@ Reminder iqamahReminder(PrayerSettings s, Prayer p, DateTime at, {required int i
   );
 }
 
-String? _soundOf(PrayerTone t, String? own) => switch (t) {
-  PrayerTone.qanun => qanunSound,
-  PrayerTone.own => own,
-  _ => null,
+String? _soundOf(PrayerTone t, String? own) => t == PrayerTone.own ? own : t.asset;
+
+/// Texts that speak of one prayer come only with that prayer.
+const _textFor = <String, Set<Prayer>>{
+  'Quran 2:238': {Prayer.asr},
+  'Quran 62:9': {},
+  'Sahih Muslim 865': {},
+  'Sahih al-Bukhari 552': {Prayer.asr},
+  'Sahih al-Bukhari 553': {Prayer.asr},
+  'Sahih al-Bukhari 574': {Prayer.fajr, Prayer.asr},
+  'Sahih al-Bukhari 657': {Prayer.fajr, Prayer.isha},
 };
+
+/// Those about Friday's prayer.
+const _fridayTexts = {'Quran 62:9', 'Sahih Muslim 865'};
+
+/// A short ayah or hadith for [p] on [d]: another one at each prayer, going round all that fit.
+NamazText namazTextFor(Prayer p, DateTime d) {
+  final jumuah = p == Prayer.dhuhr && d.weekday == DateTime.friday;
+  final day = DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+  if (jumuah) {
+    final l = namazTexts.where((t) => _fridayTexts.contains(t.source)).toList();
+    return l[(day ~/ 7) % l.length];
+  }
+  final l = [for (final t in namazTexts) if (t.english.length <= 150 && (_textFor[t.source]?.contains(p) ?? true)) t];
+  return l[(day * 5 + p.index) % l.length];
+}
 
 /// Reminders over the next [days] days (from [now] on): one at the adhan of each prayer with a bell, and one before the
 /// iqamah where that is on.

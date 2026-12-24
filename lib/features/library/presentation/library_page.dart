@@ -13,8 +13,8 @@ import '../../../design_system/tokens.dart';
 import '../application/book_sync.dart';
 import '../application/export_notes.dart';
 import '../application/library_controller.dart';
-import '../data/library_repository.dart';
-import '../data/folder_scan.dart';
+import '../application/desk.dart';
+import 'book_importer.dart';
 import '../domain_tags.dart';
 import '../domain_tag_colors.dart';
 import 'tag_dot.dart';
@@ -24,15 +24,35 @@ import 'book_visuals.dart';
 import 'library_covers.dart';
 import 'library_shelves.dart';
 
+/// Every book: a list by category, covers or shelves; search, filters, tags, and work on several books at once.
 class LibraryPage extends ConsumerStatefulWidget {
-  const LibraryPage({super.key});
+  const LibraryPage({super.key, this.find = false});
+
+  /// Opened by the search button: ready to type.
+  final bool find;
   @override
   ConsumerState<LibraryPage> createState() => _LibraryPageState();
 }
 
-class _LibraryPageState extends ConsumerState<LibraryPage> {
-  final _search = TextEditingController();
-  bool _importing = false;
+class _LibraryPageState extends ConsumerState<LibraryPage> with BookImporter {
+  late final _search = TextEditingController(text: ref.read(libraryUiProvider).query);
+
+  @override
+  String? get importShelf => switch (ref.read(libraryUiProvider).filter) { ShelfFilter f => f.shelfId, _ => null };
+
+  /// Back to the desk: what was being done to several books ends here.
+  void _leave() {
+    final selection = ref.read(selectionProvider.notifier), move = ref.read(moveSelectionProvider.notifier);
+    final edit = ref.read(shelfEditProvider.notifier), ui = ref.read(libraryUiProvider.notifier);
+    // after this frame: the page can be on its way out while the router is still building
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      selection.clear();
+      move.clear();
+      edit.set(false);
+      ui.setQuery('');
+    });
+  }
+
   bool _headerShown = true;
 
   /// Scrolling down the books hides the header; scrolling up (or reaching the top) brings it back.
@@ -42,97 +62,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     if (d > 2 && n.metrics.pixels > 48 && _headerShown) setState(() => _headerShown = false);
     if ((d < -2 || n.metrics.pixels <= n.metrics.minScrollExtent + 8) && !_headerShown) setState(() => _headerShown = true);
     return false;
-  }
-
-  void _say(String m) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(m)));
-
-  Future<void> _import() async {
-    if (_importing) return;
-    final paths = await ref.read(pdfPickerProvider)();
-    await _importPaths(paths);
-  }
-
-  /// Adds every PDF in a folder (and its sub-folders), after asking.
-  Future<void> _importFolder() async {
-    if (_importing) return;
-    final dir = await ref.read(pdfFolderPickerProvider)();
-    if (dir == null || !mounted) return;
-    final found = await scanPdfFolder(dir);
-    if (!mounted) return;
-    if (found == null) {
-      _say(
-        'Could not read that folder. Try "Add PDFs" and select the files instead.',
-      );
-      return;
-    }
-    if (found.isEmpty) {
-      _say('No PDF files in that folder.');
-      return;
-    }
-    final name =
-        dir.split(RegExp(r'[\\/]')).where((p) => p.isNotEmpty).lastOrNull ??
-        dir;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add this folder?'),
-        content: Text(
-          'Found ${found.length} PDF ${found.length == 1 ? 'file' : 'files'} in "$name" and its sub-folders. Copies are added to your library; your files are not changed.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const Key('folder-add-confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Add ${found.length}'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    await _importPaths(found);
-  }
-
-  Future<void> _importPaths(List<String> paths) async {
-    final repo = ref.read(libraryRepositoryProvider);
-    final filter = ref.read(libraryUiProvider).filter;
-    if (paths.isEmpty || !mounted) return;
-    setState(() => _importing = true);
-    var added = 0, dup = 0;
-    final bad = <String>[];
-    try {
-      for (final path in paths) {
-        final r = await repo.importPdf(
-          path,
-          shelfId: filter is ShelfFilter ? filter.shelfId : null,
-        );
-        switch (r.status) {
-          case ImportStatus.added:
-            added++;
-          case ImportStatus.duplicate:
-            dup++;
-          case ImportStatus.unreadable:
-          case ImportStatus.missing:
-            bad.add(r.fileName);
-        }
-      }
-    } catch (e) {
-      if (mounted) _say('Import stopped: $e');
-    } finally {
-      if (mounted) setState(() => _importing = false);
-    }
-    if (!mounted) return;
-    final parts = <String>[
-      if (added > 0) 'Added $added ${added == 1 ? 'book' : 'books'}',
-      if (dup > 0) '$dup already in your library',
-      if (bad.isNotEmpty) 'couldn\'t read ${bad.join(', ')}',
-    ];
-    if (parts.isNotEmpty) _say(parts.join(' · '));
   }
 
   Future<void> _newShelf() async {
@@ -214,23 +143,14 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     if (!mounted) return;
     final err = ref.read(bookSyncProvider).message;
     if (!ok && err != null) {
-      _say(err);
+      say(err);
       ctl.clearMessage();
     }
   }
 
   void _open(BookRow b) => context.push('${Routes.library}/read/${b.id}');
 
-  Future<void> _details(BookRow b) async {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar(); // a snackbar would sit on top of the sheet's buttons
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) =>
-          _BookSheet(bookId: b.id, onOpen: () => _open(b), onSay: _say),
-    );
-  }
+  Future<void> _details(BookRow b) => showBookSheet(context, b, onOpen: () => _open(b));
 
   @override
   Widget build(BuildContext context) {
@@ -264,6 +184,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final search = TextField(
                         key: const Key('library-search'),
                         controller: _search,
+                        autofocus: widget.find,
                         onChanged: ref.read(libraryUiProvider.notifier).setQuery,
                         decoration: InputDecoration(
                           isDense: true,
@@ -296,7 +217,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                         ),
                       );
 
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (popped, _) {
+        if (popped) _leave();
+      },
+      child: Scaffold(
       backgroundColor: c.bg,
       body: SafeArea(
         child: Column(
@@ -319,7 +244,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                     : 0,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
-                    Space.s16,
+                    Space.s8,
                     Space.s16,
                     Space.s16,
                     Space.s8,
@@ -329,16 +254,17 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                     children: [
                       Row(
                         children: [
+                          IconButton(key: const Key('books-back'), tooltip: 'Back to the desk', onPressed: () => context.canPop() ? context.pop() : context.go(Routes.library), icon: const Icon(Icons.arrow_back)),
                           if (short) ...[
-                            Text('Library', style: Theme.of(context).textTheme.headlineSmall),
+                            Text('All books', style: Theme.of(context).textTheme.headlineSmall),
                             const SizedBox(width: Space.s16),
                             Expanded(child: search),
                             const SizedBox(width: Space.s8),
                           ] else
-                            Expanded(child: Text('Library', style: Theme.of(context).textTheme.displaySmall)),
-                          _importing
+                            Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('All books', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontFamily: 'Fraunces')))),
+                          importing
                               ? const Padding(padding: EdgeInsets.all(Space.s12), child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: 'Adding books')))
-                              : IconButton.filled(key: const Key('library-add'), tooltip: 'Add PDFs', onPressed: _import, icon: const Icon(Icons.add)),
+                              : IconButton.filled(key: const Key('library-add'), tooltip: 'Add PDFs', onPressed: importFiles, icon: const Icon(Icons.add)),
                           PopupMenuButton<VoidCallback>(
                             key: const Key('library-more'),
                             tooltip: 'More',
@@ -355,12 +281,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                               }),
                               _menuItem('library-edit', Icons.swap_vert, editing ? 'Done rearranging' : 'Rearrange books', _toggleEdit),
                               _menuItem('library-new-shelf', Icons.bookmark_add_outlined, 'New shelf', _newShelf),
-                              if (!_importing) _menuItem('library-add-folder', Icons.create_new_folder_outlined, 'Add a whole folder', _importFolder),
+                              if (!importing) _menuItem('library-add-folder', Icons.create_new_folder_outlined, 'Add a whole folder', importFolder),
                             ],
                           ),
                         ],
                       ),
-                      if (!short) ...[const SizedBox(height: Space.s12), search],
+                      if (!short) Padding(padding: const EdgeInsets.fromLTRB(Space.s8, Space.s12, 0, 0), child: search),
                     ],
                   ),
                 ),
@@ -370,7 +296,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               builder: (context) {
                 final chipWidgets = <Widget>[
                   _chip(
-                    'All books',
+                    'All',
                     ui.filter is AllBooks,
                     () => ref
                         .read(libraryUiProvider.notifier)
@@ -390,7 +316,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                       await ref
                           .read(libraryRepositoryProvider)
                           .setFavorite(id, true);
-                      if (mounted) _say('Added to favourites.');
+                      if (mounted) say('Added to favourites.');
                     },
                   ),
                   if (ui.filter is NoShelf) _chip('Not on a shelf', true, () => ref.read(libraryUiProvider.notifier).setFilter(const AllBooks()), chipKey: const Key('chip-no-shelf')),
@@ -586,7 +512,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                   title: 'Your library is empty',
                                   message: 'Add PDFs from your device. Auraaq keeps its own copy; your original files are never changed.',
                                   actionLabel: 'Add PDFs',
-                                  onAction: _import,
+                                  onAction: importFiles,
                                 ),
                               );
                             }
@@ -606,12 +532,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                 ),
                               );
                             }
-                            // the book being read leads, while nothing narrows the list
-                            final plain = ui.filter is AllBooks && ui.query.trim().isEmpty && ui.activeFilters == 0 && !editing && selection == null;
-                            final now = plain && !short ? readingNow(all) : null; // no room for it on a phone on its side
                             final asList = ui.view == LibraryView.list;
                             final head = [
-                              if (now != null) ContinueCard(book: now, onOpen: () => openBook(now)),
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(Space.s16, Space.s4, Space.s4, 0),
                                 child: Row(
@@ -649,7 +571,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                               );
                             }
                             return asList
-                                ? _ListView(books: list, head: head, onOpen: openBook, onMenu: bookMenu, dotOf: dotOf, selection: selection)
+                                ? _ListView(rows: groupByShelf(list, ui.filter is AllBooks || ui.filter is Favorites ? shelves : const [], keepEmpty: false), head: head, onOpen: openBook, onMenu: bookMenu, dotOf: dotOf, selection: selection)
                                 : CoversView(books: list, head: head, onOpen: openBook, onMenu: bookMenu, dotOf: dotOf, selection: selection);
                           },
                         ),
@@ -661,6 +583,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -742,7 +665,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   Future<void> _dropOnShelf(String bookId, String? shelfId) async {
     await ref.read(libraryRepositoryProvider).moveToShelf(bookId, shelfId);
     if (mounted) {
-      _say(shelfId == null ? 'Taken off its shelf.' : 'Moved to the shelf.');
+      say(shelfId == null ? 'Taken off its shelf.' : 'Moved to the shelf.');
     }
   }
 
@@ -868,7 +791,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     if (tags.isEmpty) return;
     await repo.addTagsToBooks(ids, text);
     ref.read(selectionProvider.notifier).clear();
-    _say(
+    say(
       'Added ${tags.map((t) => '#$t').join(' ')} to ${ids.length} ${ids.length == 1 ? 'book' : 'books'}.',
     );
   }
@@ -897,13 +820,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     if (choice == null || !mounted) return;
     await ref.read(libraryRepositoryProvider).moveBooksToShelf(ids, choice.$1);
     ref.read(selectionProvider.notifier).clear();
-    _say('Moved ${ids.length} ${ids.length == 1 ? 'book' : 'books'}.');
+    say('Moved ${ids.length} ${ids.length == 1 ? 'book' : 'books'}.');
   }
 
   Future<void> _bulkFavorite(Set<String> ids, bool fav) async {
     await ref.read(libraryRepositoryProvider).setFavorites(ids, fav);
     ref.read(selectionProvider.notifier).clear();
-    _say(
+    say(
       fav
           ? 'Added ${ids.length} to favourites.'
           : 'Removed ${ids.length} from favourites.',
@@ -1028,59 +951,88 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 }
 
-class _ListView extends StatelessWidget {
-  final Widget? Function(BookRow) dotOf;
-  final Set<String>? selection;
-  const _ListView({
-    required this.dotOf,
-    required this.selection,
-    required this.books,
-    required this.head,
-    required this.onOpen,
-    required this.onMenu,
-  });
-  final List<BookRow> books;
+/// The books in rows under their category, each with a button that puts it on the desk.
+class _ListView extends ConsumerWidget {
+  const _ListView({required this.rows, required this.head, required this.onOpen, required this.onMenu, required this.dotOf, required this.selection});
+  final List<ShelfOfBooks> rows;
   final List<Widget> head;
   final void Function(BookRow) onOpen, onMenu;
+  final Widget? Function(BookRow) dotOf;
+  final Set<String>? selection;
+
   @override
-  Widget build(BuildContext context) => ListView.builder(
-    itemCount: head.length + books.length,
-    itemBuilder: (_, n) {
-      if (n < head.length) return head[n];
-      final b = books[n - head.length];
-      final pct = (readingProgress(b) * 100).round();
-      return BookPeekTarget(
-        book: b,
-        onOpen: () => onOpen(b),
-        onMore: () => onMenu(b),
-        selected: selection?.contains(b.id),
-        child: ListTile(
-          key: Key('book-${b.id}'),
-          leading: CoverTile(book: b, size: 48, dot: dotOf(b)),
-          title: Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(
-            [
-              if (b.author.isNotEmpty) b.author,
-              '${b.pageCount} pages',
-              if (b.lastPage > 0) '$pct% read',
-            ].join(' · '),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors, t = Theme.of(context).textTheme;
+    final desk = ref.watch(deskViewProvider), put = ref.read(deskProvider.notifier);
+    final on = {?desk.open?.id, for (final b in desk.next) b.id};
+    final named = rows.any((r) => r.shelf != null);
+    final items = <Object>[...head, for (final r in rows) ...[if (named) r.shelf?.name ?? 'Not on a shelf', ...r.books]];
+    return ListView.builder(
+      key: const Key('library-list'),
+      padding: const EdgeInsets.only(bottom: Space.s32),
+      itemCount: items.length,
+      itemBuilder: (_, n) {
+        final x = items[n];
+        if (x is Widget) return x;
+        if (x is String) {
+          return Padding(padding: const EdgeInsets.fromLTRB(Space.s16, Space.s16, Space.s16, Space.s4), child: Semantics(header: true, child: Text(x, style: t.titleMedium?.copyWith(fontFamily: 'Fraunces', fontSize: 19))));
+        }
+        final b = x as BookRow, status = statusOf(b), here = on.contains(b.id);
+        return BookPeekTarget(
+          book: b,
+          onOpen: () => onOpen(b),
+          onMore: () => onMenu(b),
+          selected: selection?.contains(b.id),
+          child: ListTile(
+            key: Key('book-${b.id}'),
+            contentPadding: const EdgeInsets.fromLTRB(Space.s16, Space.s4, Space.s4, Space.s4),
+            leading: CoverTile(book: b, size: 56, dot: dotOf(b)),
+            title: Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall?.copyWith(fontSize: 15)),
+            subtitle: Text(
+              switch (status) {
+                ReadStatus.finished => 'Finished · ${b.pageCount} pages',
+                ReadStatus.reading => 'Page ${b.lastPage} of ${b.pageCount}',
+                _ => [if (b.author.isNotEmpty) b.author, '${b.pageCount} pages'].join(' · '),
+              },
+              style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted),
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (b.favorite == 1) Icon(Icons.star, size: 18, color: c.brass),
+                if (status != ReadStatus.finished && selection == null)
+                  IconButton(
+                    key: Key('desk-${b.id}'),
+                    tooltip: here ? 'On your desk. Tap to take it off' : 'Put on your desk',
+                    isSelected: here,
+                    onPressed: () => here ? put.takeOff(b) : put.put([b.id]),
+                    icon: Icon(here ? Icons.check_circle : Icons.add_circle_outline, color: c.accent),
+                  ),
+                IconButton(tooltip: 'Book menu', icon: Icon(Icons.more_vert, color: c.textMuted), onPressed: () => onMenu(b)),
+              ],
+            ),
+            onTap: () => onOpen(b),
           ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (b.favorite == 1)
-                Icon(Icons.star, size: 18, color: context.colors.brass),
-              IconButton(
-                tooltip: 'Book menu',
-                icon: const Icon(Icons.more_vert),
-                onPressed: () => onMenu(b),
-              ),
-            ],
-          ),
-          onTap: () => onOpen(b),
-        ),
-      );
-    },
+        );
+      },
+    );
+  }
+}
+
+/// Details and actions of one book.
+Future<void> showBookSheet(BuildContext context, BookRow b, {required VoidCallback onOpen}) async {
+  final m = ScaffoldMessenger.of(context)..hideCurrentSnackBar(); // it would sit on top of the sheet's buttons
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _BookSheet(
+      bookId: b.id,
+      onOpen: onOpen,
+      onSay: (t) => m
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(t))),
+    ),
   );
 }
 

@@ -49,7 +49,11 @@ class _Ringing extends StatelessWidget {
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
-                    const Spacer(),
+                    Expanded(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
                     Icon(Icons.mosque_outlined, size: 56, color: QuranColors.gold),
                     const SizedBox(height: 20),
                     if (urdu.isNotEmpty)
@@ -66,7 +70,12 @@ class _Ringing extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(bodyParts[1], textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: urduText(16, color: Colors.white70)),
                     ],
-                    const Spacer(),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
                       height: 72,

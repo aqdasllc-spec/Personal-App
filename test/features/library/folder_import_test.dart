@@ -59,6 +59,7 @@ void main() {
       await t.pumpWidget(env.app);
       await io(t);
       await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')));
+      await openAllBooks(t);
       await io(t);
       return env;
     }

@@ -30,7 +30,7 @@ Future<(TestEnv, Map<String, BookRow>)> openLibrary(WidgetTester t, {Size size =
   });
   await t.pumpWidget(env.app);
   await io(t);
-  ProviderScope.containerOf(t.element(find.byType(Scaffold).first), listen: false).read(routerProvider).go(Routes.library);
+  ProviderScope.containerOf(t.element(find.byType(Scaffold).first), listen: false).read(routerProvider).go('${Routes.library}/all');
   await io(t);
   return (env, rows);
 }
@@ -41,30 +41,21 @@ Future<void> close(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('the book being read leads; it goes away while something narrows the list', (t) async {
-    final (_, rows) = await openLibrary(t);
-    expect(find.text('Page 50 of 200'), findsOneWidget, reason: 'the finished book and the unread one are not offered');
+  testWidgets('a list, covers or shelves, each one tap away; the list says where you are in each book', (t) async {
+    await openLibrary(t);
     expect(find.text('3 books'), findsOneWidget);
+    expect(find.byKey(const Key('library-list')), findsOneWidget);
+    expect(find.text('Page 50 of 200'), findsOneWidget);
+    expect(find.text('Finished · 100 pages'), findsOneWidget);
     await t.enterText(find.byKey(const Key('library-search')), 'gam');
     await io(t);
-    expect(find.byKey(const Key('library-continue')), findsNothing);
     expect(find.text('1 book'), findsOneWidget);
     await t.tap(find.byTooltip('Clear search'));
     await io(t);
-    await t.tap(find.byKey(const Key('library-continue')));
+    await t.tap(find.byTooltip('Covers'));
     await io(t);
-    expect(find.text('PDF view page 50'), findsOneWidget);
-    expect(rows.length, 3);
-    await close(t);
-  });
-
-  testWidgets('covers or a list, each one tap away', (t) async {
-    await openLibrary(t);
     expect(find.byKey(const Key('library-covers')), findsOneWidget);
-    await t.tap(find.byTooltip('List'));
-    await io(t);
-    expect(find.byKey(const Key('library-covers')), findsNothing);
-    expect(find.byKey(const Key('library-continue')), findsOneWidget);
+    expect(find.byKey(const Key('library-list')), findsNothing);
     await close(t);
   });
 
@@ -115,7 +106,7 @@ void main() {
 
   for (final (size, scale) in [(const Size(360, 740), 2.0), (const Size(390, 844), 1.5), (const Size(740, 360), 1.0), (const Size(1200, 800), 1.0)]) {
     testWidgets('fits ${size.width.round()} wide at $scale text, as covers and as a list', (t) async {
-      await openLibrary(t, size: size, scale: scale, books: {'A_very_long_title_about_fire_safety_engineering_in_tall_buildings': (300, 20), for (var i = 0; i < 9; i++) 'Book_$i': (40 + i, i * 5)});
+      await openLibrary(t, size: size, scale: scale, savedView: 'grid', books: {'A_very_long_title_about_fire_safety_engineering_in_tall_buildings': (300, 20), for (var i = 0; i < 9; i++) 'Book_$i': (40 + i, i * 5)});
       expect(t.takeException(), isNull);
       await t.scrollUntilVisible(find.byTooltip('List'), 80, scrollable: find.descendant(of: find.byKey(const Key('library-covers')), matching: find.byType(Scrollable)).first);
       await io(t);

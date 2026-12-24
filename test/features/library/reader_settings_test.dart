@@ -31,6 +31,7 @@ Future<(TestEnv, BookRow)> openReader(WidgetTester t, {String? savedPrefs, int p
   await t.pumpWidget(env.app);
   await io(t);
   await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')));
+  await openAllBooks(t);
   await io(t);
   await t.tap(find.byKey(Key('book-${b.id}')));
   await io(t);

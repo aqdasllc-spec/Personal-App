@@ -107,6 +107,7 @@ void main() {
     await a.lib.setTextState(book.id, 'ocr');
     await a.lib.saveInk(book.id, 3, [const Stroke(1, 0.004, [0.1, 0.1, 0.4, 0.4])]);
     await a.env.store.setState('tag_colors', '{"work":2,"safety":5}');
+    await a.env.store.setState('desk', '{"queue":["${book.id}"],"off":{}}');
     final file = await a.backup.create(work);
 
     final b = await Device.create();
@@ -119,6 +120,7 @@ void main() {
     final ink = await b.env.db.select(b.env.db.pageInk).get();
     expect((ink.single.page, decodeStrokes(ink.single.strokes).length), (3, 1));
     expect(await b.env.store.state('tag_colors'), '{"work":6,"safety":5}', reason: 'own colour for "work" kept, new one added');
+    expect(await b.env.store.state('desk'), contains(restored.id), reason: 'the desk is set as it was');
   });
 
   test('Quran and prayer settings travel with the backup: saved ayahs are combined, own choices kept', () async {

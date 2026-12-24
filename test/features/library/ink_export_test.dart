@@ -75,6 +75,7 @@ void main() {
       await t.pumpWidget(ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const AuraaqApp()));
       await io(t);
       await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')));
+      await openAllBooks(t);
       await io(t);
       await t.tap(find.byKey(Key('book-${b.id}')));
       await io(t);

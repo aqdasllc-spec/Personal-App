@@ -54,7 +54,7 @@ class NotificationsTiles extends ConsumerWidget {
               subtitle: Text(
                 d.permissionGranted
                     ? 'Allowed'
-                    : 'Blocked — reminders can\'t appear until you allow them.',
+                    : 'Blocked. Reminders cannot appear until you allow them.',
               ),
               trailing: Icon(
                 d.permissionGranted
@@ -92,18 +92,18 @@ class NotificationsTiles extends ConsumerWidget {
             if (d.exactAlarms != null)
               ListTile(
                 key: const Key('notif-exact'),
-                title: const Text('Timing'),
+                title: const Text('On time'),
                 subtitle: Text(
                   d.exactAlarms!
-                      ? 'Exact — reminders fire at the chosen minute.'
-                      : 'Approximate — Android may delay reminders by several minutes.',
+                      ? 'Yes, to the minute'
+                      : 'The phone may delay them by a few minutes',
                 ),
               ),
             ListTile(
               key: const Key('notif-pending'),
-              title: const Text('Scheduled reminders'),
+              title: const Text('Coming up'),
               subtitle: Text(
-                '${d.pendingCount} waiting in Android${next == null ? '' : '\nNext: ${next.title} — ${dateLabel(next.at)} ${timeLabel(next.at)}'}${upcoming.value != null && upcoming.value!.isNotEmpty && d.pendingCount == 0 && d.permissionGranted ? '\n⚠ Auraaq has reminders to schedule but Android has none queued.' : ''}',
+                '${d.pendingCount} ${d.pendingCount == 1 ? 'reminder' : 'reminders'} set${next == null ? '' : '\nNext: ${next.title}, ${dateLabel(next.at)} ${timeLabel(next.at)}'}${upcoming.value != null && upcoming.value!.isNotEmpty && d.pendingCount == 0 && d.permissionGranted ? '\nSome reminders are not set on the phone. Tap Refresh.' : ''}',
               ),
             ),
             if (d.lastError != null)

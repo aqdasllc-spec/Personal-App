@@ -544,6 +544,8 @@ void main() {
       expect(t.widget<Text>(find.byKey(const Key('hijri-value'))).data, '-1');
       await t.pageBack();
       await wait(t, 6);
+      t.state<ScrollableState>(find.descendant(of: find.byKey(const Key('prayer-page')), matching: find.byType(Scrollable)).first).position.jumpTo(0);
+      await wait(t, 2);
       expect(t.widget<Text>(find.byKey(const Key('prayer-hijri'))).data, isNot(before));
       await endIt(t);
     });

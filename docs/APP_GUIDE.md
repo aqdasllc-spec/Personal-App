@@ -18,12 +18,13 @@ Everything works offline and without an account. To move to another phone, use S
   - **Fill in my prayers** (a row on that page, and what the 9 PM reminder opens): the day's five prayers, each *Prayed* or *Missed*, and Surah Al-Mulk with *Open the surah* and *I recited it*. Until Fajr it still shows the day before.
   - **Qaza bank**: every missed prayer under its date. *Made up* takes it off, *I had prayed* corrects a wrong answer, and both can be undone. A prayer you did not answer by the next Fajr is added too, marked *No answer* (after a long break, at most the last two weeks). Under *Without a date* are missed prayers from before you used Auraaq, one by one or by days or years. *Fill in another day* opens any earlier date.
 - **Reminders** (a row on that page):
-  - **At the adhan**: for the prayers you choose. It plays a **qanun in maqam Hijaz** that comes with the app; *Change* offers your own file (e.g. an Azan), the prayer's name spoken, or the phone's sounds. It sounds even in silent mode.
+  - **At the adhan**: for the prayers you choose. It plays a **qanun in maqam Hijaz** that comes with the app; *Change* offers six more (qanun in Hijaz Kar, Bayati, Rast and Nahawand, an oud, a nay; tap ▷ to listen), your own file (e.g. an Azan), the prayer's name spoken, or the phone's sounds. It sounds even in silent mode.
   - **Before the iqamah**: how many minutes before, with the **same sound** or **my words** (`{prayer}` and `{min}` are filled in). *Iqamah times* sets how many minutes after each adhan your mosque prays, and leaves out prayers you don't want.
   - **Ring until I tap "I'm up"** for either one.
   - **Friday**: Jumu'ah before the khutbah, Surah Al-Kahf. **Every day**: *Did you pray?* (a quiet question after each prayer with Prayed / Missed buttons; a missed one goes into the Qaza bank), *Fill in the day, and Surah Al-Mulk* (9 PM, or the time you choose; it does not come once both are done) and *No answer counts as Qaza*. All three are on once your place is set.
   - **Check that they come**: the next ones and whether the phone has them set, a full test in 2 minutes, and the phone's settings (Autostart on Xiaomi, Oppo and Vivo). Reminders are set three weeks ahead; opening Auraaq moves this on.
 - **Masjid** (Android, a row on that page) opens with the **nearest masjid**: its name, how far, and *Directions* (opens your map app). **Your visits** lists each masjid you were at, when you came and when you left, and what the phone did; times are right to a few minutes, the list stays on this phone and *Clear* empties it. Visits are noticed only while Quiet at the masjid is on.
+- **About prayer** (the card at the bottom of Prayer times): ayat and hadith on the worth of prayer, on leaving it and on coming back, each with its source, in Arabic with English or Urdu. A short one also comes with each adhan reminder; *Reminders → A short ayah or hadith with it* switches that off.
 - **Quiet at the masjid** (the switch on the Masjid page): about a minute after you arrive at a masjid the phone goes to **vibrate** (or silent), and the sound comes back when you leave.
   - **When**: *Prayer times* (the usual) checks where you are from each adhan for about an hour (every 5 seconds within 300 m of a masjid, 20 within 1 km, 60 when farther, 15 while you are inside), longer where your iqamah is later and around the khutbah on Friday, and until you leave the masjid. A small notification shows while it does. Between prayers nothing runs. *All day* leaves it to Android's own watching: less exact, but visits at any time are noticed.
   - *Try it now* makes the phone quiet for 5 seconds, to see that it is allowed. If something is in the way (location off, battery saving, no permission), a red row says so and leads to the setting.
@@ -52,9 +53,14 @@ Everything works offline and without an account. To move to another phone, use S
 - Tap a book for a preview card; tap again to read.
 
 ## Library
+The Library opens as a **desk**.
+- **The open book** is the one you read last, open at your page. Tap it or **Read on**; press and hold for a preview and its menu.
+- **Read next:** books in line. New books you add land here. Press and drag a cover to another place, or use **Arrange** (✕ takes a book off the desk; it stays in your library and comes back when you open it).
+- **Finished:** books you have read, standing on their shelf.
+- **All books** (at the top) lists everything; **+** beside a book puts it on your desk, the green tick takes it off. The points below are about that page.
 - **Add PDFs** (the + button). Same file twice is detected. **Open with Auraaq:** tap a PDF in WhatsApp, Files, Gmail or a browser and choose Auraaq (or *Share* it to Auraaq): it is added to the Library and opened (if it is already there, that copy opens).
 - **More room for books:** the title, search and buttons slide away while you scroll down and come back as you scroll up.
-- **Covers:** your books stand as covers, two or three beside each other. The book you are reading is on top with **Continue**; a thin line under a cover shows how far you have read (gold when finished). Three small buttons beside the number of books switch between **Shelves**, **Covers** and a **List**; your choice is remembered.
+- **Three ways to look at them:** the small buttons beside the number of books switch between a **List** by category, **Covers** and wooden **Shelves**; your choice is remembered.
 - **⋮ menu:** search inside all books, select several, rearrange, new shelf, add a whole folder.
 - **Shelves** (your categories): each category is a wooden shelf with its books on it. *New shelf* makes one and lets you tick its books; ⋮ by its name chooses books, renames or deletes it (the books stay). Tap the name to see that shelf alone. To move a book, use ⋮ → Rearrange books and drop it on another shelf. Books without a category stand under *Not on a shelf*.
 - **Tag colours**: Sort and filter → Tags → Manage → tap the circle by a tag to give it one of 8 colours; a coloured dot then shows on the filter chips and the book preview.
@@ -121,7 +127,7 @@ A short list; each row opens its own page.
 - **Rotation** is under Appearance.
 - **Storage**: space used, recently removed books.
 - **Account and sync** (only in builds made with a cloud address; the published app has none, so nothing leaves the phone): with an account, tasks and events sync as before, and now also your **highlights, bookmarks, drawings, tag colours and saved views** (the PDFs themselves only when you press Sync on a book).
-- **Backup**: save everything (books, notes, highlights, drawings, tag colours, scanned-page text) to a file; restore it later. **Moving from Folio or Auraq:** make a backup in the old app, then restore that file in Auraaq; the vault has its own backup in Vault settings.
+- **Backup**: save everything (books, your desk, notes, highlights, drawings, tag colours, scanned-page text) to a file; restore it later. **Moving from Folio or Auraq:** make a backup in the old app, then restore that file in Auraaq; the vault has its own backup in Vault settings.
 - **Help**: replay the welcome tour, gesture cheat-sheet.
 
 ## App-icon shortcuts (Android)

@@ -42,34 +42,42 @@ String soundName(String? rel) {
 }
 
 /// Plays the qanun right away, to hear it; a second tap stops it. True while it plays.
-class QanunPreview extends Notifier<bool> {
+class SoundPreview extends Notifier<PrayerTone?> {
   ja.AudioPlayer? _p;
+  int _turn = 0; // only the latest tap may say it has ended
   @override
-  bool build() {
+  PrayerTone? build() {
     ref.onDispose(() => _p?.dispose());
-    return false;
+    return null;
   }
 
-  Future<void> toggle() async {
-    if (state) {
-      state = false;
-      await _p?.stop();
-      return;
-    }
-    state = true;
+  Future<void> stop() async {
+    _turn++;
+    if (state != null) state = null;
+    await _p?.stop();
+  }
+
+  /// Plays [t], or stops it when it is the one playing.
+  Future<void> toggle(PrayerTone t) async {
+    if (state == t) return stop();
+    final turn = ++_turn;
+    state = t;
     try {
       final p = _p ??= ja.AudioPlayer();
-      await p.setAsset(qanunSound);
-      await p.play();
       await p.stop();
+      await p.setAsset(t.asset!);
+      if (turn != _turn) return;
+      await p.play();
+      if (turn == _turn) await p.stop();
     } catch (e) {
-      debugPrint('The qanun could not be played: $e');
+      debugPrint('${t.label} could not be played: $e');
     }
-    if (ref.mounted) state = false;
+    if (ref.mounted && turn == _turn) state = null;
   }
 }
 
-final qanunPreviewProvider = NotifierProvider.autoDispose<QanunPreview, bool>(QanunPreview.new);
+/// The built-in sound being listened to, if any.
+final soundPreviewProvider = NotifierProvider.autoDispose<SoundPreview, PrayerTone?>(SoundPreview.new);
 
 /// The reminders of the day: at the adhan, before the iqamah, on Fridays, and the gentle ones.
 class PrayerRemindersPage extends ConsumerStatefulWidget {
@@ -137,7 +145,10 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
   }
 
   Future<void> _chooseSound() async {
-    final t = await showModalBottomSheet<PrayerTone>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _SoundSheet(current: _tone(_cur)));
+    final now = _tone(_cur);
+    final t = await showModalBottomSheet<PrayerTone>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => _SoundSheet(current: now));
+    if (!mounted) return;
+    await ref.read(soundPreviewProvider.notifier).stop();
     if (t == null || !mounted) return;
     if (t != PrayerTone.own) return _set(_cur.withToneForAll(t));
     try {
@@ -184,7 +195,7 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
     void seti(IslamicSettings v) => ref.read(islamicRemindersProvider.notifier).set(v);
     IslamicSettings curi() => ref.read(islamicRemindersProvider);
     final five = [for (final p in Prayer.values) if (p.isPrayer) p];
-    final tone = _tone(s), qanun = tone == PrayerTone.qanun, playing = ref.watch(qanunPreviewProvider);
+    final tone = _tone(s), playing = ref.watch(soundPreviewProvider) != null;
     final small = t.bodySmall?.copyWith(fontSize: 13);
     final body = t.titleSmall?.copyWith(fontSize: 15);
     final problem = ref.watch(prayerRingProblemProvider);
@@ -244,7 +255,7 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
                               key: const Key('adhan-listen'),
                               tooltip: playing ? 'Stop' : 'Listen',
                               color: c.accent,
-                              onPressed: () => qanun ? ref.read(qanunPreviewProvider.notifier).toggle() : _tryIt(false),
+                              onPressed: () => tone?.asset != null ? ref.read(soundPreviewProvider.notifier).toggle(tone!) : _tryIt(false),
                               icon: Icon(playing ? Icons.stop_circle_outlined : Icons.play_circle_outline),
                             ),
                             Expanded(
@@ -333,6 +344,14 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
                 ],
               ),
             ),
+            if (s.alerts.isNotEmpty)
+              SwitchRow(
+                switchKey: const Key('adhan-text'),
+                title: 'A short ayah or hadith with it',
+                subtitle: 'About prayer; another one each time',
+                value: s.texts,
+                onChanged: (v) => _set(_cur.copyWith(texts: v)),
+              ),
             if (s.hasReminders)
               Padding(
                 padding: const EdgeInsets.fromLTRB(Space.s16, Space.s12, Space.s16, Space.s12),
@@ -496,28 +515,50 @@ class _Notice extends StatelessWidget {
   }
 }
 
-/// The qanun, or something else.
-class _SoundSheet extends StatelessWidget {
+/// The built-in sounds, each with a button to hear it, and the other ways to be told.
+class _SoundSheet extends ConsumerWidget {
   const _SoundSheet({this.current});
   final PrayerTone? current;
-  static const _options = [PrayerTone.qanun, PrayerTone.own, PrayerTone.spoken, PrayerTone.alarm, PrayerTone.notification, PrayerTone.vibrate];
+  static const _others = [PrayerTone.own, PrayerTone.spoken, PrayerTone.alarm, PrayerTone.notification, PrayerTone.vibrate];
+
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final o in _options)
-            ListTile(
-              key: Key('sound-${o.name}'),
-              leading: Icon(o == current ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: o == current ? context.colors.accent : null),
-              title: Text(o.label),
-              onTap: () => Navigator.pop(context, o),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors, t = Theme.of(context).textTheme;
+    final playing = ref.watch(soundPreviewProvider);
+    Widget row(PrayerTone o) => ListTile(
+      key: Key('sound-${o.name}'),
+      selected: o == current,
+      contentPadding: const EdgeInsets.fromLTRB(Space.s16, 0, Space.s8, 0),
+      leading: Icon(o == current ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: o == current ? c.accent : null),
+      title: Text(o.label),
+      trailing: o.asset == null
+          ? null
+          : IconButton(
+              key: Key('listen-${o.name}'),
+              tooltip: playing == o ? 'Stop' : 'Listen to ${o.label}',
+              color: c.accent,
+              onPressed: () => ref.read(soundPreviewProvider.notifier).toggle(o),
+              icon: Icon(playing == o ? Icons.stop_circle_outlined : Icons.play_circle_outline),
             ),
-        ],
+      onTap: () => Navigator.pop(context, o),
+    );
+    Widget title(String s) => Padding(padding: const EdgeInsets.fromLTRB(Space.s16, Space.s8, Space.s16, Space.s4), child: Semantics(header: true, child: Text(s, style: t.titleSmall?.copyWith(color: c.textMuted))));
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          key: const Key('sound-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            title('Instruments'),
+            for (final o in PrayerTone.values) if (o.asset != null) row(o),
+            title('Other'),
+            for (final o in _others) row(o),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// When the iqamah is at the user's mosque: minutes after each adhan, and which prayers get the reminder.

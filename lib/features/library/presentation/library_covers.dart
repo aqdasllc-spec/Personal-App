@@ -74,64 +74,6 @@ String bookLabel(BookRow b) {
   return '${b.title}${b.author.isEmpty ? '' : ' by ${b.author}'}${done ? ', finished' : (p > 0 ? ', ${(p * 100).round()}% read' : '')}${b.favorite == 1 ? ', favourite' : ''}';
 }
 
-/// The book being read: the last one opened that is not finished.
-BookRow? readingNow(Iterable<BookRow> books) {
-  BookRow? best;
-  for (final b in books) {
-    final p = readingProgress(b);
-    if (b.lastOpenedAt == null || p <= 0 || p >= .98) continue;
-    if (best == null || b.lastOpenedAt! > best.lastOpenedAt!) best = b;
-  }
-  return best;
-}
-
-/// "Continue": the open book at the top of the Library.
-class ContinueCard extends StatelessWidget {
-  const ContinueCard({super.key, required this.book, required this.onOpen});
-  final BookRow book;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors, t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.s16, Space.s8, Space.s16, Space.s8),
-      child: Material(
-        color: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.sheet), side: BorderSide(color: c.border)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: const Key('library-continue'),
-          onTap: onOpen,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.s16),
-            child: Row(
-              children: [
-                BookFace(book: book, width: 76),
-                const SizedBox(width: Space.s16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(book.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleMedium?.copyWith(fontFamily: 'Fraunces')),
-                      const SizedBox(height: Space.s4),
-                      Text('Page ${book.lastPage} of ${book.pageCount}', style: t.bodySmall?.copyWith(color: c.textMuted)),
-                      const SizedBox(height: Space.s12),
-                      ClipRRect(borderRadius: BorderRadius.circular(Radii.pill), child: LinearProgressIndicator(value: readingProgress(book), minHeight: 4, backgroundColor: c.surface2)),
-                      const SizedBox(height: Space.s12),
-                      Text('Continue', style: t.labelLarge?.copyWith(color: c.accent)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The books as covers: two or three beside each other on a phone, more on a wide screen.
 class CoversView extends StatelessWidget {
   const CoversView({super.key, required this.books, required this.head, required this.onOpen, required this.onMenu, required this.dotOf, required this.selection});

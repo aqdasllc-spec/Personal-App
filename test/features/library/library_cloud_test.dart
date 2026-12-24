@@ -42,6 +42,7 @@ Future<(TestEnv, BookRow)> open(WidgetTester t, {FakeCloudBooks? cloud, AppSessi
   await t.pumpWidget(env.app);
   await io(t);
   await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')));
+  await openAllBooks(t);
   await io(t);
   await t.tap(find.byKey(const Key('library-add')));
   await io(t);
@@ -77,7 +78,9 @@ void main() {
   testWidgets('red dot -> Cancel does nothing; Sync shows rotating arrows, then green with the file in the cloud', (t) async {
     final cloud = FakeCloudBooks();
     final (env, b) = await open(t, cloud: cloud);
-    expect(dot(b), findsOneWidget);
+    expect(dot(b), findsOneWidget, reason: 'in the list');
+    await t.tap(find.byTooltip('Covers'));
+    await io(t);
     expect(await dotShows(t, env, b, 'Only on this device'), isTrue);
     // a rectangle across the top of the book: as wide as the book, 21 high, saying "Sync"
     final book = t.getRect(find.byKey(Key('book-${b.id}')));

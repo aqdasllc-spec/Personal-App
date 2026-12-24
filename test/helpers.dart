@@ -115,11 +115,11 @@ class FakeCloudBooks implements CloudBooks {
 /// A real 1x1 PNG so Image.memory has something valid to decode.
 final fakePng = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
 
-class FakeCoverRenderer implements CoverRenderer {
+class FakeCoverRenderer extends CoverRenderer {
   int calls = 0;
   Uint8List? bytes = fakePng;
   @override
-  Future<Uint8List?> renderFirstPage(File pdf, {int width = 420}) async {
+  Future<Uint8List?> renderPage(File pdf, int number, {int width = 420}) async {
     calls++;
     return bytes;
   }
@@ -828,6 +828,20 @@ Future<void> tapLibraryMenu(WidgetTester t, String key) async {
 }
 
 /// On the Settings list: opens one of its pages (name as in SettingsPart).
+/// From the desk (the Library tab) to the list of all books.
+Future<void> openAllBooks(WidgetTester t) async {
+  Future<void> settle() async {
+    for (var i = 0; i < 6; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  await settle();
+  await t.tap(find.byKey(const Key('desk-all')));
+  await settle();
+}
+
 Future<void> openSettingsPart(WidgetTester t, String part) async {
   final row = find.byKey(Key('settings-$part'));
   await t.ensureVisible(row);

@@ -4,11 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/appearance.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../design_system/components.dart';
 import '../../design_system/tokens.dart';
 import '../auth/auth_repository.dart';
+import '../backup/backup_controller.dart' show lastBackupProvider;
+import '../library/domain_format.dart' show formatBytes;
+import '../planner/application/planner_controller.dart' show reminderDiagnosticsProvider;
+import '../quran/prayer/masjid_quiet.dart';
+import '../quran/prayer/masjid_quiet_page.dart';
+import '../quran/prayer/prayer_place_page.dart';
+import '../quran/prayer/prayer_providers.dart';
+import '../quran/prayer/prayer_reminders_page.dart';
+import '../quran/prayer/prayer_ui.dart';
 import '../update/update.dart';
 import '../update/update_ui.dart';
 import '../security/app_password_page.dart';
@@ -23,7 +33,7 @@ import 'rotation.dart';
 enum SettingsPart {
   security('App password', Icons.lock_outline),
   appearance('Appearance', Icons.palette_outlined),
-  notifications('Reminders', Icons.notifications_none),
+  notifications('Notifications', Icons.notifications_none),
   backup('Backup', Icons.save_alt),
   storage('Storage', Icons.sd_storage_outlined),
   account('Account and sync', Icons.sync),
@@ -35,42 +45,142 @@ enum SettingsPart {
   final IconData icon;
 }
 
-/// Settings: a short list; every row opens its own page.
+/// Settings: what is set now, at a glance; every row opens its own page.
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors, t = Theme.of(context).textTheme;
-    final cloud = ref.read(authRepositoryProvider).cloudAvailable;
-    final updates = ref.watch(updateProvider.select((s) => s.app != null));
-    final parts = [
-      for (final p in SettingsPart.values)
-        if ((p != SettingsPart.account || cloud) && (p != SettingsPart.updates || updates)) p,
-    ];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(Space.s16, Space.s24, Space.s16, Space.s24),
-      children: [
-        Text('Settings', style: t.displaySmall),
-        const SizedBox(height: Space.s16),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (final (i, p) in parts.indexed) ...[
-                if (i > 0) Divider(height: 1, indent: 56, color: c.border),
-                ListTile(
-                  key: Key('settings-${p.name}'),
-                  leading: Icon(p.icon, color: c.accent),
-                  title: Text(p.label),
-                  trailing: Icon(Icons.chevron_right, color: c.textMuted),
-                  onTap: () => context.push('${Routes.settings}/${p.name}'),
-                ),
+    final t = Theme.of(context).textTheme;
+    final update = ref.watch(updateProvider);
+    final a = ref.watch(appearanceProvider), lock = ref.watch(appLockProvider);
+    final p = ref.watch(prayerSettingsProvider), quiet = ref.watch(masjidQuietProvider);
+    final notes = ref.watch(reminderDiagnosticsProvider).value;
+    final blocked = notes != null && notes.supported && !notes.permissionGranted;
+    final backup = ref.watch(lastBackupProvider), never = backup.hasValue && backup.value == null;
+    final store = ref.watch(storageReportProvider).value;
+    final session = ref.watch(sessionProvider).value ?? ref.watch(authRepositoryProvider).current;
+    final bells = p.alerts.length;
+
+    Widget row(SettingsPart x, String? now, {bool alert = false}) => LinkRow(
+      key: Key('settings-${x.name}'),
+      icon: x.icon,
+      title: x.label,
+      subtitle: now,
+      alert: alert,
+      onTap: () => context.push('${Routes.settings}/${x.name}'),
+    );
+    void open(Widget page) => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => page));
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(Space.s16, Space.s24, Space.s16, Space.s24),
+          children: [
+            Text('Settings', style: t.displaySmall),
+            const SizedBox(height: Space.s16),
+            Group(
+              children: [
+                const _Colours(),
+                row(SettingsPart.appearance, '${a.palette.label} · ${switch (a.mode) { ThemeMode.system => 'light or dark as the phone', ThemeMode.light => 'light', ThemeMode.dark => 'dark' }}'),
               ],
-            ],
-          ),
+            ),
+            Group(
+              title: 'Prayer',
+              children: [
+                LinkRow(
+                  key: const Key('settings-prayer'),
+                  icon: Icons.mosque_outlined,
+                  title: 'Prayer reminders',
+                  subtitle: !p.hasLocation
+                      ? 'Set your place first'
+                      : (bells == 0 && !p.iqamahOn
+                            ? 'Off'
+                            : [if (bells > 0) bells == 5 ? 'At every adhan' : 'At $bells of 5 adhans', if (p.iqamahOn) '${p.iqamahBefore} min before iqamah'].join(' · ')),
+                  onTap: () => open(p.hasLocation ? const PrayerRemindersPage() : const PrayerPlacePage()),
+                ),
+                if (ref.watch(masjidPortProvider).available)
+                  LinkRow(
+                    key: const Key('settings-masjid'),
+                    icon: Icons.volume_off_outlined,
+                    title: 'Quiet at the masjid',
+                    subtitle: !quiet.enabled ? 'Off' : (quiet.allowed ? 'On · ${quiet.silent ? 'silent' : 'vibrate'}' : 'Needs your permission'),
+                    alert: quiet.enabled && !quiet.allowed,
+                    onTap: () => open(const MasjidQuietPage()),
+                  ),
+                if (p.hasLocation)
+                  LinkRow(
+                    key: const Key('settings-place'),
+                    icon: Icons.place_outlined,
+                    title: 'Place and method',
+                    subtitle: [if (p.place.isNotEmpty) p.place, p.method.short, 'Asr ${p.hanafi ? 'Hanafi' : 'other schools'}'].join(' · '),
+                    onTap: () => open(const PrayerPlacePage()),
+                  ),
+              ],
+            ),
+            Group(
+              title: 'Safety',
+              children: [
+                row(SettingsPart.security, lock.hasPassword ? (lock.enabled ? 'On' : 'Set, but turned off') : (lock.enabled ? 'Opens with your phone’s lock' : 'Off')),
+                row(SettingsPart.backup, backup.hasValue ? backupAge(backup.value, DateTime.now()) : null, alert: never),
+                row(SettingsPart.notifications, notes == null || !notes.supported ? null : (blocked ? 'Blocked: nothing can remind you' : 'Allowed'), alert: blocked),
+              ],
+            ),
+            Group(
+              title: 'App',
+              children: [
+                row(SettingsPart.storage, store == null ? null : '${store.bookCount} ${store.bookCount == 1 ? 'book' : 'books'} · ${formatBytes(store.bookBytes)}'),
+                if (ref.read(authRepositoryProvider).cloudAvailable) row(SettingsPart.account, session is SignedInSession ? session.email : 'Not signed in'),
+                if (update.app != null) row(SettingsPart.updates, update.update != null ? 'Version ${update.update!.version} is ready' : 'Version ${update.app!.version}'),
+                row(SettingsPart.help, 'The tour, tips and licences'),
+              ],
+            ),
+          ],
         ),
-      ],
+      ),
+    );
+  }
+}
+
+/// The four colour schemes as dots: one tap changes the whole app.
+class _Colours extends ConsumerWidget {
+  const _Colours();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.colors, a = ref.watch(appearanceProvider);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.s12, horizontal: Space.s8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          for (final p in AppPalette.values)
+            Semantics(
+              button: true,
+              selected: p == a.palette,
+              label: '${p.label} colours',
+              excludeSemantics: true,
+              child: InkResponse(
+                key: Key('colour-${p.name}'),
+                radius: 30,
+                onTap: () => ref.read(appearanceProvider.notifier).set(palette: p),
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: p == a.palette ? c.accent : Colors.transparent, width: 2.5)),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [p.deep.top, p.deep.top, p.deep.gold], stops: const [0, .62, .62]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
