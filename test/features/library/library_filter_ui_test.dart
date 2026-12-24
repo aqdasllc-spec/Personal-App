@@ -194,7 +194,7 @@ void main() {
 
     testWidgets('selection mode: taps select instead of opening; the bar counts; Select all; Done leaves', (t) async {
       final (_, ids) = await open(t);
-      await t.tap(find.byKey(const Key('library-select')));
+      await tapLibraryMenu(t, 'library-select');
       await io(t, rounds: 3);
       expect(find.text('Tap books to select'), findsOneWidget);
       expect(find.byKey(Key('unsel-${ids['Apple']}')), findsOneWidget, reason: 'an empty ring shows that books can be picked');
@@ -225,7 +225,7 @@ void main() {
       await t.tap(find.byKey(const Key('tag-filter-work')));
       await io(t);
       await closeSheet(t);
-      await t.tap(find.byKey(const Key('library-select')));
+      await tapLibraryMenu(t, 'library-select');
       await io(t, rounds: 3);
       await t.tap(find.byKey(const Key('selection-all')));
       await io(t, rounds: 3);
@@ -236,7 +236,7 @@ void main() {
 
     testWidgets('Tag: adds tags to all selected books and leaves selection mode', (t) async {
       final (env, ids) = await open(t);
-      await t.tap(find.byKey(const Key('library-select')));
+      await tapLibraryMenu(t, 'library-select');
       await io(t, rounds: 3);
       await tapBook(t, ids, 'Apple');
       await tapBook(t, ids, 'Mango');
@@ -256,7 +256,7 @@ void main() {
 
     testWidgets('Shelf moves the selection; Favourite toggles (all favourite -> Unfavourite)', (t) async {
       final (env, ids) = await open(t);
-      await t.tap(find.byKey(const Key('library-select')));
+      await tapLibraryMenu(t, 'library-select');
       await io(t, rounds: 3);
       await tapBook(t, ids, 'Zebra');
       await tapBook(t, ids, 'Apple');
@@ -267,14 +267,14 @@ void main() {
       var r = {for (final b in await rows(t, env)) b.title: b};
       expect((r['Zebra']!.shelfId, r['Apple']!.shelfId, r['Mango']!.shelfId), (ids['#shelf'], ids['#shelf'], null));
 
-      await t.tap(find.byKey(const Key('library-select')));
+      await tapLibraryMenu(t, 'library-select');
       await io(t, rounds: 3);
       await tapBook(t, ids, 'Zebra');
       await t.tap(find.byKey(const Key('bulk-favorite')));
       await io(t);
       r = {for (final b in await rows(t, env)) b.title: b};
       expect(r['Zebra']!.favorite, 1);
-      await t.tap(find.byKey(const Key('library-select')));
+      await tapLibraryMenu(t, 'library-select');
       await io(t, rounds: 3);
       await tapBook(t, ids, 'Zebra');
       expect(find.text('Unfavourite'), findsOneWidget);
@@ -313,7 +313,7 @@ void main() {
       await io(t);
       final zebra = (await t.runAsync(() => env.db.select(env.db.books).get()))!.firstWhere((b) => b.title == 'Zebra');
       expect(zebra.tags, '["Job"]');
-      expect(find.text('2 books'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('tag-row-Job')), matching: find.text('2 books')), findsOneWidget);
       expect(find.byKey(const Key('tag-row-safety')), findsNothing);
       // the screen behind still shows the books that carry the renamed tag (the filter followed the rename)
       Navigator.of(t.element(find.byKey(const Key('tag-row-Job')))).pop();

@@ -166,6 +166,10 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   AuthFailure _failure(sb.AuthException e) {
+    // No internet, or the Supabase project is paused (its address then does not exist).
+    if (e is sb.AuthRetryableFetchException) {
+      return AuthFailure(AuthFailureKind.network, 'Can\'t reach the server. Check your connection and try again. If it goes on, the cloud project may be paused.');
+    }
     final code = e.code ?? '';
     if (code == 'invalid_credentials') {
       return AuthFailure(

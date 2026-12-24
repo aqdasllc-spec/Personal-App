@@ -21,8 +21,7 @@ import 'tag_dot.dart';
 import 'book_edit.dart';
 import 'book_peek.dart';
 import 'book_visuals.dart';
-import 'cover_carousel.dart';
-import 'shelf_styles.dart';
+import 'library_covers.dart';
 
 class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key});
@@ -225,8 +224,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final shelves = ref.watch(shelvesProvider).value ?? const <ShelfRow>[];
     final c = context.colors;
     final editing = ref.watch(shelfEditProvider);
-    final shelfStyle = ref.watch(shelfStyleProvider);
-    final spotlightOn = ref.watch(spotlightProvider);
     final moveId = ref.watch(moveSelectionProvider);
     final canReorder = ui.query.trim().isEmpty && ui.activeFilters == 0;
     final selection = ref.watch(selectionProvider);
@@ -245,7 +242,43 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             onTap: () => _cloudTap(b),
           )
         : null;
-    final compact = MediaQuery.sizeOf(context).width < 600;
+
+    // a phone on its side: everything in one line, so the books keep the room
+    final short = MediaQuery.sizeOf(context).height < 480;
+    final search = TextField(
+                        key: const Key('library-search'),
+                        controller: _search,
+                        onChanged: ref.read(libraryUiProvider.notifier).setQuery,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          filled: true,
+                          fillColor: c.surface,
+                          hintText: 'Search title or author',
+                          prefixIcon: const Icon(Icons.search, size: 20),
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (ui.query.isNotEmpty)
+                                IconButton(
+                                  tooltip: 'Clear search',
+                                  icon: const Icon(Icons.close, size: 18),
+                                  onPressed: () {
+                                    _search.clear();
+                                    ref.read(libraryUiProvider.notifier).setQuery('');
+                                  },
+                                ),
+                              IconButton(
+                                key: const Key('library-filter'),
+                                tooltip: 'Sort and filter',
+                                icon: Badge(isLabelVisible: ui.activeFilters > 0, label: Text('${ui.activeFilters}'), child: const Icon(Icons.tune)),
+                                onPressed: () => showModalBottomSheet<void>(context: context, showDragHandle: true, isScrollControlled: true, builder: (_) => const _FilterSheet()),
+                              ),
+                            ],
+                          ),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(Radii.pill), borderSide: BorderSide(color: c.border)),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(Radii.pill)),
+                        ),
+                      );
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -275,126 +308,43 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                     Space.s16,
                     Space.s8,
                   ),
-                  child: Wrap(
-                    spacing: Space.s12,
-                    runSpacing: Space.s8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        'Library',
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontFamily: 'serif'),
-                      ),
-                      SizedBox(
-                        width: compact ? double.infinity : 280,
-                        child: TextField(
-                          key: const Key('library-search'),
-                          controller: _search,
-                          onChanged: ref
-                              .read(libraryUiProvider.notifier)
-                              .setQuery,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: 'Search title or author',
-                            prefixIcon: const Icon(Icons.search, size: 20),
-                            suffixIcon: ui.query.isEmpty
-                                ? null
-                                : IconButton(
-                                    tooltip: 'Clear search',
-                                    icon: const Icon(Icons.close, size: 18),
-                                    onPressed: () {
-                                      _search.clear();
-                                      ref
-                                          .read(libraryUiProvider.notifier)
-                                          .setQuery('');
-                                    },
-                                  ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(Radii.input),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SegmentedButton<LibraryView>(
-                        key: const Key('library-views'),
-                        showSelectedIcon: false,
-                        segments: const [
-                          ButtonSegment(
-                            value: LibraryView.shelf,
-                            icon: Icon(Icons.shelves),
-                            tooltip: 'Shelf',
-                          ),
-                          ButtonSegment(
-                            value: LibraryView.grid,
-                            icon: Icon(Icons.grid_view),
-                            tooltip: 'Grid',
-                          ),
-                          ButtonSegment(
-                            value: LibraryView.list,
-                            icon: Icon(Icons.view_list),
-                            tooltip: 'List',
+                      Row(
+                        children: [
+                          if (short) ...[
+                            Text('Library', style: Theme.of(context).textTheme.headlineSmall),
+                            const SizedBox(width: Space.s16),
+                            Expanded(child: search),
+                            const SizedBox(width: Space.s8),
+                          ] else
+                            Expanded(child: Text('Library', style: Theme.of(context).textTheme.displaySmall)),
+                          _importing
+                              ? const Padding(padding: EdgeInsets.all(Space.s12), child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: 'Adding books')))
+                              : IconButton.filled(key: const Key('library-add'), tooltip: 'Add PDFs', onPressed: _import, icon: const Icon(Icons.add)),
+                          PopupMenuButton<VoidCallback>(
+                            key: const Key('library-more'),
+                            tooltip: 'More',
+                            onSelected: (f) => f(),
+                            itemBuilder: (_) => [
+                              _menuItem('library-search-all', Icons.manage_search, 'Search inside all books', () => context.push('${Routes.library}/search')),
+                              _menuItem('library-select', Icons.checklist, selection == null ? 'Select several books' : 'Stop selecting', () {
+                                if (selection == null) {
+                                  ref.read(shelfEditProvider.notifier).set(false);
+                                  selCtl.start();
+                                } else {
+                                  selCtl.clear();
+                                }
+                              }),
+                              _menuItem('library-edit', Icons.swap_vert, editing ? 'Done rearranging' : 'Rearrange books', _toggleEdit),
+                              _menuItem('library-new-shelf', Icons.bookmark_add_outlined, 'New shelf', _newShelf),
+                              if (!_importing) _menuItem('library-add-folder', Icons.create_new_folder_outlined, 'Add a whole folder', _importFolder),
+                            ],
                           ),
                         ],
-                        selected: {ui.view},
-                        onSelectionChanged: (s) => ref
-                            .read(libraryUiProvider.notifier)
-                            .setView(s.first),
                       ),
-                      IconButton.outlined(
-                        key: const Key('library-select'),
-                        tooltip: 'Select several books',
-                        icon: const Icon(Icons.checklist),
-                        onPressed: () {
-                          if (selection == null) {
-                            ref.read(shelfEditProvider.notifier).set(false);
-                            selCtl.start();
-                          } else {
-                            selCtl.clear();
-                          }
-                        },
-                      ),
-                      IconButton.outlined(
-                        key: const Key('library-filter'),
-                        tooltip: 'Sort and filter',
-                        icon: Badge(
-                          isLabelVisible: ui.activeFilters > 0,
-                          label: Text('${ui.activeFilters}'),
-                          child: const Icon(Icons.tune),
-                        ),
-                        onPressed: () => showModalBottomSheet<void>(
-                          context: context,
-                          showDragHandle: true,
-                          isScrollControlled: true,
-                          builder: (_) => const _FilterSheet(),
-                        ),
-                      ),
-                      IconButton.outlined(
-                        key: const Key('library-search-all'),
-                        tooltip: 'Search inside all books, and all highlights',
-                        icon: const Icon(Icons.manage_search),
-                        onPressed: () =>
-                            context.push('${Routes.library}/search'),
-                      ),
-                      IconButton.outlined(
-                        key: const Key('library-add-folder'),
-                        tooltip: 'Add a whole folder of PDFs',
-                        icon: const Icon(Icons.create_new_folder_outlined),
-                        onPressed: _importing ? null : _importFolder,
-                      ),
-                      FilledButton.icon(
-                        key: const Key('library-add'),
-                        onPressed: _importing ? null : _import,
-                        icon: _importing
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.add),
-                        label: Text(_importing ? 'Adding…' : 'Add PDFs'),
-                      ),
+                      if (!short) ...[const SizedBox(height: Space.s12), search],
                     ],
                   ),
                 ),
@@ -462,40 +412,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                         ),
                         children: chipWidgets,
                       );
-                final actions = <Widget>[
-                  IconButton(
-                    key: const Key('library-edit'),
-                    tooltip: editing ? 'Done rearranging' : 'Rearrange books',
-                    isSelected: editing,
-                    icon: const Icon(Icons.edit_outlined),
-                    selectedIcon: const Icon(Icons.check),
-                    onPressed: _toggleEdit,
-                  ),
-                  IconButton(
-                    key: const Key('library-new-shelf'),
-                    tooltip: 'New shelf',
-                    icon: const Icon(Icons.create_new_folder_outlined),
-                    onPressed: _newShelf,
-                  ),
-                  const SizedBox(width: Space.s8),
-                ];
-                return editing
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: chipArea),
-                          ...actions,
-                        ],
-                      )
-                    : SizedBox(
-                        height: 48,
-                        child: Row(
-                          children: [
-                            Expanded(child: chipArea),
-                            ...actions,
-                          ],
-                        ),
-                      );
+                return editing ? chipArea : SizedBox(height: 48, child: chipArea);
               },
             ),
             if (selection != null)
@@ -657,14 +574,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                               );
                             }
                             final list = visible.value ?? const <BookRow>[];
-                            final emptyCabinet =
-                                ui.view == LibraryView.shelf &&
-                                shelfStyle == ShelfStyle.cabinets &&
-                                (ui.filter is ShelfFilter ||
-                                    ui.filter is NoShelf) &&
-                                ui.query.trim().isEmpty &&
-                                ui.activeFilters == 0;
-                            if (list.isEmpty && !emptyCabinet) {
+                            if (list.isEmpty) {
                               return PrimaryScrollController.none(
                                 child: EmptyState(
                                   icon: Icons.search_off,
@@ -679,82 +589,32 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                 ),
                               );
                             }
-                            // Spotlight search: on the shelf, a search keeps every book in place, dims the others and
-                            // lights up the matches (the carousel, grid and list still narrow the list instead).
-                            final spot =
-                                spotlightOn &&
-                                ui.view == LibraryView.shelf &&
-                                shelfStyle != ShelfStyle.carousel &&
-                                !editing &&
-                                ui.query.trim().isNotEmpty;
-                            final shelfBooks = spot
-                                ? filterBooks(all, ui.copyWith(query: ''))
-                                : list;
-                            final lit = spot
-                                ? {for (final b in list) b.id}
-                                : null;
-                            return switch (ui.view) {
-                              LibraryView.shelf => switch (shelfStyle) {
-                                ShelfStyle.classic => _ShelfView(
-                                  books: shelfBooks,
-                                  lit: lit,
-                                  onOpen: openBook,
-                                  onMenu: bookMenu,
-                                  dotOf: dotOf,
-                                  selection: selection,
+                            // the book being read leads, while nothing narrows the list
+                            final plain = ui.filter is AllBooks && ui.query.trim().isEmpty && ui.activeFilters == 0 && !editing && selection == null;
+                            final now = plain && !short ? readingNow(all) : null; // no room for it on a phone on its side
+                            final asList = ui.view == LibraryView.list;
+                            final head = [
+                              if (now != null) ContinueCard(book: now, onOpen: () => openBook(now)),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(Space.s16, Space.s4, Space.s4, 0),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text('${list.length} ${list.length == 1 ? 'book' : 'books'}', key: const Key('library-count'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.textMuted)),
+                                    ),
+                                    IconButton(
+                                      key: const Key('library-view'),
+                                      tooltip: asList ? 'Covers' : 'List',
+                                      icon: Icon(asList ? Icons.grid_view_outlined : Icons.view_list_outlined, size: 20, color: c.textMuted),
+                                      onPressed: () => ref.read(libraryUiProvider.notifier).setView(asList ? LibraryView.grid : LibraryView.list),
+                                    ),
+                                  ],
                                 ),
-                                ShelfStyle.carousel when !editing =>
-                                  CoverCarouselView(
-                                    books: list,
-                                    onOpen: openBook,
-                                    onMenu: bookMenu,
-                                    dotOf: dotOf,
-                                    selection: selection,
-                                  ),
-                                // Cabinets only make sense for whole shelves: while searching, filtering,
-                                // showing favourites or rearranging, the books are shown on open shelves.
-                                ShelfStyle.cabinets
-                                    when !editing &&
-                                        ui.query.trim().isEmpty &&
-                                        ui.activeFilters == 0 &&
-                                        ui.filter is! Favorites =>
-                                  CabinetWallView(
-                                    allBooks: all,
-                                    books: list,
-                                    shelves: shelves,
-                                    filter: ui.filter,
-                                    onPick: ref
-                                        .read(libraryUiProvider.notifier)
-                                        .setFilter,
-                                    onOpen: openBook,
-                                    onMenu: bookMenu,
-                                    dotOf: dotOf,
-                                    selection: selection,
-                                  ),
-                                _ => TurningShelfView(
-                                  books: shelfBooks,
-                                  lit: lit,
-                                  onOpen: openBook,
-                                  onMenu: bookMenu,
-                                  dotOf: dotOf,
-                                  selection: selection,
-                                ),
-                              },
-                              LibraryView.grid => _GridView(
-                                books: list,
-                                onOpen: openBook,
-                                onMenu: bookMenu,
-                                dotOf: dotOf,
-                                selection: selection,
                               ),
-                              LibraryView.list => _ListView(
-                                books: list,
-                                onOpen: openBook,
-                                onMenu: bookMenu,
-                                dotOf: dotOf,
-                                selection: selection,
-                              ),
-                            };
+                            ];
+                            return asList
+                                ? _ListView(books: list, head: head, onOpen: openBook, onMenu: bookMenu, dotOf: dotOf, selection: selection)
+                                : CoversView(books: list, head: head, onOpen: openBook, onMenu: bookMenu, dotOf: dotOf, selection: selection);
                           },
                         ),
                       ),
@@ -1006,6 +866,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     );
   }
 
+  PopupMenuItem<VoidCallback> _menuItem(String key, IconData icon, String label, VoidCallback onTap) => PopupMenuItem(
+    key: Key(key),
+    value: onTap,
+    child: Row(children: [Icon(icon, size: 20, color: context.colors.textMuted), const SizedBox(width: Space.s12), Flexible(child: Text(label))]),
+  );
+
   Widget _activeChip(
     String label,
     VoidCallback onRemove, {
@@ -1110,186 +976,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 }
 
-class _ShelfView extends StatelessWidget {
-  final Widget? Function(BookRow) dotOf;
-  final Set<String>? selection;
-
-  /// Spotlight search: ids of the matching books (all books are shown), or null when not searching.
-  final Set<String>? lit;
-  const _ShelfView({
-    required this.dotOf,
-    required this.selection,
-    required this.books,
-    required this.onOpen,
-    required this.onMenu,
-    this.lit,
-  });
-  final List<BookRow> books;
-  final void Function(BookRow) onOpen, onMenu;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final avail = box.maxWidth - Space.s32;
-        final rows = <List<BookRow>>[[]];
-        var used = 0.0;
-        for (final b in books) {
-          final w = spineWidth(b) + 3;
-          if (used + w > avail && rows.last.isNotEmpty) {
-            rows.add([]);
-            used = 0;
-          }
-          rows.last.add(b);
-          used += w;
-        }
-        final hits = lit;
-        final firstHit = hits == null || hits.isEmpty
-            ? -1
-            : rows.indexWhere((r) => r.any((b) => hits.contains(b.id)));
-        return SpotlightScroll(
-          target: firstHit < 0
-              ? null
-              : '$firstHit ${hits!.length} ${hits.first}',
-          offset: firstHit * 234.0,
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.s16,
-              vertical: Space.s16,
-            ),
-            itemCount: rows.length,
-            itemBuilder: (_, i) => Padding(
-              padding: const EdgeInsets.only(bottom: Space.s24),
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 200,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        for (final b in rows[i])
-                          Padding(
-                            padding: const EdgeInsets.only(right: 3),
-                            child: SpotlightBook(
-                              lit: lit?.contains(b.id),
-                              child: BookPeekTarget(
-                                book: b,
-                                onOpen: () => onOpen(b),
-                                onMore: () => onMenu(b),
-                                selected: selection?.contains(b.id),
-                                child: Spine(
-                                  book: b,
-                                  onTap: () => onOpen(b),
-                                  dot: dotOf(b),
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: c.surface2,
-                      border: Border(
-                        top: BorderSide(color: c.border),
-                        bottom: BorderSide(color: c.border),
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x22000000),
-                          blurRadius: 6,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _GridView extends StatelessWidget {
-  final Widget? Function(BookRow) dotOf;
-  final Set<String>? selection;
-  const _GridView({
-    required this.dotOf,
-    required this.selection,
-    required this.books,
-    required this.onOpen,
-    required this.onMenu,
-  });
-  final List<BookRow> books;
-  final void Function(BookRow) onOpen, onMenu;
-  @override
-  Widget build(BuildContext context) => GridView.builder(
-    padding: const EdgeInsets.all(Space.s16),
-    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: 180,
-      mainAxisExtent: 220,
-      crossAxisSpacing: Space.s12,
-      mainAxisSpacing: Space.s12,
-    ),
-    itemCount: books.length,
-    itemBuilder: (_, i) {
-      final b = books[i];
-      return BookPeekTarget(
-        book: b,
-        onOpen: () => onOpen(b),
-        onMore: () => onMenu(b),
-        selected: selection?.contains(b.id),
-        child: InkWell(
-          key: Key('book-${b.id}'),
-          borderRadius: BorderRadius.circular(Radii.card),
-          onTap: () => onOpen(b),
-          child: Padding(
-            padding: const EdgeInsets.all(Space.s8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Center(
-                    child: CoverTile(book: b, size: 120, dot: dotOf(b)),
-                  ),
-                ),
-                const SizedBox(height: Space.s8),
-                Text(
-                  b.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                if (b.author.isNotEmpty)
-                  Text(
-                    b.author,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                if (readingProgress(b) > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: LinearProgressIndicator(
-                      value: readingProgress(b),
-                      minHeight: 3,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      );
-    },
-  );
-}
-
 class _ListView extends StatelessWidget {
   final Widget? Function(BookRow) dotOf;
   final Set<String>? selection;
@@ -1297,17 +983,19 @@ class _ListView extends StatelessWidget {
     required this.dotOf,
     required this.selection,
     required this.books,
+    required this.head,
     required this.onOpen,
     required this.onMenu,
   });
   final List<BookRow> books;
+  final List<Widget> head;
   final void Function(BookRow) onOpen, onMenu;
   @override
-  Widget build(BuildContext context) => ListView.separated(
-    itemCount: books.length,
-    separatorBuilder: (_, _) => const Divider(height: 1),
-    itemBuilder: (_, i) {
-      final b = books[i];
+  Widget build(BuildContext context) => ListView.builder(
+    itemCount: head.length + books.length,
+    itemBuilder: (_, n) {
+      if (n < head.length) return head[n];
+      final b = books[n - head.length];
       final pct = (readingProgress(b) * 100).round();
       return BookPeekTarget(
         book: b,

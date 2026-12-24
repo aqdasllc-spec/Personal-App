@@ -214,6 +214,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: Routes.settings,
                 builder: (_, _) => const SettingsPage(),
+                routes: [
+                  GoRoute(
+                    path: ':part',
+                    parentNavigatorKey: _rootKey,
+                    builder: (_, s) => SettingsPartPage(SettingsPart.values.asNameMap()[s.pathParameters['part']] ?? SettingsPart.appearance),
+                  ),
+                ],
               ),
             ],
           ),

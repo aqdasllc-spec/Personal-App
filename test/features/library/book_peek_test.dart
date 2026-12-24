@@ -141,10 +141,9 @@ void main() {
     env.covers.bytes = fakePng;
     ProviderScope.containerOf(t.element(find.byType(NavigationBar))).invalidate(coverBytesProvider); // e.g. next visit
     // a fresh start (cache empty): renders once and writes the file
-    await t.tap(find.byTooltip('Grid'));
     await io(t);
     await waitFor(t, find.byKey(Key('cover-${b.id}')));
-    expect(find.byKey(Key('cover-${b.id}')), findsOneWidget, reason: 'the grid tile now shows the real first page');
+    expect(find.byKey(Key('cover-${b.id}')), findsWidgets, reason: 'the grid tile now shows the real first page');
     await t.longPress(find.byKey(Key('book-${b.id}')));
     await io(t);
     await waitFor(t, find.byKey(const Key('peek-image')));
@@ -155,7 +154,7 @@ void main() {
 
   testWidgets('works in grid and list views too', (t) async {
     final (_, b) = await open(t);
-    for (final view in ['Grid', 'List']) {
+    for (final view in ['List', 'Covers']) {
       await t.tap(find.byTooltip(view));
       await io(t);
       await t.longPress(find.byKey(Key('book-${b.id}')));

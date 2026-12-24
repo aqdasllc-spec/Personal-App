@@ -24,6 +24,7 @@ class MainActivity : AudioServiceFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         takePdf(intent)?.let { pendingPdf = it }
+        MasjidQuiet.opened(applicationContext)
         super.onCreate(savedInstanceState)
     }
 
@@ -102,6 +103,38 @@ class MainActivity : AudioServiceFragmentActivity() {
                 }
             } catch (e: Exception) {
                 result.error("update", e.message, null)
+            }
+        }
+        // "Quiet at the masjid".
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/masjid").setMethodCallHandler { call, result ->
+            fun id() = call.argument<String>("id")!!
+            fun done(problem: String?) = result.success(MasjidQuiet.state(this) + ("problem" to problem))
+            try {
+                when (call.method) {
+                    "state" -> done(null)
+                    "refresh" -> { MasjidQuiet.register(this); done(null) }
+                    "configure" -> {
+                        MasjidQuiet.configure(this, call.argument<Boolean>("enabled")!!, call.argument<Boolean>("silent")!!, call.argument<Int>("radius")!!)
+                        done(null)
+                    }
+                    "find" -> MasjidQuiet.find(this) { done(it) }
+                    "addHere" -> MasjidQuiet.addHere(this, call.argument<String>("name") ?: "") { done(it) }
+                    "off" -> { MasjidQuiet.setOff(this, id(), call.argument<Boolean>("off")!!); done(null) }
+                    "remove" -> { MasjidQuiet.remove(this, id()); done(null) }
+                    // the answers arrive when the app is in front again: the page then asks for "state"
+                    "askFine" -> {
+                        requestPermissions(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION), 7301)
+                        done(null)
+                    }
+                    "askBackground" -> {
+                        if (Build.VERSION.SDK_INT >= 29) requestPermissions(arrayOf(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION), 7302)
+                        done(null)
+                    }
+                    "askPolicy" -> { open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); done(null) }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("masjid", e.message, null)
             }
         }
         // Prayer alarms: phones that "optimise" an app's battery may hold its alarms back.

@@ -44,6 +44,8 @@ void main() {
     await t.tap(find.byKey(const Key('welcome-next')));
     await io(t, rounds: 4);
     expect(find.text('Welcome to Auraaq'), findsNothing);
+    await t.tap(find.byKey(const Key('app-password-later'))); // a password is offered once, never forced
+    await io(t, rounds: 4);
     expect(find.byKey(const Key('home-quick-add')), findsOneWidget, reason: 'back on Home');
     expect(await t.runAsync(() => env.store.state('welcome_done')), '1');
     await end(t);
@@ -103,6 +105,7 @@ void main() {
     await io(t);
     await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Settings')));
     await io(t);
+    await openSettingsPart(t, 'help');
     await t.scrollUntilVisible(find.byKey(const Key('settings-tips')), 300, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.byKey(const Key('settings-tips')));
     await t.pump();

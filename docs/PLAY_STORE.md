@@ -50,6 +50,9 @@ an APK installed by hand and the Play version cannot replace each other (Android
 | `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Playing Quran recitation with the screen off (with lock-screen controls), and sounding the prayer alarm until the user stops it. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Some phones hold back alarms of apps under battery optimisation, so prayer alarms came late or not at all. The user is asked once, from the prayer reminders card, with an explanation; the app works without it. |
 | `ACCESS_COARSE_LOCATION` | To calculate prayer times and the Qibla direction for where the user is. Only when the user taps "Use my location"; the place can also be typed. The location stays on the phone. |
+| `ACCESS_FINE_LOCATION`, `ACCESS_BACKGROUND_LOCATION` | *Quiet at the masjid*: the phone notices, with the app closed, that the user arrived at a masjid and switches to vibrate. Off until the user turns it on; an explanation is shown before the permission is asked. **Google must approve this**: a declaration form and a short video of the feature are needed, and it can be refused. |
+| `ACCESS_NOTIFICATION_POLICY` | Only for the *Silent* choice of the same feature. |
+| `REQUEST_INSTALL_PACKAGES` | The in-app updater for hand-installed APKs. **Must be left out of the Play build**: Play apps may only update through Play. |
 | `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE`, `WAKE_LOCK` | Reminders (planner, prayer, ayah of the day), kept after a restart. |
 | `USE_BIOMETRIC` | The optional app lock. |
 
@@ -57,20 +60,22 @@ an APK installed by hand and the Play version cannot replace each other (Android
 
 ## 5. Data safety form
 
-- **Data collected:** only if the user signs in to sync: email address (account), and the user's own content
+- **Data collected:** the published build has no account, so none. A build with a cloud address, only if the user signs in to sync: email address (account), and the user's own content
   (books, notes, tasks, settings), stored in the user's own Supabase project and used only to sync between their
   devices. Not shared with anyone, not used for ads or analytics. Encrypted in transit (HTTPS).
-- **Location:** approximate location is used on the device only (prayer times, Qibla); it is **not collected**
-  (never sent anywhere).
+- **Location:** used on the device (prayer times, Qibla, quiet at the masjid). Only if *Quiet at the masjid* is on, the place
+  rounded to about a kilometre is sent to OpenStreetMap's Overpass service to look up masjids; declare this as
+  approximate location, shared, optional.
 - **Users can delete their data:** yes (remove books / sign out / delete the account's data from the project).
 - **No ads, no analytics, no tracking.**
 
 ## 6. Privacy policy (draft; publish it at a public web address, e.g. a GitHub Pages page)
 
-> **Auraaq privacy policy.** Auraaq keeps your books, notes, tasks and settings on your phone. If you choose to sign
-> in, they are copied to your own cloud storage so your devices stay in step; nobody else can read them. Auraaq uses
+> **Auraaq privacy policy.** Auraaq keeps your books, notes, tasks and settings on your phone. There is no account. Auraaq uses
 > your approximate location only on your phone, to work out prayer times and the Qibla, and only after you ask it
-> to. Quran recitation and tafsir are downloaded from public sources (cdn.islamic.network, and the Tafsir API on
+> to. If you turn on Quiet at the masjid, it also
+> uses your location while the app is closed, and asks OpenStreetMap for the masjids around your place, rounded to about
+> a kilometre. Quran recitation and tafsir are downloaded from public sources (cdn.islamic.network, and the Tafsir API on
 > GitHub / jsDelivr) without sending anything about you. There are no ads, no analytics and no tracking. Contact:
 > (your email).
 

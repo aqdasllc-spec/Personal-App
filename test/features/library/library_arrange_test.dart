@@ -42,7 +42,7 @@ Future<void> end(WidgetTester t) async {
 }
 
 /// Four books shown newest first: Delta, Charlie, Bravo, Alpha, and one shelf "Work".
-Future<(TestEnv, Map<String, String>)> open(WidgetTester t, {String view = 'List'}) async {
+Future<(TestEnv, Map<String, String>)> open(WidgetTester t, {String? view = 'List'}) async {
   t.view.physicalSize = const Size(411, 1200); // tall: rows stay clear of the auto-scroll zones at the list's edges
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
@@ -64,7 +64,7 @@ Future<(TestEnv, Map<String, String>)> open(WidgetTester t, {String view = 'List
   await io(t);
   await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')));
   await io(t);
-  await t.tap(find.byTooltip(view));
+  if (view != null) await t.tap(find.byTooltip(view));
   await io(t);
   return (env, ids);
 }
@@ -123,7 +123,7 @@ void main() {
   testWidgets('pen button: books wiggle, the preview card is off, Done stops it', (t) async {
     final (_, ids) = await open(t);
     expect(find.byType(Wiggle), findsNothing);
-    await t.tap(find.byKey(const Key('library-edit')));
+    await tapLibraryMenu(t, 'library-edit');
     await io(t, rounds: 3);
     expect(find.byKey(const Key('edit-bar')), findsOneWidget);
     expect(find.byType(Wiggle), findsNWidgets(4), reason: 'every book wiggles');
@@ -143,7 +143,7 @@ void main() {
   testWidgets('drag a book onto another: it takes that place; the order is saved and becomes "My order"', (t) async {
     final (env, ids) = await open(t);
     expect(shown(t, ids), ['Delta', 'Charlie', 'Bravo', 'Alpha']);
-    await t.tap(find.byKey(const Key('library-edit')));
+    await tapLibraryMenu(t, 'library-edit');
     await io(t, rounds: 3);
     await drag(t, book(ids, 'Delta'), book(ids, 'Bravo'));
     expect(shown(t, ids), ['Charlie', 'Bravo', 'Delta', 'Alpha']);
@@ -161,13 +161,13 @@ void main() {
 
   testWidgets('the order is kept after leaving rearrange mode and when switching views', (t) async {
     final (_, ids) = await open(t);
-    await t.tap(find.byKey(const Key('library-edit')));
+    await tapLibraryMenu(t, 'library-edit');
     await io(t, rounds: 3);
     await drag(t, book(ids, 'Alpha'), book(ids, 'Delta'));
     await t.tap(find.byKey(const Key('edit-done')));
     await io(t, rounds: 3);
     expect(shown(t, ids), ['Alpha', 'Delta', 'Charlie', 'Bravo']);
-    await t.tap(find.byTooltip('Grid'));
+    await t.tap(find.byTooltip('Covers'));
     await io(t, rounds: 3);
     await t.tap(find.byTooltip('List'));
     await io(t, rounds: 3);
@@ -177,7 +177,7 @@ void main() {
 
   testWidgets('drop a book on a shelf name to move it there; on All books to take it off; on Favourites to star it', (t) async {
     final (env, ids) = await open(t);
-    await t.tap(find.byKey(const Key('library-edit')));
+    await tapLibraryMenu(t, 'library-edit');
     await io(t, rounds: 3);
     await drag(t, book(ids, 'Charlie'), find.byKey(Key('chip-shelf-${ids['#shelf']}')));
     var rows = {for (final b in (await t.runAsync(() => env.db.select(env.db.books).get()))!) b.title: b};
@@ -198,7 +198,7 @@ void main() {
     final (env, ids) = await open(t);
     await t.enterText(find.byKey(const Key('library-search')), 'a'); // Alpha, Bravo, Charlie, Delta all contain "a"
     await io(t, rounds: 3);
-    await t.tap(find.byKey(const Key('library-edit')));
+    await tapLibraryMenu(t, 'library-edit');
     await io(t, rounds: 3);
     expect(find.textContaining('Clear the search and filters'), findsOneWidget);
     await drag(t, book(ids, 'Delta'), find.byKey(Key('chip-shelf-${ids['#shelf']}')));
@@ -214,7 +214,7 @@ void main() {
   testWidgets('screen readers get "Move earlier / Move later" on every book', (t) async {
     final sem = t.ensureSemantics();
     final (_, ids) = await open(t);
-    await t.tap(find.byKey(const Key('library-edit')));
+    await tapLibraryMenu(t, 'library-edit');
     await io(t, rounds: 3);
     final node = t.getSemantics(find.bySemanticsLabel(RegExp(r'Alpha\. Rearranging')));
     final later = node.getSemanticsData().customSemanticsActionIds!;
@@ -233,7 +233,7 @@ void main() {
   testWidgets('tap a book, then use the arrow buttons to move it earlier or later', (t) async {
     final (env, ids) = await open(t);
     expect(shown(t, ids), ['Delta', 'Charlie', 'Bravo', 'Alpha']);
-    await t.tap(find.byKey(const Key('library-edit')));
+    await tapLibraryMenu(t, 'library-edit');
     await io(t, rounds: 3);
     expect(find.byKey(const Key('edit-left')), findsNothing, reason: 'no arrows until a book is picked');
     await t.tap(book(ids, 'Delta'));
@@ -264,7 +264,7 @@ void main() {
     expect(find.text('Move "Bravo"'), findsOneWidget, reason: 'picking another book switches');
     await t.tap(find.byKey(const Key('edit-done')));
     await io(t, rounds: 3);
-    await t.tap(find.byKey(const Key('library-edit')));
+    await tapLibraryMenu(t, 'library-edit');
     await io(t, rounds: 3);
     expect(find.byKey(const Key('edit-left')), findsNothing, reason: 'leaving rearrange mode forgets the pick');
     await end(t);
@@ -274,7 +274,7 @@ void main() {
     final (_, ids) = await open(t);
     await t.enterText(find.byKey(const Key('library-search')), 'a');
     await io(t, rounds: 3);
-    await t.tap(find.byKey(const Key('library-edit')));
+    await tapLibraryMenu(t, 'library-edit');
     await io(t, rounds: 3);
     await t.tap(book(ids, 'Charlie'));
     await io(t, rounds: 3);
@@ -283,12 +283,12 @@ void main() {
     await end(t);
   });
 
-  testWidgets('shelf view and grid view work the same way', (t) async {
-    for (final view in ['Shelf', 'Grid']) {
+  testWidgets('cover view and list view work the same way', (t) async {
+    for (final view in [null, 'List']) {
       final (_, ids) = await open(t, view: view);
-      await t.tap(find.byKey(const Key('library-edit')));
+      await tapLibraryMenu(t, 'library-edit');
       await io(t, rounds: 3);
-      expect(find.byType(Wiggle), findsNWidgets(4), reason: view);
+      expect(find.byType(Wiggle), findsNWidgets(4), reason: view ?? 'Covers');
       await drag(t, book(ids, 'Delta'), book(ids, 'Alpha'));
       await t.tap(find.byKey(const Key('edit-done')));
       await io(t, rounds: 3);

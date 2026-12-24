@@ -44,7 +44,9 @@ Future<void> main() async {
   // If the user enabled app lock but this device can no longer authenticate (biometrics removed,
   // no passcode), starting locked would lock them out of their own data: start unlocked and off.
   var lockEnabled = (await store.state('app_lock_enabled')) == '1';
-  if (lockEnabled && !await authenticator.isAvailable()) {
+  final savedPassword = await store.state('app_password');
+  final password = (savedPassword ?? '').isEmpty ? null : savedPassword;
+  if (lockEnabled && password == null && !await authenticator.isAvailable()) {
     lockEnabled = false;
     await store.setState('app_lock_enabled', '0');
   }
@@ -90,6 +92,8 @@ Future<void> main() async {
             startEnabled: lockEnabled,
             persistEnabled: (v) =>
                 store.setState('app_lock_enabled', v ? '1' : '0'),
+            password: password,
+            persistPassword: (v) => store.setState('app_password', v ?? ''),
           ),
         ),
         syncControllerProvider.overrideWith(

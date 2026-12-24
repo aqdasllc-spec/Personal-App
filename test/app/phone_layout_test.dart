@@ -94,6 +94,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Settings')));
       await settle(t);
+      await openSettingsPart(t, 'appearance');
       await t.scrollUntilVisible(find.text('Screen rotation'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('Screen rotation'), findsOneWidget);
       await t.ensureVisible(find.text('Portrait'));
@@ -102,7 +103,7 @@ void main() {
       await settle(t);
       expect(lock.applied, [RotationMode.portrait]);
       expect(await t.runAsync(() => env.store.state('rotation_mode')), 'portrait');
-      await t.tap(find.text('Auto'));
+      await t.tap(find.descendant(of: find.byKey(const Key('rotation')), matching: find.text('Auto')));
       await settle(t);
       expect(lock.applied.last, RotationMode.auto);
       expect(await t.runAsync(() => loadRotationMode(env.store.state)), RotationMode.auto);

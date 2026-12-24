@@ -58,7 +58,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('adding PDFs shows spines, reports duplicates and unreadable files', (t) async {
+  testWidgets('adding PDFs shows covers, reports duplicates and unreadable files', (t) async {
     final e = await open(t);
     final a = makePdf('Atomic_Habits.pdf', 300);
     final broken = File('${Directory.systemTemp.createTempSync('pick').path}/bad.pdf')..writeAsStringSync('nope');
@@ -92,9 +92,10 @@ void main() {
     expect(find.textContaining('No book matches'), findsOneWidget);
     await t.tap(find.byTooltip('Clear search'));
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Grid'));
+    await t.tap(find.byTooltip('Covers'));
     await t.pumpAndSettle();
-    expect(find.text('Alpha'), findsOneWidget);
+    expect(find.byKey(const Key('library-covers')), findsOneWidget);
+    expect(find.text('Alpha'), findsWidgets);
     await t.ensureVisible(find.text('Favourites')); // the chip row is short on a phone: scroll the chip into view first
     await t.pumpAndSettle();
     await t.tap(find.text('Favourites'));
@@ -139,7 +140,7 @@ void main() {
 
   testWidgets('a new shelf is created and selected; adding while on it files the book there', (t) async {
     final e = await open(t);
-    await t.tap(find.byKey(const Key('library-new-shelf')));
+    await tapLibraryMenu(t, 'library-new-shelf');
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('name-field')), 'Work');
     await t.tap(find.byKey(const Key('name-ok')));
@@ -178,7 +179,7 @@ void main() {
     for (final s in [const Size(1200, 800), const Size(850, 390)]) {
             final e = await open(t, w: s.width, h: s.height);
       await addBooks(t, e, [for (var i = 0; i < 14; i++) makePdf('Book_$i.pdf', 30 + i * 20)]);
-      for (final tip in ['Shelf', 'Grid', 'List']) {
+      for (final tip in ['List', 'Covers']) {
         await t.tap(find.byTooltip(tip));
         await t.pumpAndSettle();
       }

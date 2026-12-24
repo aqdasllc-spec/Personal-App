@@ -143,7 +143,7 @@ void main() {
       await io(t);
       await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Settings')));
       await io(t);
-      await t.scrollUntilVisible(find.text('Storage'), 300, scrollable: find.byType(Scrollable).first);
+      await openSettingsPart(t, 'storage');
       await io(t, rounds: 15); // the storage figures are read from disk (real time) once the section is on screen
       await t.drag(find.byType(Scrollable).first, const Offset(0, -120));
       await io(t, rounds: 4);

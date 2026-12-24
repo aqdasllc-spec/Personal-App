@@ -58,6 +58,7 @@ Future<(TestEnv, Fakes)> open(WidgetTester t, {Future<void> Function(TestEnv)? s
   await settleB(t);
   await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(start)));
   await settleB(t);
+  if (start == 'Settings') await openSettingsPart(t, 'backup');
   return (env, f);
 }
 

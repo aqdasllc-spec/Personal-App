@@ -59,7 +59,7 @@ Future<List<BookRow>> rows(WidgetTester t, TestEnv e) async => (await t.runAsync
 Set<String> removedTitles(List<BookRow> r) => {for (final b in r) if (b.deletedAt != null) b.title};
 
 Future<void> select(WidgetTester t, Map<String, String> ids, List<String> titles) async {
-  await t.tap(find.byKey(const Key('library-select')));
+  await tapLibraryMenu(t, 'library-select');
   await io(t, rounds: 3);
   for (final title in titles) {
     await t.tap(find.byKey(Key('book-${ids[title]}')));
@@ -144,7 +144,7 @@ void main() {
 
     testWidgets('press and hold a book, slide over others: all of them are selected', (t) async {
       final (_, ids, _) = await open(t);
-      await t.tap(find.byKey(const Key('library-select')));
+      await tapLibraryMenu(t, 'library-select');
       await io(t, rounds: 3);
       // newest first: Delta, Charlie, Bravo, Alpha
       await hold(t, find.byKey(Key('book-${ids['Delta']}')), find.byKey(Key('book-${ids['Bravo']}')));

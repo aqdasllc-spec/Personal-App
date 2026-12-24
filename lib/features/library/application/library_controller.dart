@@ -200,7 +200,7 @@ final shelvesProvider = StreamProvider<List<ShelfRow>>(
   (ref) => ref.watch(libraryRepositoryProvider).watchShelves(),
 );
 
-enum LibraryView { shelf, grid, list }
+enum LibraryView { grid, list }
 
 /// Which books are listed: everything, favourites, recently opened, or one shelf.
 sealed class LibraryFilter {
@@ -274,7 +274,7 @@ ReadStatus statusOf(BookRow b) {
 
 class LibraryUi {
   const LibraryUi({
-    this.view = LibraryView.shelf,
+    this.view = LibraryView.grid,
     this.filter = const AllBooks(),
     this.query = '',
     this.sort = LibrarySort.added,
@@ -610,77 +610,6 @@ class HomeReadingOrder extends Notifier<String> {
 final homeReadingOrderProvider = NotifierProvider<HomeReadingOrder, String>(
   HomeReadingOrder.new,
 );
-
-/// How the Library's Shelf view looks. Chosen in Settings, remembered on this device.
-enum ShelfStyle {
-  classic('Classic', 'Rows of spines on open shelves'),
-  turning('Turning books', 'Tap a spine and the book turns to show its cover'),
-  cabinets('Glass cabinets', 'Each shelf is a glass cabinet; tap one to open its doors'),
-  carousel('Cover carousel', 'Covers stand in a 3D row; swipe and the middle one faces you');
-
-  const ShelfStyle(this.label, this.description);
-  final String label, description;
-}
-
-class ShelfStyleController extends Notifier<ShelfStyle> {
-  static const key = 'shelf_style';
-  @override
-  ShelfStyle build() {
-    Future.microtask(() async {
-      try {
-        final v = await ref.read(syncedStoreProvider).state(key);
-        final s = ShelfStyle.values.where((x) => x.name == v).firstOrNull;
-        if (s != null) state = s;
-      } catch (_) {}
-    });
-    return ShelfStyle.classic;
-  }
-
-  void set(ShelfStyle s) {
-    state = s;
-    try {
-      ref.read(syncedStoreProvider).setState(key, s.name);
-    } catch (_) {}
-  }
-}
-
-final shelfStyleProvider = NotifierProvider<ShelfStyleController, ShelfStyle>(ShelfStyleController.new);
-
-/// An on/off choice for the Library's look, remembered on this device (on unless turned off).
-class _LookSwitch extends Notifier<bool> {
-  _LookSwitch(this.key);
-  final String key;
-  @override
-  bool build() {
-    Future.microtask(() async {
-      try {
-        final v = await ref.read(syncedStoreProvider).state(key);
-        if (v == '0') state = false;
-      } catch (_) {}
-    });
-    return true;
-  }
-
-  void set(bool on) {
-    state = on;
-    try {
-      ref.read(syncedStoreProvider).setState(key, on ? '1' : '0');
-    } catch (_) {}
-  }
-}
-
-/// Searching on the shelf dims the other books and lights up the matches where they stand (instead of hiding the rest).
-final spotlightProvider = NotifierProvider<_LookSwitch, bool>(() => _LookSwitch('shelf_spotlight'));
-
-/// Spines show a ribbon at the reading position, dust on books not opened for months, a gold band when finished.
-final ribbonsProvider = NotifierProvider<_LookSwitch, bool>(() => _LookSwitch('shelf_ribbons'));
-
-/// How dusty a book looks: 0 (opened in the last 45 days) up to 0.5 (untouched for about a year).
-double dustOf(BookRow b, DateTime now) {
-  final last = b.lastOpenedAt ?? b.addedAt;
-  final days = (now.millisecondsSinceEpoch - last) / Duration.millisecondsPerDay;
-  return ((days - 45) / 640).clamp(0.0, 0.5);
-}
 
 double readingProgress(BookRow b) =>
     b.pageCount <= 0 ? 0 : (b.lastPage / b.pageCount).clamp(0.0, 1.0);

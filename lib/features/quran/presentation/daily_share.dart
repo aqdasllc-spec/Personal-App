@@ -52,11 +52,12 @@ class _DailyShareSheetState extends ConsumerState<_DailyShareSheet> {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       final dir = await ref.read(backupTempDirProvider)();
+      await dir.create(recursive: true);
       final f = File('${dir.path}/$name.png');
       await f.writeAsBytes(png!.buffer.asUint8List(), flush: true);
       await ref.read(shareFileProvider)(f, subject);
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not make the picture: $e')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not share the picture. Please try again.')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

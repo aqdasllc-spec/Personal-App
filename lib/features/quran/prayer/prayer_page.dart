@@ -14,6 +14,8 @@ import 'islamic.dart';
 import 'islamic_dates_page.dart';
 import 'prayer.dart';
 import 'prayer_cards.dart';
+import 'masjid_quiet.dart';
+import 'masjid_quiet_page.dart';
 import 'prayer_place_page.dart';
 import 'prayer_providers.dart';
 import 'prayer_reminders_page.dart';
@@ -59,6 +61,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
     final owed = ref.watch(prayerLogProvider).owedTotal;
     final problem = ref.watch(prayerRingProblemProvider) != null || (s.hasReminders && ref.watch(batteryUnrestrictedProvider).value == false);
     final today = DateTime(now.year, now.month, now.day);
+    final quiet = ref.watch(masjidQuietProvider);
     final date = upcomingIslamicDates(today, s.hijriOffset).firstOrNull;
     final bells = s.alerts.length;
     final reminders = [
@@ -103,6 +106,15 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
                 subtitle: problem ? 'Needs a look: they may not come' : (reminders.isEmpty ? 'Off' : reminders),
                 alert: problem,
                 onTap: () => _open(PrayerRemindersPage(now: widget.now)),
+              ),
+            if (ref.watch(masjidPortProvider).available)
+              LinkRow(
+                key: const Key('masjid-open'),
+                icon: Icons.do_not_disturb_on_outlined,
+                title: 'Quiet at the masjid',
+                subtitle: !quiet.enabled ? 'Off' : (quiet.allowed ? (quiet.silent ? 'Silent' : 'Vibrate') : 'Needs your permission'),
+                alert: quiet.enabled && !quiet.allowed,
+                onTap: () => _open(const MasjidQuietPage()),
               ),
             LinkRow(
               key: const Key('dates-open'),

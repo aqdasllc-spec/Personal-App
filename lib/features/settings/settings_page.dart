@@ -2,14 +2,16 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
+import '../../app/router.dart';
 import '../../design_system/components.dart';
 import '../../design_system/tokens.dart';
 import '../auth/auth_repository.dart';
-import '../library/application/library_controller.dart';
 import '../update/update.dart';
 import '../update/update_ui.dart';
+import '../security/app_password_page.dart';
 import 'appearance_tiles.dart';
 import 'backup_tiles.dart';
 import 'notifications_tiles.dart';
@@ -17,34 +19,102 @@ import '../welcome/welcome_page.dart';
 import 'storage_tiles.dart';
 import 'rotation.dart';
 
-/// Phase 1 settings: only what actually works today (account, sync, app lock).
-/// Backup, appearance, AI and notifications are added with their features.
+/// One page of Settings.
+enum SettingsPart {
+  security('App password', Icons.lock_outline),
+  appearance('Appearance', Icons.palette_outlined),
+  notifications('Reminders', Icons.notifications_none),
+  backup('Backup', Icons.save_alt),
+  storage('Storage', Icons.sd_storage_outlined),
+  account('Account and sync', Icons.sync),
+  updates('App updates', Icons.system_update_alt),
+  help('Help', Icons.help_outline);
+
+  const SettingsPart(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
+
+/// Settings: a short list; every row opens its own page.
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = Theme.of(context).textTheme;
-    final session =
-        ref.watch(sessionProvider).value ??
-        ref.watch(authRepositoryProvider).current;
-    final sync = ref.watch(syncControllerProvider);
-    final lock = ref.watch(appLockProvider);
-    final rotation = ref.watch(rotationProvider);
-    final shelfStyle = ref.watch(shelfStyleProvider);
-    final mobile =
-        defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS;
-
-    String when(DateTime? d) =>
-        d == null ? 'never' : '${d.toLocal()}'.split('.').first;
-
+    final c = context.colors, t = Theme.of(context).textTheme;
+    final cloud = ref.read(authRepositoryProvider).cloudAvailable;
+    final updates = ref.watch(updateProvider.select((s) => s.app != null));
+    final parts = [
+      for (final p in SettingsPart.values)
+        if ((p != SettingsPart.account || cloud) && (p != SettingsPart.updates || updates)) p,
+    ];
     return ListView(
-      padding: const EdgeInsets.all(Space.s24),
+      padding: const EdgeInsets.fromLTRB(Space.s16, Space.s24, Space.s16, Space.s24),
       children: [
         Text('Settings', style: t.displaySmall),
-        const SizedBox(height: Space.s24),
-        _Section('Account', [
+        const SizedBox(height: Space.s16),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final (i, p) in parts.indexed) ...[
+                if (i > 0) Divider(height: 1, indent: 56, color: c.border),
+                ListTile(
+                  key: Key('settings-${p.name}'),
+                  leading: Icon(p.icon, color: c.accent),
+                  title: Text(p.label),
+                  trailing: Icon(Icons.chevron_right, color: c.textMuted),
+                  onTap: () => context.push('${Routes.settings}/${p.name}'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class SettingsPartPage extends ConsumerWidget {
+  const SettingsPartPage(this.part, {super.key});
+  final SettingsPart part;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mobile = defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+    return Scaffold(
+      appBar: AppBar(title: Text(part.label)),
+      body: SafeArea(
+        child: ListView(
+          key: const Key('settings-part'),
+          padding: const EdgeInsets.all(Space.s16),
+          children: [
+            for (final group in switch (part) {
+              SettingsPart.security => const [[AppPasswordTiles()]],
+              SettingsPart.appearance => [
+                const [AppearanceTiles()],
+                if (mobile) _display(context, ref),
+              ],
+              SettingsPart.notifications => const [[NotificationsTiles()]],
+              SettingsPart.backup => const [[BackupTiles()]],
+              SettingsPart.storage => const [[StorageTiles()]],
+              SettingsPart.account => [_account(context, ref), _sync(context, ref)],
+              SettingsPart.updates => const [[UpdateTiles()]],
+              SettingsPart.help => const [[HelpTiles()]],
+            })
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.s16),
+                child: Card(child: Column(children: group)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _account(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(sessionProvider).value ?? ref.watch(authRepositoryProvider).current;
+    return [
           ListTile(
             title: Text(switch (session) {
               SignedInSession s => s.email,
@@ -79,8 +149,13 @@ class SettingsPage extends ConsumerWidget {
               ],
             ),
           ),
-        ]),
-        _Section('Sync', [
+        ];
+  }
+
+  List<Widget> _sync(BuildContext context, WidgetRef ref) {
+    final sync = ref.watch(syncControllerProvider);
+    String when(DateTime? d) => d == null ? 'never' : '${d.toLocal()}'.split('.').first;
+    return [
           ListTile(
             title: const Text('Status'),
             // below the title, so a long status (or very large text) never squeezes the row
@@ -103,10 +178,12 @@ class SettingsPage extends ConsumerWidget {
                 ? null
                 : () => ref.read(syncControllerProvider.notifier).syncNow(),
           ),
-        ]),
-        const _Section('Appearance', [AppearanceTiles()]),
-        if (mobile)
-          _Section('Display', [
+        ];
+  }
+
+  List<Widget> _display(BuildContext context, WidgetRef ref) {
+    final rotation = ref.watch(rotationProvider);
+    return [
             Padding(
               padding: const EdgeInsets.all(Space.s16),
               child: Column(
@@ -145,84 +222,6 @@ class SettingsPage extends ConsumerWidget {
                 ],
               ),
             ),
-          ]),
-        _Section('Library', [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Space.s16, Space.s16, Space.s16, Space.s4),
-            child: Text('Shelf style', style: Theme.of(context).textTheme.bodyLarge),
-          ),
-          for (final st in ShelfStyle.values)
-            ListTile(
-              key: Key('shelf-style-${st.name}'),
-              leading: Icon(
-                st == shelfStyle ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                color: st == shelfStyle ? Theme.of(context).colorScheme.primary : null,
-              ),
-              title: Text(st.label),
-              subtitle: Text(st.description),
-              selected: st == shelfStyle,
-              onTap: () => ref.read(shelfStyleProvider.notifier).set(st),
-            ),
-          SwitchListTile(
-            key: const Key('shelf-spotlight'),
-            title: const Text('Spotlight search'),
-            subtitle: const Text('Searching on the shelf dims the other books and lights up the ones that match, where they stand'),
-            value: ref.watch(spotlightProvider),
-            onChanged: ref.read(spotlightProvider.notifier).set,
-          ),
-          SwitchListTile(
-            key: const Key('shelf-ribbons'),
-            title: const Text('Ribbons and dust'),
-            subtitle: const Text('A ribbon shows how far you have read, finished books get a gold band, and books you have not opened for a few months gather dust'),
-            value: ref.watch(ribbonsProvider),
-            onChanged: ref.read(ribbonsProvider.notifier).set,
-          ),
-        ]),
-        _Section('Notifications', const [NotificationsTiles()]),
-        _Section('Backup', const [BackupTiles()]),
-        _Section('Storage', const [StorageTiles()]),
-        if (ref.watch(updateProvider.select((s) => s.app != null))) _Section('App updates', const [UpdateTiles()]),
-        _Section('Help', const [HelpTiles()]),
-        _Section('Security', [
-          SwitchListTile(
-            title: const Text('App lock'),
-            subtitle: const Text(
-              'Require Face ID / fingerprint / Windows Hello / device passcode after the app was in the background.',
-            ),
-            value: lock.enabled,
-            onChanged: (v) async {
-              final ok = await ref.read(appLockProvider.notifier).setEnabled(v);
-              if (!ok && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Couldn\'t verify with this device, so app lock was left unchanged.',
-                    ),
-                  ),
-                );
-              }
-            },
-          ),
-        ]),
-      ],
-    );
+];
   }
-}
-
-class _Section extends StatelessWidget {
-  const _Section(this.title, this.children);
-  final String title;
-  final List<Widget> children;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.s24),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: Space.s8),
-        Card(child: Column(children: children)),
-      ],
-    ),
-  );
 }

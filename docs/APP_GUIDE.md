@@ -1,7 +1,7 @@
 # Auraaq — what's inside and where to find it
 
 Five tabs along the bottom (a side rail on tablets and desktop): **Home, Library, Planner, Vault, Settings**.
-Everything works offline. Signing in only adds syncing between your devices.
+Everything works offline and without an account. To move to another phone, use Settings → Backup.
 
 ---
 
@@ -21,8 +21,9 @@ Everything works offline. Signing in only adds syncing between your devices.
   - **Ring until I tap "I'm up"** for either one.
   - **Friday**: Jumu'ah before the khutbah, Surah Al-Kahf. **Every day**: *Did you pray?* (a quiet question with Prayed / Missed buttons; the answer fills the circles) and Surah Al-Mulk.
   - **Check that they come**: the next ones and whether the phone has them set, a full test in 2 minutes, and the phone's settings (Autostart on Xiaomi, Oppo and Vivo). Reminders are set three weeks ahead; opening Auraaq moves this on.
+- **Quiet at the masjid** (Android, a row on that page): about a minute after you arrive at a masjid the phone goes to **vibrate** (or silent), and the sound comes back when you leave. It finds the masjids near you on OpenStreetMap, using your place rounded to about a kilometre; you can add the one you are standing at, or leave one out. It needs *Location: Allow all the time*. A phone you had already made silent is left as it is.
 - **Islamic dates** (a row on that page): the next one with the days left, those after it, reminders the evening before (also for Monday and Thursday fasts and the white days), and the moon-sighting adjustment.
-- **Place and method** (the row with your city): your place, the calculation method (Karachi by default), Asr (Hanafi by default), and *Match my mosque* to move a time by minutes. Worked out on the phone; nothing is sent anywhere.
+- **Place and method** (the row with your city): your place, the calculation method (Karachi by default), Asr (Hanafi by default), and *Match my mosque* to move a time by minutes. Worked out on the phone; nothing is sent anywhere (only *Quiet at the masjid*, if you turn it on, asks the map).
 - **Qibla:** turn until the gold arc closes and the dial lights up; the phone may be held flat or upright. By day the dial also shows the **sun**: turn until it is at the top, and the real sun should be straight ahead. If it is not, tap **Set it by the sun**, point the phone at the sun and confirm; the compass is then corrected. On a phone without a compass, **Find it by the sun** shows the way. At night it says when the sun is back. If the compass is disturbed it says so.
 - **Home-screen widget** (Android: long-press the home screen → Widgets → Auraaq): the next prayer, its time and a live countdown.
 - **Khatm goal:** in the Quran, *Set a khatm goal* (7 to 60 days, from Al-Fatiha or from where you are): each day's pages, on track or how many pages behind, progress; it follows your reading by itself. Home shows today's pages under the Quran, and the **Reading** card shows the Quran pages read today next to the khatm progress.
@@ -47,9 +48,8 @@ Everything works offline. Signing in only adds syncing between your devices.
 ## Library
 - **Add PDFs** (the + button). Same file twice is detected. **Open with Auraaq:** tap a PDF in WhatsApp, Files, Gmail or a browser and choose Auraaq (or *Share* it to Auraaq): it is added to the Library and opened (if it is already there, that copy opens).
 - **More room for books:** the title, search and buttons slide away while you scroll down and come back as you scroll up.
-- **Shelf style** (Settings → Library): *Classic* (rows of spines), *Turning books* (tap a spine and the book turns to show its cover, with its progress in a card at the bottom; tap the cover or Read to open it, Put back to return it) or *Glass cabinets* (the Library opens on a wall of small glass cabinets, one per shelf plus *Unsorted*; tap one and its doors swing open onto two rows of books that turn the same way; the phone's Back closes the cabinet). While you search, filter, show favourites or rearrange, Glass cabinets shows the books on open shelves. *Cover carousel*: the covers stand in a 3D row; swipe, use the arrows or tap a side cover to bring it to the middle; the middle one shows its progress with More and Read. The **full-screen** button (top right) shows the covers as big as the screen allows, on a soft wash of the book's colour, with when you last read it; Close (or Back) returns to the shelf at the same book.
-- **Spotlight search** (Settings → Library, on by default): on the shelf, searching keeps every book in place, greys out the others and lights up the matches with a gold glow, and scrolls to the first one. Turn it off to have the search hide the other books instead (Grid, List and the carousel always do that).
-- **Ribbons and dust** (Settings → Library, on by default): a red ribbon runs down a spine as far as you have read; finished books get gold bands; books you have not opened for about two months start to gather dust (more the longer they wait).
+- **Covers:** your books stand as covers, two or three beside each other. The book you are reading is on top with **Continue**; a thin line under a cover shows how far you have read (gold when finished). The small button beside the number of books switches to a **list**.
+- **⋮ menu:** search inside all books, select several, rearrange, new shelf, add a whole folder.
 - **Shelves**: group books; the pen next to a shelf = *edit shelf* (books wiggle; drag them left/right to reorder).
 - **Tag colours**: Sort and filter → Tags → Manage → tap the circle by a tag to give it one of 8 colours; a coloured dot then shows on the filter chips and the book preview.
 - **Sort and filter** (recent, title, author, status, tags) and **Saved views**: pick a status and tags, tap *Save this view*, give it a name; tap the view later to bring those filters back (long-lived, up to 20).
@@ -108,10 +108,13 @@ Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. 
 
 ## Settings
 
+A short list; each row opens its own page.
+
+- **App password**: a password for the whole app, with your fingerprint if you like. After 5 wrong tries it makes you wait. Forgot it? The phone's own screen lock lets you set a new one.
 - **Appearance**: four colour schemes (Emerald, the default; Plum, Midnight, Ink), and Auto, Light or Dark. Auto follows the phone. **Book animation**: when the app opens, and when you open or finish a book; tap to skip it, or switch it off here.
-- **Account & sync**, **App lock** (fingerprint / PIN), **Rotation**. Light and dark follow your phone.
+- **Rotation** is under Appearance.
 - **Storage**: space used, recently removed books.
-- **Sync**: with an account, tasks and events sync as before, and now also your **highlights, bookmarks, drawings, tag colours and saved views** (the PDFs themselves only when you press Sync on a book).
+- **Account and sync** (only in builds made with a cloud address; the published app has none, so nothing leaves the phone): with an account, tasks and events sync as before, and now also your **highlights, bookmarks, drawings, tag colours and saved views** (the PDFs themselves only when you press Sync on a book).
 - **Backup**: save everything (books, notes, highlights, drawings, tag colours, scanned-page text) to a file; restore it later. **Moving from Folio or Auraq:** make a backup in the old app, then restore that file in Auraaq; the vault has its own backup in Vault settings.
 - **Help**: replay the welcome tour, gesture cheat-sheet.
 

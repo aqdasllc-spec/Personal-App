@@ -58,9 +58,9 @@ void main() {
       expect(find.text('Knowledge'), findsNothing);
       await t.tap(find.text('Settings').last);
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(find.text('App lock'), 200, scrollable: find.byType(Scrollable).first);
-      expect(find.text('App lock'), findsOneWidget);
       expect(find.text('On this phone only'), findsWidgets);
+      await openSettingsPart(t, 'security');
+      expect(find.text('Set an app password'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 1));
     });
@@ -169,6 +169,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.bySemanticsLabel('Settings').first);
       await t.pumpAndSettle();
+      await openSettingsPart(t, 'account');
       await t.tap(find.byKey(const Key('settings-sign-in')));
       await t.pumpAndSettle();
       expect(find.text('Welcome back'), findsOneWidget);
@@ -182,7 +183,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.bySemanticsLabel('Settings').first);
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('settings-sign-in')), findsNothing);
+      expect(find.byKey(const Key('settings-security')), findsOneWidget);
+      expect(find.byKey(const Key('settings-account')), findsNothing);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 1));
     });
@@ -195,6 +197,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.bySemanticsLabel('Settings').first);
       await t.pumpAndSettle();
+      await openSettingsPart(t, 'account');
       await t.tap(find.text('Sign out'));
       await t.pumpAndSettle();
       expect(find.text('Welcome back'), findsOneWidget);

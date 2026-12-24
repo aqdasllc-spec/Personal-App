@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../design_system/brand.dart';
 import '../../design_system/tokens.dart';
+import '../security/app_password_page.dart';
 
 const welcomeDoneKey = 'welcome_done';
 
@@ -34,7 +35,6 @@ const welcomeSteps = [
       'Press and hold a book for a preview of its first page.',
       'The pen button rearranges: drag books around or onto a shelf name.',
       'The checklist button selects several books at once to tag, move or remove.',
-      'The red / green badge on a book is optional cloud sync, one book at a time.',
     ],
   ),
   WelcomeStep(
@@ -241,6 +241,10 @@ class _WelcomeGateState extends ConsumerState<WelcomeGate> {
           fullscreenDialog: true,
           builder: (_) => const WelcomePage(),
         ),
+      );
+      if (!mounted || ref.read(appLockProvider).enabled) return;
+      await Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const AppPasswordPage(firstRun: true)),
       );
     } catch (_) {
       // the tour is a nicety; never block Home

@@ -57,7 +57,7 @@ class AdaptiveShell extends ConsumerWidget {
       children: [
         // the vault has its own header (it does not sync, so no sync sign either), and so has Home, which shows the
         // sync sign only when there is something to know
-        if (idx != vaultBranch && idx != 0) top,
+        if (idx != vaultBranch && idx != 0 && ref.read(authRepositoryProvider).cloudAvailable) top,
         Expanded(child: shell),
       ],
     );
@@ -249,7 +249,7 @@ class _TopBar extends ConsumerWidget {
           if (compact)
             Text('Auraaq', style: Theme.of(context).textTheme.titleLarge),
           const Spacer(),
-          Flexible(child: SyncChip(phase: status.phase, pending: status.pending)),
+          if (ref.read(authRepositoryProvider).cloudAvailable) Flexible(child: SyncChip(phase: status.phase, pending: status.pending)),
         ],
       ),
     );

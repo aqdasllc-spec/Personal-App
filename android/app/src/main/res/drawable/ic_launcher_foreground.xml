@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Made by tool/brand_icon.py -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.6624" android:scaleY="0.6624" android:translateX="20.880" android:translateY="20.880">
-        <path android:fillColor="#FFF4E3" android:pathData="M31 17H58L76 35V76A7 7 0 0 1 69 83H63V63C63 55 57 52 50 45C43 52 37 55 37 63V83H31A7 7 0 0 1 24 76V24A7 7 0 0 1 31 17Z" />
-        <path android:fillColor="#FFB547" android:pathData="M58 17L76 35H64A6 6 0 0 1 58 29Z" />
+    <group android:scaleX="0.6480" android:scaleY="0.6480" android:translateX="21.600" android:translateY="21.600">
+        <path android:pathData="M31.500 15H57L77 35V77.500A7.500 7.500 0 0 1 69.500 85H30.500A7.500 7.500 0 0 1 23 77.500V23.500A8.500 8.500 0 0 1 31.500 15Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="23" android:startY="15" android:endX="77" android:endY="85" android:startColor="#FFFBF2" android:endColor="#FBE6C6" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M57 15L77 35H64.500A7.500 7.500 0 0 1 57 27.500Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="57" android:startY="35" android:endX="77" android:endY="15" android:startColor="#FFC868" android:endColor="#F59A23" />
+            </aapt:attr>
+        </path>
+        <path android:fillColor="#3A1233" android:pathData="M36.500 85V60.500C36.500 51.500 42 46 50 40C58 46 63.500 51.500 63.500 60.500V85Z" />
+        <path android:pathData="M41.500 85V61.500C41.500 55 45 51 50 46.800C55 51 58.500 55 58.500 61.500V85Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="50" android:startY="46.8" android:endX="50" android:endY="85" android:startColor="#FFD98A" android:endColor="#F7A02B" />
+            </aapt:attr>
+        </path>
     </group>
 </vector>

@@ -552,6 +552,7 @@ void main() {
       final (_, sch) = await openPlanner(t);
       await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Settings')));
       await settleP(t);
+      await openSettingsPart(t, 'notifications');
       final scroll = find.byType(Scrollable).first;
       await t.scrollUntilVisible(find.byKey(const Key('notif-test-now')), 300, scrollable: scroll);
       await t.ensureVisible(find.byKey(const Key('notif-test-now')));

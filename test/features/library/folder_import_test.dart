@@ -73,7 +73,7 @@ void main() {
       addTearDown(() => root.deleteSync(recursive: true));
       final env = await openLibrary(t);
       env.pickedFolder = root.path;
-      await t.tap(find.byKey(const Key('library-add-folder')));
+      await tapLibraryMenu(t, 'library-add-folder');
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await io(t, rounds: 3);
       expect(find.textContaining('Found 3 PDF files'), findsOneWidget);
@@ -84,7 +84,7 @@ void main() {
       expect(rows.map((b) => b.pageCount).toSet(), {3, 5, 7});
 
       // the same folder again: nothing new
-      await t.tap(find.byKey(const Key('library-add-folder')));
+      await tapLibraryMenu(t, 'library-add-folder');
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await io(t, rounds: 3);
       await t.tap(find.byKey(const Key('folder-add-confirm')));
@@ -96,12 +96,12 @@ void main() {
     testWidgets('cancelling the picker, an unreadable folder and an empty folder each say what happened', (t) async {
       final env = await openLibrary(t);
       env.pickedFolder = null;
-      await t.tap(find.byKey(const Key('library-add-folder')));
+      await tapLibraryMenu(t, 'library-add-folder');
       await io(t, rounds: 3);
       expect(find.byType(AlertDialog), findsNothing);
 
       env.pickedFolder = '${Directory.systemTemp.path}/does-not-exist-${DateTime.now().microsecondsSinceEpoch}';
-      await t.tap(find.byKey(const Key('library-add-folder')));
+      await tapLibraryMenu(t, 'library-add-folder');
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await io(t, rounds: 3);
       expect(find.textContaining('Could not read that folder'), findsOneWidget);
@@ -109,7 +109,7 @@ void main() {
       final empty = Directory.systemTemp.createTempSync('empty_import');
       addTearDown(() => empty.deleteSync(recursive: true));
       env.pickedFolder = empty.path;
-      await t.tap(find.byKey(const Key('library-add-folder')));
+      await tapLibraryMenu(t, 'library-add-folder');
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
       await io(t, rounds: 3);
       expect(find.textContaining('No PDF files in that folder'), findsOneWidget);

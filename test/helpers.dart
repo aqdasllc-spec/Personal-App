@@ -47,6 +47,7 @@ import 'package:auraaq/data/sync/sync_service.dart';
 import 'package:auraaq/features/auth/auth_repository.dart';
 import 'package:auraaq/features/security/app_lock.dart';
 import 'package:auraaq/features/quran/application/quran_audio.dart';
+import 'package:auraaq/features/quran/prayer/masjid_quiet.dart';
 import 'package:auraaq/features/quran/prayer/battery.dart';
 import 'package:auraaq/features/quran/presentation/quran_style.dart' show QuranTranslation;
 import 'package:auraaq/features/library/application/open_with.dart';
@@ -136,6 +137,8 @@ class FakeReaderSystem implements ReaderSystem {
   @override
   void restore() => restores++;
 }
+
+const fastPasswordCheck = AppPasswordCheck(VaultCrypto(VaultKdf(memoryKiB: 64, iterations: 1, isolate: false)));
 
 class FakeAuthenticator implements Authenticator {
   bool available = true;
@@ -431,7 +434,7 @@ class TestEnv {
   final InMemoryTransport? transport;
   final FakeServer? server;
 
-  static Future<TestEnv> create({AppSession session = const LocalOnlySession(), bool lockEnabled = false, bool withSync = false, bool showWelcome = false}) async {
+  static Future<TestEnv> create({AppSession session = const LocalOnlySession(), bool lockEnabled = false, bool withSync = false, bool showWelcome = false, String? lockPassword}) async {
     quietDrift();
     final db = openInMemory();
     final store = await SyncedStore.open(db, deviceId: 'test-device');
@@ -439,10 +442,12 @@ class TestEnv {
     final server = withSync ? FakeServer() : null;
     final transport = withSync ? InMemoryTransport(server!) : null;
     return TestEnv._(db, store, FakeAuthenticator(), FakeAuthRepository(session), withSync ? SyncService(store, transport!) : null, transport, server)
-      .._lockEnabled = lockEnabled;
+      .._lockEnabled = lockEnabled || lockPassword != null
+      .._lockPassword = lockPassword == null ? null : await fastPasswordCheck.make(lockPassword);
   }
 
   bool _lockEnabled = false;
+  String? _lockPassword;
 
   /// Library test doubles: a temp folder, a fake page counter, a fake picker and a stub reader.
   late final Directory libraryDir = Directory.systemTemp.createTempSync('auraaq_lib');
@@ -507,6 +512,7 @@ class TestEnv {
   /// The table of contents every PDF has in tests (none unless a test sets it).
   List<PdfChapter> chapters = const [];
   final battery = FakeBattery();
+  final masjids = FakeMasjids();
 
   /// Replace the sync controller (e.g. to add sign-in gating).
   SyncController Function()? syncControllerFactory;
@@ -521,7 +527,7 @@ class TestEnv {
         syncServiceProvider.overrideWithValue(sync),
         authenticatorProvider.overrideWithValue(authenticator),
         bookShowProvider.overrideWith(() => BookShowController(enabled: bookAnimation, atStart: bookAnimationAtStart)),
-        appLockProvider.overrideWith(() => AppLockController(authenticator: authenticator, startEnabled: _lockEnabled)),
+        appLockProvider.overrideWith(() => AppLockController(authenticator: authenticator, startEnabled: _lockEnabled, password: _lockPassword, check: fastPasswordCheck)),
         syncControllerProvider.overrideWith(syncControllerFactory ?? () => SyncController(sync, interval: const Duration(days: 1))),
         libraryDirectoryProvider.overrideWithValue(libraryDir),
         cloudBooksProvider.overrideWithValue(cloud),
@@ -549,6 +555,7 @@ class TestEnv {
         }),
         pdfOutlineReaderProvider.overrideWithValue((_) async => chapters),
         batteryPortProvider.overrideWithValue(battery),
+        masjidPortProvider.overrideWithValue(masjids),
         pageThumbsBuilderProvider.overrideWithValue((context, {required file, required pageCount, required current, required bookmarked, required drawn, required onPick}) => PageThumbGrid(
               pageCount: pageCount,
               current: current,
@@ -633,7 +640,8 @@ class TestEnv {
 
   /// Overrides for tests that look at what was shared (not in [overrides]: the Backup and notes tests set their own).
   List<Override> get shareOverrides => [
-        backupTempDirProvider.overrideWithValue(() async => shareDir),
+        // like a fresh install: the folder is not there yet
+        backupTempDirProvider.overrideWithValue(() async => Directory('${shareDir.path}/new')),
         shareFileProvider.overrideWithValue((file, subject) async {
           sharedFiles.add((file.uri.pathSegments.last, subject, String.fromCharCodes(file.readAsBytesSync().take(5))));
           return true;
@@ -687,6 +695,39 @@ class FakeRinger implements PrayerRinger {
   Future<void> stop(int id) async {
     stopped.add(id);
     _ringing.add(const []);
+  }
+}
+
+class FakeMasjids implements MasjidPort {
+  bool on = false;
+  final calls = <String>[];
+  MasjidQuietState now = const MasjidQuietState();
+  MasjidQuietState _with({bool? enabled, bool? silent, int? radius, bool? fine, bool? background, List<Masjid>? masjids, String? problem}) => now = MasjidQuietState(
+    enabled: enabled ?? now.enabled,
+    silent: silent ?? now.silent,
+    radius: radius ?? now.radius,
+    fine: fine ?? now.fine,
+    background: background ?? now.background,
+    masjids: masjids ?? now.masjids,
+    problem: problem,
+  );
+  void allow({bool? fine, bool? background}) => _with(fine: fine, background: background);
+  String? nextProblem;
+  @override
+  bool get available => on;
+  @override
+  Future<MasjidQuietState?> call(String method, [Map<String, Object?> args = const {}]) async {
+    calls.add(method);
+    final p = nextProblem;
+    nextProblem = null;
+    return switch (method) {
+      'configure' => _with(enabled: args['enabled'] as bool, silent: args['silent'] as bool, radius: args['radius'] as int),
+      'find' => p != null ? _with(problem: p) : _with(masjids: [for (var i = 1; i <= 8; i++) Masjid(id: 'node-$i', name: i == 2 ? '' : 'Masjid $i')]),
+      'addHere' => _with(masjids: [Masjid(id: 'own-1', name: args['name'] as String, own: true), ...now.masjids]),
+      'off' => _with(masjids: [for (final m in now.masjids) m.id == args['id'] ? Masjid(id: m.id, name: m.name, own: m.own, off: args['off'] as bool) : m]),
+      'remove' => _with(masjids: [for (final m in now.masjids) if (m.id != args['id']) m]),
+      _ => _with(),
+    };
   }
 }
 
@@ -750,5 +791,32 @@ Future<void> deleteWhenFree(Directory d) async {
       if (i == 20) return; // only a temporary folder: the system clears it
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
+  }
+}
+
+/// Library: opens the ⋮ menu and taps one of its rows.
+Future<void> tapLibraryMenu(WidgetTester t, String key) async {
+  Future<void> settle() async {
+    for (var i = 0; i < 6; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  await t.tap(find.byKey(const Key('library-more')));
+  await settle();
+  await t.tap(find.byKey(Key(key)));
+  await settle();
+}
+
+/// On the Settings list: opens one of its pages (name as in SettingsPart).
+Future<void> openSettingsPart(WidgetTester t, String part) async {
+  final row = find.byKey(Key('settings-$part'));
+  await t.ensureVisible(row);
+  await t.pump(const Duration(milliseconds: 50));
+  await t.tap(row);
+  for (var i = 0; i < 6; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+    await t.pump(const Duration(milliseconds: 100));
   }
 }

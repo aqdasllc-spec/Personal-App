@@ -36,7 +36,7 @@ void main() {
     final env = await _env(t);
     await t.pumpWidget(env.app);
     expect(_book, findsOneWidget, reason: 'from the very first frame');
-    await t.pump(const Duration(milliseconds: 1400));
+    await t.pump(const Duration(milliseconds: 1550));
     expect(_of(t).read(bookShowProvider)!.turning, isFalse);
     await t.pump(const Duration(milliseconds: 150));
     await t.pump();
@@ -120,6 +120,7 @@ void main() {
     await io(t);
     await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Settings')));
     await io(t);
+    await openSettingsPart(t, 'appearance');
     await t.scrollUntilVisible(find.byKey(const Key('book-animation')), 200, scrollable: find.byType(Scrollable).hitTestable().first);
     await t.ensureVisible(find.byKey(const Key('book-animation')));
     await io(t);
@@ -136,7 +137,7 @@ void main() {
     for (final size in const [Size(320, 480), Size(411, 890), Size(1280, 720)]) {
       for (final p in AppPalette.values) {
         for (var i = 0; i <= 10; i++) {
-          await t.pumpWidget(Center(child: CustomPaint(size: size, painter: BookPainter(t: i / 10, palette: p, dark: i.isEven, clock: i / 3))));
+          await t.pumpWidget(Center(child: CustomPaint(size: size, painter: BookPainter(t: i / 10, palette: p, dark: i.isEven, bg: const Color(0xFFF5F6F1), into: i / 10))));
           expect(t.takeException(), isNull);
         }
       }

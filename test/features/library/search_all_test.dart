@@ -67,7 +67,7 @@ void main() {
 
     testWidgets('search all books: hits from text books and scanned books, grouped; a hit opens the reader at that page with the search ready', (t) async {
       await open(t);
-      await t.tap(find.byKey(const Key('library-search-all')));
+      await tapLibraryMenu(t, 'library-search-all');
       await io(t, rounds: 3);
       expect(find.text('Search and notes'), findsOneWidget);
       await t.enterText(find.byKey(const Key('search-all-field')), 'permit');
@@ -92,7 +92,7 @@ void main() {
 
     testWidgets('instant: results come while typing; a second search uses the text kept from the first (no PDF reading)', (t) async {
       final env = await open(t);
-      await t.tap(find.byKey(const Key('library-search-all')));
+      await tapLibraryMenu(t, 'library-search-all');
       await io(t, rounds: 3);
       await t.enterText(find.byKey(const Key('search-all-field')), 'permit'); // no Search pressed
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
@@ -111,7 +111,7 @@ void main() {
 
     testWidgets('too short a query, and a query with no hits, are explained', (t) async {
       await open(t);
-      await t.tap(find.byKey(const Key('library-search-all')));
+      await tapLibraryMenu(t, 'library-search-all');
       await io(t, rounds: 3);
       await t.enterText(find.byKey(const Key('search-all-field')), 'p');
       await t.testTextInput.receiveAction(TextInputAction.search);
@@ -132,7 +132,7 @@ void main() {
         final id = await repo.addHighlight(books[1].id, const HighlightDraft(page: 6, rects: [[0, 0, 1, 1]], text: 'second yellow passage'), color: 'yellow');
         await repo.setHighlightNote(id, 'check this later');
       });
-      await t.tap(find.byKey(const Key('library-search-all')));
+      await tapLibraryMenu(t, 'library-search-all');
       await io(t, rounds: 3);
       await t.tap(find.byKey(const Key('tab-all-highlights')));
       await io(t, rounds: 3);

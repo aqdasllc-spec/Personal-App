@@ -31,7 +31,7 @@ jobs:
         name: Is there something new to publish?
         env:
           GH_TOKEN: ${{ github.token }}
-          READY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEY_PROPERTIES != '' && secrets.SUPABASE_URL != '' && secrets.SUPABASE_PUBLISHABLE_KEY != '' }}
+          READY: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEY_PROPERTIES != '' }}
         run: |
           full=$(sed -n 's/^version: *//p' pubspec.yaml | tr -d '\r ')
           if ! [[ "$full" =~ ^[0-9]+(\.[0-9]+)*\+[0-9]+$ ]]; then echo "::error::pubspec.yaml: version must look like 1.2.0+15"; exit 1; fi
@@ -42,7 +42,7 @@ jobs:
             echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           if [ "$READY" != "true" ]; then
-            msg="Nothing published: add the secrets KEYSTORE_BASE64, KEY_PROPERTIES, SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY first."
+            msg="Nothing published: add the secrets KEYSTORE_BASE64 and KEY_PROPERTIES first."
             echo "go=false" >> "$GITHUB_OUTPUT"
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "::error::$msg"; exit 1; fi
             echo "::notice::$msg"; exit 0
@@ -87,12 +87,8 @@ jobs:
       - name: Build
         env:
           AURAAQ_KEY_PROPERTIES: ${{ runner.temp }}/signing/key.properties
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          case "$SUPABASE_PUBLISHABLE_KEY" in sb_secret_*) echo "::error::SUPABASE_PUBLISHABLE_KEY holds a secret key. Use the publishable one."; exit 1;; esac
-          flutter build apk --release --target-platform android-arm64 \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+        # no Supabase address or key on purpose: without them the app has no account and no cloud sync
+        run: flutter build apk --release --target-platform android-arm64
       - name: Remove the signing key
         if: always()
         run: rm -rf "$RUNNER_TEMP/signing"

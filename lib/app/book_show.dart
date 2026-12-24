@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,14 +8,14 @@ import 'router.dart';
 
 /// The three moments at which the book opens and closes.
 enum BookMoment {
-  /// The app starts: it opens, the name flies out, and the page turns to Home.
-  opening(.04, .57, Duration(milliseconds: 1500)),
+  /// The app starts: it opens, its pages turn to the title page, and that page becomes Home.
+  opening(0, .68, Duration(milliseconds: 1650)),
 
   /// A book from the Library is opened: short, while the PDF loads behind it.
-  book(.10, .36, Duration(milliseconds: 600)),
+  book(.12, .50, Duration(milliseconds: 650)),
 
   /// The last page was read: it closes.
-  finished(.52, 1, Duration(milliseconds: 1700));
+  finished(.36, 1, Duration(milliseconds: 1800));
 
   const BookMoment(this.from, this.to, this.time);
 
@@ -26,7 +24,7 @@ enum BookMoment {
   final Duration time;
 }
 
-/// What is playing. [turning] = it is on its way out: the page turns.
+/// What is playing. [turning] = it is on its way out: the page grows into the screen below.
 @immutable
 class BookShow {
   const BookShow(this.moment, {this.title = '', this.pages = 0, this.turning = false});
@@ -54,7 +52,7 @@ class BookShowController extends Notifier<BookShow?> {
     if (enabled && state == null) state = BookShow(m, title: title, pages: pages);
   }
 
-  /// Turns the page away, now.
+  /// Ends it, now.
   void turn() {
     final s = state;
     if (s != null && !s.turning) state = BookShow(s.moment, title: s.title, pages: s.pages, turning: true);
@@ -70,7 +68,7 @@ class BookShowController extends Notifier<BookShow?> {
 
 final bookShowProvider = NotifierProvider<BookShowController, BookShow?>(BookShowController.new);
 
-/// Shows the animation over the whole app; the app below is already there when the page turns.
+/// Shows the animation over the whole app; the app below is already there when it ends.
 class BookStage extends ConsumerWidget {
   const BookStage({super.key, required this.child});
   final Widget child;
@@ -161,62 +159,38 @@ class _ShowState extends ConsumerState<_Show> with TickerProviderStateMixin {
       child: AnimatedBuilder(
         animation: Listenable.merge([_play, _turn]),
         builder: (context, _) {
-          final turn = Curves.easeInOutCubic.transform(_turn.value);
+          final out = _turn.value, end = _m == BookMoment.finished;
+          final seen = (_m == BookMoment.opening ? 1.0 : (_play.value / .15).clamp(0.0, 1.0)) * (1 - Curves.easeInOut.transform(((out - (end ? 0 : .5)) / (end ? 1 : .5)).clamp(0.0, 1.0)));
           return IgnorePointer(
             ignoring: widget.show.turning,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // the shadow the turning page throws on the screen below
-                if (turn > 0) ColoredBox(color: Colors.black.withValues(alpha: .38 * (1 - turn))),
-                Transform(
-                  key: const Key('book-show'),
-                  alignment: Alignment.centerLeft,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, -.0007)
-                    ..rotateY(-turn * math.pi / 2),
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _m == BookMoment.finished ? null : _c.turn,
-                    child: Opacity(
-                      opacity: _m == BookMoment.opening || widget.show.turning ? 1 : (_play.value / .15).clamp(0.0, 1.0),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          RepaintBoundary(
-                            child: ClipRect(
-                              child: CustomPaint(
-                                painter: BookPainter(
-                                  t: _m.from + (_m.to - _m.from) * _play.value,
-                                  palette: AppPalette.active,
-                                  dark: dark,
-                                  clock: _play.value * _m.time.inMilliseconds / 1000 + _turn.value * .5,
-                                  letters: _m == BookMoment.opening,
-                                ),
-                              ),
-                            ),
+            child: Opacity(
+              key: const Key('book-show'),
+              opacity: seen,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: end ? null : _c.turn,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    RepaintBoundary(
+                      child: ClipRect(
+                        child: CustomPaint(
+                          painter: BookPainter(
+                            t: _m.from + (_m.to - _m.from) * _play.value,
+                            // the finished book is closed: it only fades
+                            into: end ? 0 : out,
+                            palette: AppPalette.active,
+                            dark: dark,
+                            bg: context.colors.bg,
+                            title: _m == BookMoment.opening,
                           ),
-                          if (_m != BookMoment.opening) _words(context, dark),
-                          // it fades in from the colour the phone shows while the app starts, or from the screen below
-                          if (_m == BookMoment.opening && _play.value < .12) ColoredBox(color: context.colors.bg.withValues(alpha: 1 - _play.value / .12)),
-                          // the page darkens towards its fold as it turns
-                          if (turn > 0)
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    Colors.black.withValues(alpha: .55 * turn),
-                                    Colors.black.withValues(alpha: .12 * turn),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
+                    if (_m != BookMoment.opening) Opacity(opacity: (1 - out * 2.5).clamp(0.0, 1.0), child: _words(context, dark)),
+                  ],
                 ),
-              ],
+              ),
             ),
           );
         },
@@ -236,7 +210,7 @@ class _ShowState extends ConsumerState<_Show> with TickerProviderStateMixin {
             children: [
               Expanded(
                 child: Align(
-                  alignment: const Alignment(0, -.62),
+                  alignment: const Alignment(0, -.82),
                   child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -280,7 +254,7 @@ class _ShowState extends ConsumerState<_Show> with TickerProviderStateMixin {
                     children: [
                       FilledButton(
                         key: const Key('finished-home'),
-                        style: FilledButton.styleFrom(backgroundColor: AppPalette.active.deep.gold, foregroundColor: AppPalette.active.deep.bottom),
+                        style: FilledButton.styleFrom(backgroundColor: context.colors.accent, foregroundColor: context.colors.bg),
                         onPressed: () {
                           ref.read(routerProvider).go(Routes.home);
                           _c.turn();

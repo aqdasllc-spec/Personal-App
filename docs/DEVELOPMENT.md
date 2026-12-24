@@ -91,7 +91,7 @@ Build machine notes: the Android SDK comes from `dl.google.com` (allowed in the 
 
 ## Sending out an update (the app's "Update available")
 **Automatic** (`.github/workflows/release.yml`): raise `version:` in `pubspec.yaml` (the number after `+` must go up), add a `## <version>` section to `docs/RELEASE_NOTES.md`, and push both. GitHub runs the tests, builds, signs, checks the package, version and signing key, and publishes `auraaq-<build>.apk`. The app finds it within a day.
-- Needs four repository secrets (Settings → Secrets and variables → Actions): `KEYSTORE_BASE64` (auraaq-release.jks as base64; `tool/key_to_text.html` makes it, offline), `KEY_PROPERTIES` (the whole key.properties), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. Without them it publishes nothing and says so.
+- Needs two repository secrets (Settings → Secrets and variables → Actions): `KEYSTORE_BASE64` (auraaq-release.jks as base64; `tool/key_to_text.html` makes it, offline) and `KEY_PROPERTIES` (the whole key.properties). Releases are built without a Supabase address, so they have no account and no sync. Without them it publishes nothing and says so.
 - To start it by hand: Actions → release → Run workflow. A version that is already published is left alone.
 
 **What the app looks for:**

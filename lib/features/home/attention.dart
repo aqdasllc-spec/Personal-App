@@ -197,7 +197,7 @@ class AttentionPage extends ConsumerWidget {
                   leading: const Icon(Icons.shield_outlined),
                   title: Text(a.backup!),
                   subtitle: const Text('Books, planner and notes'),
-                  trailing: TextButton(onPressed: () => context.go(Routes.settings), child: const Text('Back up')),
+                  trailing: TextButton(onPressed: () => context.push('${Routes.settings}/backup'), child: const Text('Back up')),
                 ),
               if (a.vaultBackup != null)
                 ListTile(

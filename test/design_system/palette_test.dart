@@ -54,6 +54,7 @@ void main() {
     await io(t);
     await t.tap(find.text('Settings').last);
     await io(t);
+    await openSettingsPart(t, 'appearance');
     final m = find.byKey(const Key('palette-midnight'));
     await t.scrollUntilVisible(m, 200, scrollable: find.byType(Scrollable).last);
     await t.ensureVisible(m);
