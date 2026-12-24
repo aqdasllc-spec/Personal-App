@@ -85,7 +85,7 @@ void main() {
     expect(find.byKey(const Key('masjid-agree')), findsNothing);
     env.masjids.nextProblem = 'net';
     await tap(t, 'masjid-find');
-    expect(find.textContaining('The map could not be reached'), findsOneWidget);
+    expect(find.textContaining('The map did not answer'), findsOneWidget);
     await tap(t, 'masjid-here');
     await t.enterText(find.byKey(const Key('masjid-name')), 'Corner masjid');
     await tap(t, 'masjid-add');

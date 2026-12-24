@@ -25,10 +25,6 @@ import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
-import java.util.Locale
 import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
@@ -126,7 +122,7 @@ object MasjidQuiet {
         val main = Handler(Looper.getMainLooper())
         thread {
             val found = try {
-                lookUp(l.latitude, l.longitude)
+                MasjidSearch("Auraaq", SEARCH_METRES).around(l.latitude, l.longitude)
             } catch (e: Exception) {
                 null
             }
@@ -141,37 +137,6 @@ object MasjidQuiet {
                 register(c)
                 done(null)
             }
-        }
-    }
-
-    /** OpenStreetMap's masjids. It is told the place only to about 1 km (two decimals), never where the phone is. */
-    private fun lookUp(lat: Double, lng: Double): List<JSONObject> {
-        val at = String.format(Locale.US, "around:%d,%.2f,%.2f", SEARCH_METRES, lat, lng)
-        val q = "[out:json][timeout:8];(nwr[\"amenity\"=\"place_of_worship\"][\"religion\"=\"muslim\"]($at);nwr[\"building\"=\"mosque\"]($at););out center 400;"
-        val http = URL("https://overpass-api.de/api/interpreter").openConnection() as HttpURLConnection
-        try {
-            http.connectTimeout = 8000
-            http.readTimeout = 12000
-            http.doOutput = true
-            http.setRequestProperty("User-Agent", "Auraaq")
-            http.outputStream.use { it.write("data=${URLEncoder.encode(q, "UTF-8")}".toByteArray()) }
-            if (http.responseCode != 200) throw IllegalStateException("${http.responseCode}")
-            val all = JSONObject(http.inputStream.bufferedReader().use { it.readText() }).getJSONArray("elements")
-            val out = mutableListOf<JSONObject>()
-            for (i in 0 until all.length()) {
-                val e = all.getJSONObject(i)
-                val pos = e.optJSONObject("center") ?: e
-                if (!pos.has("lat") || !pos.has("lon")) continue
-                val tags = e.optJSONObject("tags") ?: JSONObject()
-                val name = listOf("name:en", "name").map { tags.optString(it) }.firstOrNull { it.isNotBlank() } ?: ""
-                val o = JSONObject().put("id", "${e.getString("type")}-${e.getLong("id")}").put("name", name).put("lat", pos.getDouble("lat")).put("lng", pos.getDouble("lon"))
-                // the same masjid is often on the map twice: as a point and as a building
-                val twin = out.indexOfFirst { metres(it, o) < 60 }
-                if (twin < 0) out += o else if (out[twin].getString("name").isBlank() && name.isNotBlank()) out[twin] = o
-            }
-            return out
-        } finally {
-            http.disconnect()
         }
     }
 

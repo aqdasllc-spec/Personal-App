@@ -56,7 +56,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
       _problem = switch ((ok, ref.read(masjidQuietProvider).problem)) {
         (false, _) => 'That did not work. Please try again.',
         (_, 'place') => 'The phone could not tell where it is. Switch location on and try again.',
-        (_, 'net') => 'The map could not be reached. Check your internet and try again.',
+        (_, 'net') => 'The map did not answer. Check your internet and try again in a minute, or add the masjid you are standing at.',
         _ => null,
       };
     });
@@ -73,7 +73,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
           content: const SingleChildScrollView(
             child: Text(
               'Auraaq uses your location to notice when you arrive at a masjid and when you leave, even when the app is closed or not in use.\n\n'
-              'To find masjids it asks OpenStreetMap about your area, to about 1 km. Your exact place stays on your phone.',
+              'To find masjids it asks OpenStreetMap and Photon (a map search) about your area, to about 1 km. Your exact place stays on your phone.',
             ),
           ),
           actions: [

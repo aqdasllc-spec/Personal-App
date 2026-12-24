@@ -64,7 +64,7 @@ an APK installed by hand and the Play version cannot replace each other (Android
   (books, notes, tasks, settings), stored in the user's own Supabase project and used only to sync between their
   devices. Not shared with anyone, not used for ads or analytics. Encrypted in transit (HTTPS).
 - **Location:** used on the device (prayer times, Qibla, quiet at the masjid). Only if *Quiet at the masjid* is on, the place
-  rounded to about a kilometre is sent to OpenStreetMap's Overpass service to look up masjids; declare this as
+  rounded to about a kilometre is sent to OpenStreetMap's search (Nominatim, and Overpass as a spare) and to Photon (komoot) to look up masjids; declare this as
   approximate location, shared, optional.
 - **Users can delete their data:** yes (remove books / sign out / delete the account's data from the project).
 - **No ads, no analytics, no tracking.**
@@ -74,7 +74,7 @@ an APK installed by hand and the Play version cannot replace each other (Android
 > **Auraaq privacy policy.** Auraaq keeps your books, notes, tasks and settings on your phone. There is no account. Auraaq uses
 > your approximate location only on your phone, to work out prayer times and the Qibla, and only after you ask it
 > to. If you turn on Quiet at the masjid, it also
-> uses your location while the app is closed, and asks OpenStreetMap for the masjids around your place, rounded to about
+> uses your location while the app is closed, and asks OpenStreetMap and Photon (a map search by komoot) for the masjids around your place, rounded to about
 > a kilometre. Quran recitation and tafsir are downloaded from public sources (cdn.islamic.network, and the Tafsir API on
 > GitHub / jsDelivr) without sending anything about you. There are no ads, no analytics and no tracking. Contact:
 > (your email).
