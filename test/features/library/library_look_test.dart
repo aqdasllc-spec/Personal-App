@@ -58,13 +58,58 @@ void main() {
     await close(t);
   });
 
-  testWidgets('no four shelf styles in Settings any more; an old "shelf" choice opens the covers', (t) async {
-    await openLibrary(t, savedView: 'shelf');
+  testWidgets('covers or a list, each one tap away', (t) async {
+    await openLibrary(t);
     expect(find.byKey(const Key('library-covers')), findsOneWidget);
     await t.tap(find.byTooltip('List'));
     await io(t);
     expect(find.byKey(const Key('library-covers')), findsNothing);
     expect(find.byKey(const Key('library-continue')), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('shelves: make one for a category, tick its books, open it, drag a book to another', (t) async {
+    final (env, rows) = await openLibrary(t, savedView: 'shelf', noCloud: true, size: const Size(390, 1100));
+    expect(find.text('Not on a shelf'), findsOneWidget);
+    expect(find.textContaining('Make a shelf for each kind'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('shelves-new')));
+    await t.tap(find.byKey(const Key('shelves-new')));
+    await io(t);
+    await t.enterText(find.byType(TextField).last, 'Work');
+    await t.tap(find.text('Create'));
+    await io(t);
+    expect(find.text('Books on Work'), findsOneWidget);
+    await t.tap(find.byKey(Key('shelf-pick-${rows['Alpha']!.id}')));
+    await t.tap(find.byKey(Key('shelf-pick-${rows['Gamma']!.id}')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('shelf-pick-save')));
+    await io(t);
+    final work = (await t.runAsync(() => env.db.select(env.db.shelves).get()))!.single;
+    Finder on(String shelf, String book) => find.descendant(of: find.byKey(Key('shelf-$shelf')), matching: find.byKey(Key('book-${rows[book]!.id}')));
+    expect(on(work.id, 'Alpha'), findsOneWidget);
+    expect(on(work.id, 'Gamma'), findsOneWidget);
+    expect(on('none', 'Beta_Guide'), findsOneWidget);
+
+    // drop Alpha on the other shelf
+    await tapLibraryMenu(t, 'library-edit');
+    await io(t);
+    final from = t.getCenter(find.byKey(Key('drag-book-${rows['Alpha']!.id}'))), to = t.getCenter(find.byKey(const Key('shelf-title-none')));
+    final g = await t.startGesture(from);
+    await t.pump(const Duration(milliseconds: 50));
+    await g.moveTo(Offset.lerp(from, to, .5)!);
+    await t.pump(const Duration(milliseconds: 50));
+    await g.moveTo(to);
+    await t.pump(const Duration(milliseconds: 50));
+    await g.up();
+    await io(t);
+    await t.tap(find.byKey(const Key('edit-done')));
+    await io(t);
+    expect(on('none', 'Alpha'), findsOneWidget);
+
+    await t.tap(find.byKey(Key('shelf-title-${work.id}')));
+    await io(t);
+    expect(find.text('1 book'), findsOneWidget);
+    expect(find.byKey(const Key('library-covers')), findsOneWidget);
     await close(t);
   });
 
@@ -76,6 +121,10 @@ void main() {
       await io(t);
       await t.tap(find.byTooltip('List'));
       await io(t);
+      expect(t.takeException(), isNull);
+      await t.tap(find.byTooltip('Shelves'));
+      await io(t);
+      expect(find.byKey(const Key('library-shelves')), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.tap(find.byKey(const Key('library-more')));
       await io(t);

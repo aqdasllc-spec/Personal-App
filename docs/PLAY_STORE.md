@@ -75,7 +75,8 @@ an APK installed by hand and the Play version cannot replace each other (Android
 > your approximate location only on your phone, to work out prayer times and the Qibla, and only after you ask it
 > to. If you turn on Quiet at the masjid, it also
 > uses your location while the app is closed, and asks OpenStreetMap and Photon (a map search by komoot) for the masjids around your place, rounded to about
-> a kilometre. Quran recitation and tafsir are downloaded from public sources (cdn.islamic.network, and the Tafsir API on
+> a kilometre. The list of your masjid visits stays on your phone. If you tap Directions, that masjid's place is opened
+> in Google Maps. Quran recitation and tafsir are downloaded from public sources (cdn.islamic.network, and the Tafsir API on
 > GitHub / jsDelivr) without sending anything about you. There are no ads, no analytics and no tracking. Contact:
 > (your email).
 

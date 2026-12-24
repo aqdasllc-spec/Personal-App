@@ -31,6 +31,10 @@ void main() {
   }
 
   Future<void> tap(WidgetTester t, String key) async {
+    final page = find.byKey(const Key('masjid-page'));
+    if (find.byKey(Key(key)).evaluate().isEmpty && page.evaluate().isNotEmpty) {
+      await t.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: find.descendant(of: page, matching: find.byType(Scrollable)).first);
+    }
     await t.ensureVisible(find.byKey(Key(key)));
     await io(t);
     await t.tap(find.byKey(Key(key)));
@@ -85,7 +89,7 @@ void main() {
     expect(find.byKey(const Key('masjid-agree')), findsNothing);
     env.masjids.nextProblem = 'net';
     await tap(t, 'masjid-find');
-    expect(find.textContaining('The map did not answer'), findsOneWidget);
+    expect(find.textContaining('The map did not answer'), findsWidgets, reason: 'beside the button that was tapped');
     await tap(t, 'masjid-here');
     await t.enterText(find.byKey(const Key('masjid-name')), 'Corner masjid');
     await tap(t, 'masjid-add');
@@ -96,6 +100,49 @@ void main() {
     await io(t);
     expect(find.text('Corner masjid'), findsNothing);
     expect(t.takeException(), isNull);
+    await done(t);
+  });
+
+  testWidgets('nearest masjid: found without the quiet phone, sorted by distance, with the way there', (t) async {
+    final env = await open(t);
+    env.masjids.place = (31.5200, 74.3600);
+    env.masjids.found = const [Masjid(id: 'a', name: 'Far', lat: 31.5400, lng: 74.3600), Masjid(id: 'b', name: 'Near', lat: 31.5240, lng: 74.3600)];
+    await tap(t, 'masjid-open');
+    await tap(t, 'nearest-find');
+    await tap(t, 'masjid-agree');
+    expect(env.masjids.calls.last, 'askFine');
+    env.masjids.allow(fine: true);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await io(t);
+    expect(env.masjids.now.enabled, isFalse);
+    expect(t.widget<Text>(find.byKey(const Key('nearest-name'))).data, 'Near');
+    expect(t.widget<Text>(find.byKey(const Key('nearest-far'))).data, '440 m in a straight line · about 8 min on foot');
+    await tap(t, 'nearest-go');
+    expect(env.opened.last.queryParameters['destination'], '31.524,74.36');
+    await done(t);
+  });
+
+  testWidgets('visits: when I came and left, what the phone did; can be cleared; large text fits', (t) async {
+    final env = await open(t, scale: 2);
+    final now = DateTime.now(), noon = DateTime(now.year, now.month, now.day, 12);
+    env.masjids.visits = [
+      MasjidVisit(name: 'Bilal Masjid', arrived: noon, how: 'vibrate'),
+      for (var i = 1; i < 6; i++) MasjidVisit(name: i == 2 ? '' : 'Masjid no. $i', arrived: noon.subtract(Duration(days: i)), left: noon.subtract(Duration(days: i)).add(const Duration(minutes: 22)), how: 'already'),
+    ];
+    env.masjids.now = const MasjidQuietState(fine: true, background: true);
+    await tap(t, 'masjid-open');
+    await io(t);
+    expect(find.textContaining('there now'), findsOneWidget);
+    expect(find.textContaining('Yesterday, 12:00 PM – 12:22 PM · 22 min'), findsOneWidget);
+    expect(find.text('Masjid no. 5'), findsNothing);
+    await tap(t, 'visits-all');
+    expect(find.text('Masjid no. 5', skipOffstage: false), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await tap(t, 'visits-clear');
+    await tap(t, 'visits-clear-yes');
+    expect(find.text('Bilal Masjid', skipOffstage: false), findsOneWidget, reason: 'still there: kept');
+    expect(find.text('Masjid no. 1', skipOffstage: false), findsNothing);
     await done(t);
   });
 

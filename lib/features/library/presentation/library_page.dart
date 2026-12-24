@@ -22,6 +22,7 @@ import 'book_edit.dart';
 import 'book_peek.dart';
 import 'book_visuals.dart';
 import 'library_covers.dart';
+import 'library_shelves.dart';
 
 class LibraryPage extends ConsumerStatefulWidget {
   const LibraryPage({super.key});
@@ -145,7 +146,22 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     );
     if (name == null || name.trim().isEmpty) return;
     final s = await ref.read(libraryRepositoryProvider).createShelf(name);
+    if (!mounted) return;
+    if (ref.read(libraryUiProvider).view == LibraryView.shelf && (ref.read(booksProvider).value ?? const []).isNotEmpty) return _fillShelf(s);
     ref.read(libraryUiProvider.notifier).setFilter(ShelfFilter(s.id));
+  }
+
+  /// Tick the books that belong on a shelf, all at once.
+  Future<void> _fillShelf(ShelfRow s) async {
+    final books = ref.read(booksProvider).value ?? const <BookRow>[];
+    final on = await Navigator.of(context, rootNavigator: true).push<Set<String>>(
+      MaterialPageRoute(fullscreenDialog: true, builder: (_) => ShelfPicker(shelf: s, books: sortBooks(books, LibrarySort.title), shelves: ref.read(shelvesProvider).value ?? const [])),
+    );
+    if (on == null) return;
+    final was = {for (final b in books) if (b.shelfId == s.id) b.id};
+    final repo = ref.read(libraryRepositoryProvider);
+    await repo.moveBooksToShelf(on.difference(was), s.id);
+    await repo.moveBooksToShelf(was.difference(on), null);
   }
 
   Future<void> _cloudTap(BookRow b) async {
@@ -377,6 +393,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                       if (mounted) _say('Added to favourites.');
                     },
                   ),
+                  if (ui.filter is NoShelf) _chip('Not on a shelf', true, () => ref.read(libraryUiProvider.notifier).setFilter(const AllBooks()), chipKey: const Key('chip-no-shelf')),
                   for (final s in shelves)
                     _chip(
                       s.name,
@@ -602,16 +619,35 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                     Expanded(
                                       child: Text('${list.length} ${list.length == 1 ? 'book' : 'books'}', key: const Key('library-count'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.textMuted)),
                                     ),
-                                    IconButton(
-                                      key: const Key('library-view'),
-                                      tooltip: asList ? 'Covers' : 'List',
-                                      icon: Icon(asList ? Icons.grid_view_outlined : Icons.view_list_outlined, size: 20, color: c.textMuted),
-                                      onPressed: () => ref.read(libraryUiProvider.notifier).setView(asList ? LibraryView.grid : LibraryView.list),
-                                    ),
+                                    for (final v in LibraryView.values)
+                                      IconButton(
+                                        key: Key('library-view-${v.name}'),
+                                        tooltip: v.label,
+                                        isSelected: v == ui.view,
+                                        icon: Icon(v.icon, size: 20, color: v == ui.view ? c.accent : c.textMuted),
+                                        onPressed: () => ref.read(libraryUiProvider.notifier).setView(v),
+                                      ),
                                   ],
                                 ),
                               ),
                             ];
+                            // one shelf by itself is shown as covers
+                            if (ui.view == LibraryView.shelf && ui.filter is! ShelfFilter && ui.filter is! NoShelf) {
+                              return ShelvesView(
+                                rows: groupByShelf(list, shelves, keepEmpty: ui.filter is AllBooks && ui.query.trim().isEmpty && ui.activeFilters == 0),
+                                noShelves: shelves.isEmpty,
+                                head: head,
+                                onOpen: openBook,
+                                onMenu: bookMenu,
+                                dotOf: dotOf,
+                                selection: selection,
+                                onShelf: (s) => ref.read(libraryUiProvider.notifier).setFilter(s == null ? const NoShelf() : ShelfFilter(s.id)),
+                                onShelfMenu: _shelfMenu,
+                                onFill: _fillShelf,
+                                onNewShelf: _newShelf,
+                                onDropBook: _dropOnShelf,
+                              );
+                            }
                             return asList
                                 ? _ListView(books: list, head: head, onOpen: openBook, onMenu: bookMenu, dotOf: dotOf, selection: selection)
                                 : CoversView(books: list, head: head, onOpen: openBook, onMenu: bookMenu, dotOf: dotOf, selection: selection);
@@ -690,8 +726,16 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     ref.read(libraryUiProvider.notifier).setSort(LibrarySort.manual);
   }
 
-  void _dropOnBook(String dragged, String target) =>
-      _saveOrder(reorderIds(_visibleIds(), dragged, target));
+  Future<void> _dropOnBook(String dragged, String target) async {
+    final ids = reorderIds(_visibleIds(), dragged, target);
+    if (ref.read(libraryUiProvider).view == LibraryView.shelf) {
+      // dropped beside a book of another shelf: it moves there
+      final by = {for (final b in ref.read(booksProvider).value ?? const <BookRow>[]) b.id: b};
+      if (by[dragged]?.shelfId != by[target]?.shelfId) await ref.read(libraryRepositoryProvider).moveToShelf(dragged, by[target]?.shelfId);
+    }
+    await _saveOrder(ids);
+  }
+
   void _nudgeBook(String id, int delta) =>
       _saveOrder(nudgeId(_visibleIds(), id, delta));
 
@@ -942,6 +986,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
+              key: const Key('shelf-menu-books'),
+              leading: const Icon(Icons.library_add_check_outlined),
+              title: const Text('Choose books'),
+              onTap: () => Navigator.pop(ctx, 'books'),
+            ),
+            ListTile(
               leading: const Icon(Icons.edit_outlined),
               title: const Text('Rename shelf'),
               onTap: () => Navigator.pop(ctx, 'rename'),
@@ -956,7 +1006,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       ),
     );
     if (!mounted || act == null) return;
-    if (act == 'rename') {
+    if (act == 'books') {
+      await _fillShelf(s);
+    } else if (act == 'rename') {
       final n = await showDialog<String>(
         context: context,
         builder: (_) => _NameDialog(

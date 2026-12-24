@@ -68,6 +68,12 @@ class BookFace extends ConsumerWidget {
   }
 }
 
+/// What a screen reader says for a book.
+String bookLabel(BookRow b) {
+  final p = readingProgress(b), done = p >= .98;
+  return '${b.title}${b.author.isEmpty ? '' : ' by ${b.author}'}${done ? ', finished' : (p > 0 ? ', ${(p * 100).round()}% read' : '')}${b.favorite == 1 ? ', favourite' : ''}';
+}
+
 /// The book being read: the last one opened that is not finished.
 BookRow? readingNow(Iterable<BookRow> books) {
   BookRow? best;
@@ -179,7 +185,7 @@ class _Tile extends StatelessWidget {
     final p = readingProgress(book), done = p >= .98;
     return Semantics(
       button: true,
-      label: '${book.title}${book.author.isEmpty ? '' : ' by ${book.author}'}${done ? ', finished' : (p > 0 ? ', ${(p * 100).round()}% read' : '')}${book.favorite == 1 ? ', favourite' : ''}',
+      label: bookLabel(book),
       excludeSemantics: dot == null,
       child: InkWell(
         key: Key('book-${book.id}'),

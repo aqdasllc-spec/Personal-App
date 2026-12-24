@@ -110,9 +110,9 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
             if (ref.watch(masjidPortProvider).available)
               LinkRow(
                 key: const Key('masjid-open'),
-                icon: Icons.do_not_disturb_on_outlined,
-                title: 'Quiet at the masjid',
-                subtitle: !quiet.enabled ? 'Off' : (quiet.allowed ? (quiet.silent ? 'Silent' : 'Vibrate') : 'Needs your permission'),
+                icon: Icons.mosque_outlined,
+                title: 'Masjid',
+                subtitle: !quiet.enabled ? 'Nearest masjid, quiet phone, your visits' : (quiet.allowed ? 'Phone goes ${quiet.silent ? 'silent' : 'on vibrate'} there' : 'Needs your permission'),
                 alert: quiet.enabled && !quiet.allowed,
                 onTap: () => _open(const MasjidQuietPage()),
               ),

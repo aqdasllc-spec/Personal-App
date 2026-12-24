@@ -46,6 +46,11 @@ object MasjidQuiet {
     private const val CHANNEL = "masjid_quiet"
     private const val NOTE = 0x3a51d
     private const val HOLD_MS = 90 * 60_000L
+    private const val VISITS = 200
+    private const val FRESH_MS = 10 * 60_000L
+
+    /** Where the phone was when the app last asked; kept in memory only. */
+    private var seen: Location? = null
     const val UNDO = "app.auraaq.MASJID_RING_AGAIN"
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -74,12 +79,39 @@ object MasjidQuiet {
             "background" to background(c),
             "policy" to notes(c).isNotificationPolicyAccessGranted,
             "quietAt" to p.getString("quietAt", null),
+            "visits" to JSONArray(visits(c)).toString(),
+            "here" to seen?.takeIf { System.currentTimeMillis() - it.time < FRESH_MS }?.let { listOf(it.latitude, it.longitude) },
         )
     }
 
+    // ---- the log of visits: on this phone only ----
+
+    private fun visits(c: Context): List<JSONObject> = try {
+        JSONArray(prefs(c).getString("visits", "[]")).let { a -> List(a.length()) { a.getJSONObject(it) } }
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    private fun saveVisits(c: Context, l: List<JSONObject>) = prefs(c).edit().putString("visits", JSONArray(l.takeLast(VISITS)).toString()).apply()
+
+    /** [how]: what the phone did: "vibrate", "silent", "already" quiet, or "refused". */
+    private fun logArrival(c: Context, name: String, how: String) =
+        saveVisits(c, closed(c) + JSONObject().put("name", name).put("in", System.currentTimeMillis() - STAY_MS).put("how", how))
+
+    /** Every visit with an end: only one can be going on. */
+    private fun closed(c: Context) = visits(c).onEach { if (!it.has("out")) it.put("out", System.currentTimeMillis()) }
+
+    /** Forgets the visits, except one that is going on. */
+    fun clearVisits(c: Context) = saveVisits(c, visits(c).filter { !it.has("out") && inside(c).isNotEmpty() })
+
     fun configure(c: Context, enabled: Boolean, silent: Boolean, radius: Int) {
         prefs(c).edit().putBoolean("enabled", enabled).putBoolean("silent", silent).putInt("radius", radius).apply()
-        if (!enabled) soundBack(c)
+        if (!enabled) {
+            // nobody watches for the leaving any more
+            if (inside(c).isNotEmpty()) saveVisits(c, closed(c))
+            prefs(c).edit().remove("inside").apply()
+            soundBack(c)
+        }
         register(c)
     }
 
@@ -102,8 +134,15 @@ object MasjidQuiet {
         if (!fine(c)) return done(null)
         LocationServices.getFusedLocationProviderClient(c)
             .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token)
-            .addOnCompleteListener { done(if (it.isSuccessful) it.result else null) }
+            .addOnCompleteListener {
+                val l = if (it.isSuccessful) it.result else null
+                if (l != null) seen = l
+                done(l)
+            }
     }
+
+    /** Only finds out where the phone is, for the distances on the page. */
+    fun where(c: Context, done: (String?) -> Unit) = here(c) { done(if (it == null) "place" else null) }
 
     /** Saves the masjid the phone is at now. */
     fun addHere(c: Context, name: String, done: (String?) -> Unit) = here(c) { l ->
@@ -180,7 +219,7 @@ object MasjidQuiet {
         if (e == null || e.hasError() || !prefs(c).getBoolean("enabled", false)) return finished()
         val ids = e.triggeringGeofences.orEmpty().map { it.requestId }
         when (e.geofenceTransition) {
-            Geofence.GEOFENCE_TRANSITION_DWELL -> arrive(c, ids.filter { it != AREA })
+            Geofence.GEOFENCE_TRANSITION_DWELL -> arrive(c, ids.filter { it != AREA }, e.triggeringLocation)
             Geofence.GEOFENCE_TRANSITION_EXIT -> {
                 leave(c, ids.filter { it != AREA })
                 val l = e.triggeringLocation
@@ -194,25 +233,34 @@ object MasjidQuiet {
 
     private fun inside(c: Context) = prefs(c).getStringSet("inside", emptySet())!!.toSet()
 
-    private fun arrive(c: Context, ids: List<String>) {
+    private fun arrive(c: Context, ids: List<String>, at: Location?) {
         if (ids.isEmpty()) return
         val p = prefs(c)
         val before = inside(c)
         p.edit().putStringSet("inside", before + ids).apply()
-        if (before.isNotEmpty() || p.getString("quietAt", null) != null) return
-        val name = list(c).firstOrNull { it.getString("id") in ids }?.optString("name").orEmpty().ifBlank { "the masjid" }
+        if (before.isNotEmpty()) return
+        // circles can overlap: the nearest one is meant
+        val known = list(c).filter { it.getString("id") in ids }
+        val named = (if (at == null) known.firstOrNull() else known.minByOrNull { metres(at.latitude, at.longitude, it.getDouble("lat"), it.getDouble("lng")) })?.optString("name").orEmpty()
+        logArrival(c, named, goQuiet(c, named.ifBlank { "the masjid" }))
+    }
+
+    /** Returns what was done, for the log. */
+    private fun goQuiet(c: Context, name: String): String {
+        val p = prefs(c)
         holdAdhan(c)
         val a = audio(c)
-        if (a.ringerMode != AudioManager.RINGER_MODE_NORMAL) return // already quiet: nothing to change, nothing to give back
+        if (a.ringerMode != AudioManager.RINGER_MODE_NORMAL) return "already" // already quiet: nothing to change, nothing to give back
         val silent = p.getBoolean("silent", false) && notes(c).isNotificationPolicyAccessGranted
         val mode = if (silent) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_VIBRATE
         try {
             a.ringerMode = mode
         } catch (e: SecurityException) {
-            return
+            return "refused"
         }
         p.edit().putString("quietAt", name).putInt("mode", mode).apply()
         tell(c, if (silent) "Phone is silent" else "Phone is on vibrate", "At $name. Your sound comes back when you leave.")
+        return if (silent) "silent" else "vibrate"
     }
 
     private fun leave(c: Context, ids: List<String>) {
@@ -220,7 +268,10 @@ object MasjidQuiet {
         if (before.isEmpty()) return
         val now = before - ids.toSet()
         prefs(c).edit().putStringSet("inside", now).apply()
-        if (now.isEmpty()) soundBack(c)
+        if (now.isEmpty()) {
+            saveVisits(c, closed(c))
+            soundBack(c)
+        }
     }
 
     /** Gives the sound back, unless someone changed it since. */

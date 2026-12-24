@@ -710,7 +710,12 @@ class FakeMasjids implements MasjidPort {
     background: background ?? now.background,
     masjids: masjids ?? now.masjids,
     problem: problem,
+    here: place,
+    visits: visits,
   );
+  List<Masjid> found = [for (var i = 1; i <= 8; i++) Masjid(id: 'node-$i', name: i == 2 ? '' : 'Masjid $i')];
+  (double, double)? place;
+  List<MasjidVisit> visits = const [];
   void allow({bool? fine, bool? background}) => _with(fine: fine, background: background);
   String? nextProblem;
   @override
@@ -722,10 +727,14 @@ class FakeMasjids implements MasjidPort {
     nextProblem = null;
     return switch (method) {
       'configure' => _with(enabled: args['enabled'] as bool, silent: args['silent'] as bool, radius: args['radius'] as int),
-      'find' => p != null ? _with(problem: p) : _with(masjids: [for (var i = 1; i <= 8; i++) Masjid(id: 'node-$i', name: i == 2 ? '' : 'Masjid $i')]),
+      'find' => p != null ? _with(problem: p) : _with(masjids: found),
       'addHere' => _with(masjids: [Masjid(id: 'own-1', name: args['name'] as String, own: true), ...now.masjids]),
-      'off' => _with(masjids: [for (final m in now.masjids) m.id == args['id'] ? Masjid(id: m.id, name: m.name, own: m.own, off: args['off'] as bool) : m]),
+      'off' => _with(masjids: [for (final m in now.masjids) m.id == args['id'] ? Masjid(id: m.id, name: m.name, own: m.own, lat: m.lat, lng: m.lng, off: args['off'] as bool) : m]),
       'remove' => _with(masjids: [for (final m in now.masjids) if (m.id != args['id']) m]),
+      'clearVisits' => () {
+        visits = [for (final v in visits) if (v.left == null) v];
+        return _with();
+      }(),
       _ => _with(),
     };
   }

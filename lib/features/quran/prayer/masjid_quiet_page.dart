@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../design_system/tokens.dart';
+import '../../library/application/read_aloud.dart' show urlOpenerProvider;
 import 'masjid_quiet.dart';
 import 'prayer_ui.dart';
 
-/// "Quiet at the masjid": one switch, what the phone should do, and which masjids.
+/// "Masjid": the nearest one, the switch for a quiet phone, your visits, and which masjids are known.
 class MasjidQuietPage extends ConsumerStatefulWidget {
   const MasjidQuietPage({super.key});
   @override
@@ -13,7 +14,7 @@ class MasjidQuietPage extends ConsumerStatefulWidget {
 }
 
 class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsBindingObserver {
-  bool _busy = false, _all = false;
+  bool _busy = false, _all = false, _allVisits = false, _placing = false;
   String? _problem;
 
   MasjidQuietController get _n => ref.read(masjidQuietProvider.notifier);
@@ -22,7 +23,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _n.refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _back());
   }
 
   @override
@@ -41,7 +42,74 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
     await _n.refresh();
     if (!mounted) return;
     final s = ref.read(masjidQuietProvider);
-    if (s.enabled && s.allowed && s.masjids.isEmpty && !_busy) await _run(_n.find);
+    if (_busy || !s.fine) return;
+    if (_wanted) {
+      _wanted = false;
+      return _run(_n.find);
+    }
+    if (s.enabled && s.allowed && s.masjids.isEmpty) return _run(_n.find);
+    if (s.masjids.isNotEmpty) await _where();
+  }
+
+  /// Where is the phone now? Quietly: the page works without the answer. Far from every known masjid, it looks again.
+  Future<void> _where() async {
+    if (_placing) return;
+    setState(() => _placing = true);
+    await _n.where();
+    if (!mounted) return;
+    setState(() => _placing = false);
+    final s = ref.read(masjidQuietProvider), near = s.byDistance.firstOrNull?.from(s.here);
+    if (near != null && near > 3000 && !_busy) await _run(_n.find);
+  }
+
+  /// "Find the nearest": works without the quiet phone, so it only needs the location while the app is open.
+  Future<void> _nearest() async {
+    if (!ref.read(masjidQuietProvider).fine) {
+      if (!await _explain('To show the masjids around you, Auraaq asks OpenStreetMap and Photon (a map search) about your area, to about 1 km. Your exact place stays on your phone.')) return;
+      _wanted = true;
+      await _n.askFine();
+      return;
+    }
+    await _run(_n.find);
+  }
+
+  /// "Find the nearest" was tapped, and the phone is still asking for permission.
+  bool _wanted = false;
+
+  Future<bool> _explain(String text) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Your location'),
+          content: SingleChildScrollView(child: Text(text)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
+            FilledButton(key: const Key('masjid-agree'), onPressed: () => Navigator.pop(c, true), child: const Text('Continue')),
+          ],
+        ),
+      ) ==
+      true;
+
+  Future<void> _go(Masjid m) async {
+    final to = m.directions;
+    if (to == null) return;
+    final ok = await ref.read(urlOpenerProvider)(to);
+    if (!ok && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No map app or browser could be opened.')));
+  }
+
+  Future<void> _forget() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Clear your visits?'),
+        content: const Text('This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(key: const Key('visits-clear-yes'), onPressed: () => Navigator.pop(c, true), child: const Text('Clear')),
+        ],
+      ),
+    );
+    if (yes == true) await _n.clearVisits();
   }
 
   Future<void> _run(Future<bool> Function() act) async {
@@ -66,23 +134,11 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
     final s = ref.read(masjidQuietProvider);
     if (on && !s.allowed) {
       // say what is used and why before Android asks
-      final yes = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const Text('Your location'),
-          content: const SingleChildScrollView(
-            child: Text(
-              'Auraaq uses your location to notice when you arrive at a masjid and when you leave, even when the app is closed or not in use.\n\n'
-              'To find masjids it asks OpenStreetMap and Photon (a map search) about your area, to about 1 km. Your exact place stays on your phone.',
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not now')),
-            FilledButton(key: const Key('masjid-agree'), onPressed: () => Navigator.pop(c, true), child: const Text('Continue')),
-          ],
-        ),
+      final yes = await _explain(
+        'Auraaq uses your location to notice when you arrive at a masjid and when you leave, even when the app is closed or not in use.\n\n'
+        'To find masjids it asks OpenStreetMap and Photon (a map search) about your area, to about 1 km. Your exact place stays on your phone, and so does the list of your visits.',
       );
-      if (yes != true || !mounted) return;
+      if (!yes || !mounted) return;
     }
     await _run(() => _n.set(enabled: on));
     if (!mounted || !on) return;
@@ -102,12 +158,15 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
   Widget build(BuildContext context) {
     final s = ref.watch(masjidQuietProvider);
     final t = Theme.of(context).textTheme, c = context.colors;
-    final shown = _all ? s.masjids : s.masjids.take(6).toList();
+    final sorted = s.byDistance, shown = _all ? sorted : sorted.take(6).toList();
+    final nearest = s.here == null ? null : sorted.where((m) => m.lat != null).firstOrNull;
     final how = s.silent ? 'silent' : 'on vibrate';
     return PrayerScaffold(
-      title: 'Quiet at the masjid',
+      title: 'Masjid',
       listKey: const Key('masjid-page'),
       children: [
+        _Nearest(masjid: nearest, metres: nearest?.from(s.here), others: s.masjids.length, busy: _busy, placing: _placing, onGo: _go, onFind: s.masjids.isEmpty || !s.fine ? _nearest : _where),
+        if (_problem != null) Padding(padding: const EdgeInsets.only(bottom: Space.s16), child: Text(_problem!, style: t.bodySmall?.copyWith(color: c.danger))),
         Group(
           children: [
             SwitchRow(
@@ -130,6 +189,26 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
               ),
           ],
         ),
+        if (s.enabled || s.visits.isNotEmpty)
+          Group(
+            title: 'Your visits',
+            children: [
+              if (s.visits.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(Space.s16),
+                  child: Text('Each visit is written here by itself: which masjid, when you came and when you left.', style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted)),
+                ),
+              for (final v in _allVisits ? s.visits : s.visits.take(4)) _VisitRow(v),
+              if (s.visits.isNotEmpty)
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  children: [
+                    TextButton(key: const Key('visits-clear'), onPressed: _forget, child: const Text('Clear')),
+                    if (s.visits.length > 4 && !_allVisits) TextButton(key: const Key('visits-all'), onPressed: () => setState(() => _allVisits = true), child: Text('Show all ${s.visits.length}')),
+                  ],
+                ),
+            ],
+          ),
         if (s.enabled) ...[
           Group(
             title: 'Your phone goes',
@@ -170,8 +249,18 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
                 SwitchListTile(
                   key: Key('masjid-${m.id}'),
                   contentPadding: const EdgeInsets.symmetric(horizontal: Space.s16),
-                  title: Text(m.name.isEmpty ? 'Masjid (no name on the map)' : m.name, style: t.titleSmall?.copyWith(fontSize: 15)),
-                  subtitle: m.own ? Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => _n.remove(m.id), child: const Text('Remove'))) : null,
+                  title: Text(masjidName(m.name), style: t.titleSmall?.copyWith(fontSize: 15)),
+                  subtitle: m.own
+                      ? Row(
+                          children: [
+                            if (m.from(s.here) case final d?) Text(distanceText(d), style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted)),
+                            TextButton(onPressed: () => _n.remove(m.id), child: const Text('Remove')),
+                          ],
+                        )
+                      : switch (m.from(s.here)) {
+                          final d? => Text(distanceText(d), style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted)),
+                          _ => null,
+                        },
                   value: !m.off,
                   onChanged: (v) => _n.setOff(m.id, !v),
                 ),
@@ -197,11 +286,104 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
           ),
           Text(
             'In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
-            'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nMasjids: © OpenStreetMap contributors.',
+            'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\nMasjids: © OpenStreetMap contributors.',
             style: t.bodySmall?.copyWith(color: c.textMuted),
           ),
         ],
       ],
+    );
+  }
+}
+
+String masjidName(String name) => name.isEmpty ? 'Masjid (no name on the map)' : name;
+
+/// The masjid closest to the phone, how far it is, and the way there.
+class _Nearest extends StatelessWidget {
+  const _Nearest({required this.masjid, required this.metres, required this.others, required this.busy, required this.placing, required this.onGo, required this.onFind});
+  final Masjid? masjid;
+  final double? metres;
+  final int others;
+  final bool busy, placing;
+  final void Function(Masjid) onGo;
+  final VoidCallback onFind;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors, t = Theme.of(context).textTheme;
+    final m = masjid, d = metres, wait = busy || placing;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s16),
+      child: Material(
+        key: const Key('masjid-nearest'),
+        color: c.accentSoft,
+        borderRadius: BorderRadius.circular(Radii.sheet),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Nearest masjid', style: t.titleSmall?.copyWith(color: c.accent)),
+              const SizedBox(height: Space.s4),
+              if (m != null && d != null) ...[
+                Text(masjidName(m.name), key: const Key('nearest-name'), style: t.titleLarge?.copyWith(fontFamily: 'Fraunces')),
+                const SizedBox(height: 2),
+                // people walk about 80 m a minute, and streets are never straight
+                Text(d < 60 ? 'You are there' : '${distanceText(d)} in a straight line${d < 4000 ? ' · about ${(d * 1.3 / 80).ceil()} min on foot' : ''}', key: const Key('nearest-far'), style: t.bodyMedium?.copyWith(color: c.textMuted)),
+              ] else
+                Text(wait ? 'Looking where you are…' : (others > 0 ? 'Your phone has not said where you are yet.' : 'See which masjid is closest to you and how to get there.'), style: t.bodyMedium?.copyWith(color: c.textMuted)),
+              const SizedBox(height: Space.s12),
+              Wrap(
+                spacing: Space.s8,
+                runSpacing: Space.s8,
+                children: [
+                  if (m != null) FilledButton.icon(key: const Key('nearest-go'), onPressed: () => onGo(m), icon: const Icon(Icons.directions_walk, size: 18), label: const Text('Directions')),
+                  if (m != null)
+                    TextButton(key: const Key('nearest-find'), onPressed: wait ? null : onFind, child: Text(wait ? 'Looking…' : 'Update'))
+                  else
+                    FilledButton.icon(key: const Key('nearest-find'), onPressed: wait ? null : onFind, icon: const Icon(Icons.near_me_outlined, size: 18), label: Text(wait ? 'Looking…' : 'Find the nearest')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VisitRow extends StatelessWidget {
+  const _VisitRow(this.visit);
+  final MasjidVisit visit;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors, t = Theme.of(context).textTheme, v = visit;
+    final now = DateTime.now(), days = DateTime(now.year, now.month, now.day).difference(DateTime(v.arrived.year, v.arrived.month, v.arrived.day)).inHours / 24;
+    final day = switch (days.round()) {
+      0 => 'Today',
+      1 => 'Yesterday',
+      _ => MaterialLocalizations.of(context).formatMediumDate(v.arrived),
+    };
+    final left = v.left;
+    final stay = left?.difference(v.arrived);
+    final did = switch (v.how) {
+      'vibrate' => 'Phone went on vibrate',
+      'silent' => 'Phone went silent',
+      'already' => 'Phone was already quiet',
+      'refused' => 'The phone did not allow it to go quiet',
+      _ => '',
+    };
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: Space.s16),
+      leading: Icon(left == null ? Icons.place : Icons.check_circle_outline, color: left == null ? c.accent : c.textMuted),
+      title: Text(masjidName(v.name), style: t.titleSmall?.copyWith(fontSize: 15)),
+      subtitle: Text(
+        [
+          left == null ? '$day, ${hm(context, v.arrived)} · there now' : '$day, ${hm(context, v.arrived)} – ${hm(context, left)} · ${stay!.inMinutes < 1 ? 'under a minute' : leftText(Duration(minutes: stay.inMinutes) - const Duration(seconds: 59), false)}',
+          if (did.isNotEmpty) did,
+        ].join('\n'),
+        style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted),
+      ),
     );
   }
 }

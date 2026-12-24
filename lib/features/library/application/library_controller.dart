@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -200,7 +201,16 @@ final shelvesProvider = StreamProvider<List<ShelfRow>>(
   (ref) => ref.watch(libraryRepositoryProvider).watchShelves(),
 );
 
-enum LibraryView { grid, list }
+/// Shelves (one for each category), covers or a list. The names are saved: do not change them.
+enum LibraryView {
+  shelf('Shelves', Icons.shelves),
+  grid('Covers', Icons.grid_view_outlined),
+  list('List', Icons.view_list_outlined);
+
+  const LibraryView(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
 
 /// Which books are listed: everything, favourites, recently opened, or one shelf.
 sealed class LibraryFilter {
