@@ -73,6 +73,8 @@ kotlin {
 dependencies {
     implementation("com.google.android.gms:play-services-location:21.2.0") // the version geolocator uses
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }
 
 flutter {

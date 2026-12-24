@@ -1,6 +1,8 @@
 import 'package:auraaq/app/router.dart';
+import 'package:auraaq/features/quran/prayer/islamic.dart';
 import 'package:auraaq/features/quran/prayer/masjid_quiet.dart';
 import 'package:auraaq/features/quran/prayer/masjid_quiet_page.dart';
+import 'package:auraaq/features/quran/prayer/prayer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,7 +35,10 @@ void main() {
   Future<void> tap(WidgetTester t, String key) async {
     final page = find.byKey(const Key('masjid-page'));
     if (find.byKey(Key(key)).evaluate().isEmpty && page.evaluate().isNotEmpty) {
-      await t.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: find.descendant(of: page, matching: find.byType(Scrollable)).first);
+      final list = find.descendant(of: page, matching: find.byType(Scrollable)).first;
+      t.state<ScrollableState>(list).position.jumpTo(0); // it may be above
+      await io(t);
+      await t.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: list);
     }
     await t.ensureVisible(find.byKey(Key(key)));
     await io(t);
@@ -93,6 +98,7 @@ void main() {
     await tap(t, 'masjid-here');
     await t.enterText(find.byKey(const Key('masjid-name')), 'Corner masjid');
     await tap(t, 'masjid-add');
+    await t.scrollUntilVisible(find.text('Corner masjid'), -200, scrollable: find.descendant(of: find.byKey(const Key('masjid-page')), matching: find.byType(Scrollable)).first);
     expect(find.text('Corner masjid'), findsOneWidget);
     await t.ensureVisible(find.text('Remove'));
     await io(t);
@@ -143,6 +149,51 @@ void main() {
     await tap(t, 'visits-clear-yes');
     expect(find.text('Bilal Masjid', skipOffstage: false), findsOneWidget, reason: 'still there: kept');
     expect(find.text('Masjid no. 1', skipOffstage: false), findsNothing);
+    await done(t);
+  });
+
+  test('watched only around prayer: an hour from each adhan, longer for a late iqamah, around the khutbah on Friday', () {
+    const p = PrayerSettings(lat: 31.5204, lng: 74.3587, iqamah: {Prayer.isha: 75});
+    final now = DateTime(2026, 11, 11, 12); // a Wednesday
+    final w = masjidWindows(p, const IslamicSettings(), now, days: 4);
+    List<int> of(int day, Prayer pr) {
+      final at = prayerDay(p, DateTime(2026, 11, day)).times[pr]!.millisecondsSinceEpoch;
+      return w.singleWhere((x) => x[0] <= at && x[1] > at && at - x[0] < 7200000);
+    }
+
+    const hour = 3600000;
+    final asr = of(12, Prayer.asr), isha = of(12, Prayer.isha), jumuah = of(13, Prayer.dhuhr);
+    expect(asr[1] - asr[0], hour);
+    expect(isha[1] - isha[0], 105 * 60000);
+    final khutbah = DateTime(2026, 11, 13, 13, 30).millisecondsSinceEpoch;
+    expect(jumuah[0] <= khutbah - hour ~/ 2 && jumuah[1] >= khutbah + hour, isTrue);
+    expect(w.every((x) => x[1] > now.millisecondsSinceEpoch), isTrue);
+    expect(masjidWindows(const PrayerSettings(), const IslamicSettings(), now), isEmpty);
+  });
+
+  testWidgets('says when the phone is not watching, or battery saving is in the way; "Try it now" says what happened', (t) async {
+    final env = await open(t, scale: 2);
+    env.masjids.now = const MasjidQuietState(enabled: true, fine: true, background: true);
+    env.masjids.watch = 'location';
+    env.battery.unrestricted = false;
+    await tap(t, 'masjid-open');
+    expect(find.text('Not watching now'), findsOneWidget);
+    env.masjids.watch = 'ok';
+    await tap(t, 'masjid-not-watching');
+    expect(find.text('Not watching now'), findsNothing);
+    await tap(t, 'masjid-battery');
+    expect(env.battery.asked, 1);
+    await tap(t, 'masjid-when');
+    await t.tap(find.text('All day'));
+    await io(t);
+    expect(env.masjids.now.allDay, isTrue);
+    await tap(t, 'masjid-try');
+    expect(find.textContaining('It works'), findsOneWidget);
+    env.masjids.nextProblem = 'refused';
+    await tap(t, 'masjid-try');
+    expect(find.text('Your phone did not allow it'), findsOneWidget);
+    expect(env.masjids.calls.last, 'askPolicy');
+    expect(t.takeException(), isNull);
     await done(t);
   });
 

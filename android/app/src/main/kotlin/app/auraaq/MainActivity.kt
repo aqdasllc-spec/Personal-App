@@ -114,9 +114,11 @@ class MainActivity : AudioServiceFragmentActivity() {
                     "state" -> done(null)
                     "refresh" -> { MasjidQuiet.register(this); done(null) }
                     "configure" -> {
-                        MasjidQuiet.configure(this, call.argument<Boolean>("enabled")!!, call.argument<Boolean>("silent")!!, call.argument<Int>("radius")!!)
+                        MasjidQuiet.configure(this, call.argument<Boolean>("enabled")!!, call.argument<Boolean>("silent")!!, call.argument<Int>("radius")!!, call.argument<Boolean>("allDay") == true)
                         done(null)
                     }
+                    "windows" -> { MasjidQuiet.setWindows(this, call.argument<String>("windows") ?: "[]"); done(null) }
+                    "try" -> MasjidQuiet.tryIt(this) { done(it) }
                     "where" -> MasjidQuiet.where(this) { done(it) }
                     "clearVisits" -> { MasjidQuiet.clearVisits(this); done(null) }
                     "find" -> MasjidQuiet.find(this) { done(it) }

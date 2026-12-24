@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../design_system/tokens.dart';
 import '../../library/application/read_aloud.dart' show urlOpenerProvider;
+import 'battery.dart';
 import 'masjid_quiet.dart';
 import 'prayer_ui.dart';
 
@@ -14,6 +15,8 @@ class MasjidQuietPage extends ConsumerStatefulWidget {
 }
 
 class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsBindingObserver {
+  bool _trying = false;
+  String? _tried;
   bool _busy = false, _all = false, _allVisits = false, _placing = false;
   String? _problem;
 
@@ -41,6 +44,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
   Future<void> _back() async {
     await _n.refresh();
     if (!mounted) return;
+    ref.invalidate(batteryUnrestrictedProvider);
     final s = ref.read(masjidQuietProvider);
     if (_busy || !s.fine) return;
     if (_wanted) {
@@ -149,6 +153,22 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
     }
   }
 
+  Future<void> _try() async {
+    if (_trying) return;
+    setState(() => _trying = true);
+    final said = await _n.tryIt();
+    if (!mounted) return;
+    setState(() {
+      _trying = false;
+      _tried = switch (said) {
+        'already' => 'Your phone is already quiet. Turn the sound on, then try',
+        'refused' => 'Your phone did not allow it',
+        _ => 'It works: your phone went quiet, and the sound is back',
+      };
+    });
+    if (said == 'refused' && !ref.read(masjidQuietProvider).policy) await _n.askPolicy();
+  }
+
   Future<void> _addHere() async {
     final name = await showDialog<String>(context: context, builder: (_) => const _NameDialog());
     if (name != null && mounted) await _run(() => _n.addHere(name));
@@ -172,7 +192,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
             SwitchRow(
               switchKey: const Key('masjid-switch'),
               title: 'Quiet at the masjid',
-              subtitle: s.quietAt != null ? 'Quiet now, at ${s.quietAt}' : 'About a minute after you arrive, your phone goes $how. Your sound comes back when you leave.',
+              subtitle: s.quietAt != null ? 'Quiet now, at ${s.quietAt}' : '${s.allDay ? 'All day' : 'From each adhan for about an hour'}: your phone goes $how at a masjid, and your sound comes back when you leave.',
               value: s.enabled,
               onChanged: _busy ? (_) {} : _switch,
             ),
@@ -186,7 +206,31 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
                 subtitle: 'Choose "Allow all the time", so it works with the app closed',
                 alert: true,
                 onTap: _n.askBackground,
+              )
+            else if (s.enabled && (s.watch == 'location' || s.watch == 'error'))
+              LinkRow(
+                key: const Key('masjid-not-watching'),
+                icon: Icons.location_off_outlined,
+                title: 'Not watching now',
+                subtitle: s.watch == 'location' ? 'Switch on Location, and Google Location Accuracy in its settings. Then tap here' : 'The phone refused for now. Tap to try again',
+                alert: true,
+                onTap: _back,
               ),
+            if (s.enabled && !s.policy && s.visits.firstOrNull?.how == 'refused' && !s.silent)
+              LinkRow(key: const Key('masjid-policy-refused'), icon: Icons.do_not_disturb_on_outlined, title: 'Allow Do Not Disturb access', subtitle: 'Your phone did not let Auraaq turn the sound off', alert: true, onTap: _n.askPolicy),
+            if (s.enabled && ref.watch(batteryUnrestrictedProvider).value == false)
+              LinkRow(
+                key: const Key('masjid-battery'),
+                icon: Icons.battery_alert_outlined,
+                title: 'Allow it to work in the background',
+                subtitle: 'Battery saving can stop it from noticing the masjid',
+                alert: true,
+                onTap: () async {
+                  await ref.read(batteryPortProvider).askUnrestricted();
+                },
+              ),
+            if (s.enabled)
+              LinkRow(key: const Key('masjid-try'), icon: Icons.vibration, title: _trying ? 'Quiet for 5 seconds…' : 'Try it now', subtitle: _tried ?? 'Quiet for 5 seconds, then your sound comes back', onTap: _try),
           ],
         ),
         if (s.enabled || s.visits.isNotEmpty)
@@ -210,6 +254,21 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
             ],
           ),
         if (s.enabled) ...[
+          Group(
+            title: 'When',
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(Space.s16),
+                child: SegmentedButton<bool>(
+                  key: const Key('masjid-when'),
+                  showSelectedIcon: false,
+                  segments: const [ButtonSegment(value: false, label: Text('Prayer times')), ButtonSegment(value: true, label: Text('All day'))],
+                  selected: {s.allDay},
+                  onSelectionChanged: (v) => _n.set(allDay: v.first),
+                ),
+              ),
+            ],
+          ),
           Group(
             title: 'Your phone goes',
             children: [
@@ -285,7 +344,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
             ],
           ),
           Text(
-            'In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
+            '${s.allDay ? '' : 'It checks where you are every 5 seconds for about an hour from each adhan (on Friday around the khutbah), and until you leave the masjid. A small notification shows while it does. This uses more battery. Between prayers nothing runs, and visits are not noticed.\n\n'}In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
             'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\nMasjids: © OpenStreetMap contributors.',
             style: t.bodySmall?.copyWith(color: c.textMuted),
           ),

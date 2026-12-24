@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import '../../../app/providers.dart';
 import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
 import '../../planner/domain/reminders.dart';
 import 'battery.dart';
+import 'masjid_quiet.dart';
 import 'prayer.dart';
 import 'prayer_ringer.dart';
 import 'islamic.dart';
@@ -235,6 +237,8 @@ class IslamicRemindersController extends Notifier<IslamicSettings> {
       ...islamicDateReminders(s, p.hijriOffset, t),
     ];
     unawaited(ref.read(reminderSchedulerProvider).replaceIslamicReminders(all).catchError((Object _) {}));
+    final masjid = ref.read(masjidPortProvider);
+    if (masjid.available) unawaited(masjid.call('windows', {'windows': jsonEncode(masjidWindows(p, s, t))}));
   }
 }
 

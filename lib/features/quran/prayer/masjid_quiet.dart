@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'islamic.dart';
+import 'prayer.dart';
+
 class Masjid {
   const Masjid({required this.id, required this.name, this.own = false, this.off = false, this.lat, this.lng});
   final String id, name;
@@ -50,6 +53,7 @@ class MasjidVisit {
 class MasjidQuietState {
   const MasjidQuietState({
     this.enabled = false,
+    this.allDay = false,
     this.silent = false,
     this.radius = 100,
     this.masjids = const [],
@@ -57,16 +61,22 @@ class MasjidQuietState {
     this.background = false,
     this.policy = false,
     this.quietAt,
+    this.watch = '',
     this.here,
     this.visits = const [],
     this.problem,
   });
+  /// Watch all day, not only from each adhan for about an hour.
+  final bool allDay;
   final bool enabled, silent, fine, background, policy;
   final int radius;
   final List<Masjid> masjids;
 
   /// Where the phone is quiet now, if it is.
   final String? quietAt;
+
+  /// "ok": Android is watching. "waits": until the next adhan. "location": it cannot, location is switched off. "error": it refused for now.
+  final String watch;
 
   /// "place": the phone could not say where it is. "net": the map could not be reached.
   final String? problem;
@@ -84,12 +94,14 @@ class MasjidQuietState {
 
   static MasjidQuietState fromMap(Map<String, Object?> m) => MasjidQuietState(
     enabled: m['enabled'] == true,
+    allDay: m['allDay'] == true,
     silent: m['silent'] == true,
     radius: (m['radius'] as int?) ?? 100,
     fine: m['fine'] == true,
     background: m['background'] == true,
     policy: m['policy'] == true,
     quietAt: m['quietAt'] as String?,
+    watch: (m['watch'] as String?) ?? '',
     problem: m['problem'] as String?,
     here: switch (m['here']) {
       [final num a, final num b] => (a.toDouble(), b.toDouble()),
@@ -135,6 +147,26 @@ class AndroidMasjidPort implements MasjidPort {
   }
 }
 
+/// When to watch for arriving at a masjid, as [start, end] pairs: from each adhan for an hour, longer where the user's
+/// iqamah is later, and on Friday around the khutbah.
+List<List<int>> masjidWindows(PrayerSettings p, IslamicSettings s, DateTime now, {int days = 45}) {
+  if (!p.hasLocation) return const [];
+  final out = <List<int>>[];
+  for (var d = -1; d < days; d++) {
+    final day = DateTime(now.year, now.month, now.day + d), t = prayerDay(p, day).times;
+    for (final pr in Prayer.values.where((x) => x.isPrayer)) {
+      var from = t[pr]!, to = from.add(Duration(minutes: math.max(60, p.iqamahAfter(pr) + 30)));
+      if (pr == Prayer.dhuhr && day.weekday == DateTime.friday) {
+        final k = DateTime(day.year, day.month, day.day, s.khutbahAt.hour, s.khutbahAt.minute), a = k.subtract(const Duration(minutes: 30)), b = k.add(const Duration(minutes: 60));
+        if (a.isBefore(from)) from = a;
+        if (b.isAfter(to)) to = b;
+      }
+      if (to.isAfter(now)) out.add([from.millisecondsSinceEpoch, to.millisecondsSinceEpoch]);
+    }
+  }
+  return out..sort((a, b) => a[0].compareTo(b[0]));
+}
+
 final masjidPortProvider = Provider<MasjidPort>((_) => AndroidMasjidPort());
 
 class MasjidQuietController extends Notifier<MasjidQuietState> {
@@ -157,10 +189,13 @@ class MasjidQuietController extends Notifier<MasjidQuietState> {
   /// Also has Android watch again: it forgets when location is switched off.
   Future<bool> refresh() => _do('refresh');
 
-  Future<bool> set({bool? enabled, bool? silent, int? radius}) =>
-      _do('configure', {'enabled': enabled ?? state.enabled, 'silent': silent ?? state.silent, 'radius': radius ?? state.radius});
+  Future<bool> set({bool? enabled, bool? silent, int? radius, bool? allDay}) =>
+      _do('configure', {'enabled': enabled ?? state.enabled, 'silent': silent ?? state.silent, 'radius': radius ?? state.radius, 'allDay': allDay ?? state.allDay});
   Future<bool> find() => _do('find');
   Future<bool> where() => _do('where');
+
+  /// Quiet for five seconds, to see that the phone allows it: null when it did, else "already" or "refused".
+  Future<String?> tryIt() async => await _do('try') ? state.problem : 'refused';
   Future<bool> clearVisits() => _do('clearVisits');
   Future<bool> addHere(String name) => _do('addHere', {'name': name});
   Future<bool> setOff(String id, bool off) => _do('off', {'id': id, 'off': off});

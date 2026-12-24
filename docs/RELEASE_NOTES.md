@@ -2,6 +2,12 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.6.1
+
+- Quiet at the masjid is more reliable: it checks where you are every 5 seconds, from each adhan for about an hour
+- "Try it now" shows that your phone may go quiet, and a red row says when something is in the way
+- Masjid: a new masjid no longer goes unnoticed because an earlier visit was never closed
+
 ## 1.6.0
 
 - "Did you pray?" after each prayer; a missed one goes into your Qaza bank with its date
