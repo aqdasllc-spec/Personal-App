@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/library/presentation/book_edit.dart' show EditScope;
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/library/presentation/book_edit.dart' show EditScope;
 
 import '../../helpers.dart';
 

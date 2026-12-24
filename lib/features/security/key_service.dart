@@ -43,7 +43,7 @@ class InMemoryKeyStore implements KeyStore {
 class DatabaseKeyService {
   DatabaseKeyService(this._store, {Random? random})
     : _random = random ?? Random.secure();
-  static const storageKey = 'folio.db.key.v1';
+  static const storageKey = 'auraaq.db.key.v1';
   final KeyStore _store;
   final Random _random;
 

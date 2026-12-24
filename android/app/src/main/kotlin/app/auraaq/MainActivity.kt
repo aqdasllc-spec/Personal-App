@@ -1,4 +1,4 @@
-package app.folio.folio
+package app.auraaq
 
 import android.content.Intent
 import android.net.Uri
@@ -18,7 +18,7 @@ import io.flutter.plugin.common.MethodChannel
 import com.ryanheise.audioservice.AudioServiceFragmentActivity
 
 class MainActivity : AudioServiceFragmentActivity() {
-    // "Open with Auraq" / "Share to Auraq": a PDF handed over by another app, copied into the cache for Dart to add.
+    // "Open with Auraaq" / "Share to Auraaq": a PDF handed over by another app, copied into the cache for Dart to add.
     private var pendingPdf: String? = null
     private var openChannel: MethodChannel? = null
 
@@ -69,7 +69,7 @@ class MainActivity : AudioServiceFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        openChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "folio/open").apply {
+        openChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/open").apply {
             setMethodCallHandler { call, result ->
                 if (call.method == "initial") {
                     result.success(pendingPdf)
@@ -80,7 +80,7 @@ class MainActivity : AudioServiceFragmentActivity() {
             }
         }
         // The vault: no screenshots, and nothing to see among the recent apps.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "folio/secure").setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/secure").setMethodCallHandler { call, result ->
             if (call.method == "set") {
                 if (call.arguments == true) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -90,10 +90,10 @@ class MainActivity : AudioServiceFragmentActivity() {
             }
         }
         // The Qibla's compass.
-        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "folio/compass").setStreamHandler(CompassStream(this))
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/compass").setStreamHandler(CompassStream(this))
         // New versions of the app (Home, "Update available").
         val updater = AppUpdater(this)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "folio/update").setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/update").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
                     "installed" -> result.success(updater.installed())
@@ -105,7 +105,7 @@ class MainActivity : AudioServiceFragmentActivity() {
             }
         }
         // Prayer alarms: phones that "optimise" an app's battery may hold its alarms back.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "folio/battery").setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/battery").setMethodCallHandler { call, result ->
             when (call.method) {
                 "isUnrestricted" -> {
                     val pm = getSystemService(POWER_SERVICE) as PowerManager

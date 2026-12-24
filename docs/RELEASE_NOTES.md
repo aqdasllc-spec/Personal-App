@@ -2,6 +2,10 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.2.2
+
+- New name: Auraaq. It installs as a new app; to bring your books over, make a backup in the old app and restore it here
+
 ## 1.2.1
 
 - Qibla: a clear golden sun on the dial, and "Set it by the sun" corrects a compass that is off
@@ -18,7 +22,7 @@ Shown to users under "What's new" when they update. One `## version` per release
 
 ## 1.1.2
 
-- New name and logo: Auraq
+- New name and logo: Auraaq
 - New Home, with what needs your attention at the top
 - Vault: your IDs, certificates and papers, encrypted on this phone
 - Updates now arrive inside the app

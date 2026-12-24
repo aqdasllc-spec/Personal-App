@@ -19,10 +19,10 @@ class WelcomeStep {
 const welcomeSteps = [
   WelcomeStep(
     Icons.auto_stories_outlined,
-    'Welcome to Auraq',
+    'Welcome to Auraaq',
     'Your PDF library and your planner in one calm, private place. Everything works offline.',
     [
-      'Your files stay yours: Auraq keeps its own copy and never changes the original.',
+      'Your files stay yours: Auraaq keeps its own copy and never changes the original.',
       'Home shows what needs you today and where you stopped reading.',
     ],
   ),

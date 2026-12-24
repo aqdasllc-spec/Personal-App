@@ -13,7 +13,7 @@ String sqlStr(String s) => "'${s.replaceAll("'", "''")}'";
 
 Future<void> main(List<String> args) async {
   final n = args.isEmpty ? 200 : int.parse(args[0]);
-  final dbName = 'folio_diff_$pid';
+  final dbName = 'auraaq_diff_$pid';
   Future<ProcessResult> psql(List<String> a, {String? db}) =>
       Process.run('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db ?? dbName, ...a]);
   var r = await Process.run('psql', ['-X', '-q', '-d', 'postgres', '-c', 'create database $dbName']);

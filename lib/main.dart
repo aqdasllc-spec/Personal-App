@@ -116,7 +116,7 @@ Future<void> main() async {
               : null,
         ),
       ],
-      child: const FolioApp(),
+      child: const AuraaqApp(),
     ),
   );
 }

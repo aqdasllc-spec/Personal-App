@@ -3,17 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/quran/prayer/prayer_reminders_page.dart';
-import 'package:folio/features/quran/prayer/prayer_ringer.dart';
-import 'package:folio/app/router.dart';
+import 'package:auraaq/features/quran/prayer/prayer_reminders_page.dart';
+import 'package:auraaq/features/quran/prayer/prayer_ringer.dart';
+import 'package:auraaq/app/router.dart';
 import 'package:go_router/go_router.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
-import 'package:folio/features/planner/data/reminder_scheduler.dart';
-import 'package:folio/features/planner/domain/reminders.dart';
-import 'package:folio/features/quran/prayer/prayer.dart';
-import 'package:folio/features/quran/prayer/prayer_page.dart' show urduClock;
-import 'package:folio/features/quran/prayer/prayer_providers.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
+import 'package:auraaq/features/planner/data/reminder_scheduler.dart';
+import 'package:auraaq/features/planner/domain/reminders.dart';
+import 'package:auraaq/features/quran/prayer/prayer.dart';
+import 'package:auraaq/features/quran/prayer/prayer_page.dart' show urduClock;
+import 'package:auraaq/features/quran/prayer/prayer_providers.dart';
 
 import '../../helpers.dart';
 
@@ -284,7 +284,7 @@ void main() {
           locationPortProvider.overrideWithValue(location ?? _Location((lat: 31.5204, lng: 74.3587))),
           ...more,
         ],
-        child: const FolioApp(),
+        child: const AuraaqApp(),
       ));
       await wait(t, 12);
       return (env, sched);
@@ -492,7 +492,7 @@ void main() {
       expect(sched.asked, isTrue, reason: 'notification permission asked when the first reminder is turned on');
       expect(env.ringer.alarms, isNotEmpty, reason: 'the qanun: rung by the alarm');
       expect(env.ringer.alarms.every((r) => r.title.contains('Asr') && r.sound == qanunSound), isTrue);
-      expect(sched.prayer.single.payload, 'prayer-renew', reason: 'only the "open Auraq" nudge is a notification');
+      expect(sched.prayer.single.payload, 'prayer-renew', reason: 'only the "open Auraaq" nudge is a notification');
 
       // the one before the iqamah can be tried at once
       await to(t, 'reminders-open');
@@ -511,7 +511,7 @@ void main() {
     });
 
     testWidgets('location refused: says why; entering the place by hand works; bad numbers are explained', (t) async {
-      final (env, _) = await open(t, location: _Location(null, 'Auraq may not use your location.'));
+      final (env, _) = await open(t, location: _Location(null, 'Auraaq may not use your location.'));
       await t.ensureVisible(find.byKey(const Key('prayer-strip')));
       await t.pump();
       await t.tap(find.byKey(const Key('prayer-strip')));

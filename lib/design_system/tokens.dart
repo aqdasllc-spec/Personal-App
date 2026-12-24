@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 /// Design tokens (docs/02_UI_UX_DESIGN.md §2). Values here are the single source of truth in code. The colours come in
 /// four schemes ([AppPalette]), each light and dark.
 @immutable
-class FolioColors extends ThemeExtension<FolioColors> {
-  const FolioColors({
+class AuraaqColors extends ThemeExtension<AuraaqColors> {
+  const AuraaqColors({
     required this.bg,
     required this.surface,
     required this.surface2,
@@ -37,11 +37,11 @@ class FolioColors extends ThemeExtension<FolioColors> {
       info;
 
   @override
-  FolioColors copyWith() => this;
+  AuraaqColors copyWith() => this;
 
   @override
-  FolioColors lerp(ThemeExtension<FolioColors>? other, double t) =>
-      t < .5 ? this : (other as FolioColors? ?? this);
+  AuraaqColors lerp(ThemeExtension<AuraaqColors>? other, double t) =>
+      t < .5 ? this : (other as AuraaqColors? ?? this);
 }
 
 /// The deep-coloured cards (prayer times, the Quran, the vault's header): the same in light and dark mode.
@@ -56,12 +56,12 @@ enum AppPalette {
   emerald(
     'Emerald',
     'Green and gold',
-    light: FolioColors(
+    light: AuraaqColors(
       bg: Color(0xFFF5F6F1), surface: Color(0xFFFFFFFF), surface2: Color(0xFFEAEEE6), border: Color(0xFFDBE1D6), text: Color(0xFF17201B), //
       textMuted: Color(0xFF5B675F), accent: Color(0xFF17614A), accentSoft: Color(0xFFDDEEE5), onAccent: Color(0xFFFFFFFF), brass: Color(0xFF8A6410), //
       danger: Color(0xFFB3402F), warn: Color(0xFF94600F), ok: Color(0xFF2F7447), info: Color(0xFF346C9C),
     ),
-    dark: FolioColors(
+    dark: AuraaqColors(
       bg: Color(0xFF0F1412), surface: Color(0xFF171E1A), surface2: Color(0xFF212A25), border: Color(0xFF303B34), text: Color(0xFFECF3EE), //
       textMuted: Color(0xFFA0AFA6), accent: Color(0xFF7FD0AE), accentSoft: Color(0xFF1C3A2E), onAccent: Color(0xFF0A2219), brass: Color(0xFFE2B85A), //
       danger: Color(0xFFE58A78), warn: Color(0xFFE0B060), ok: Color(0xFF7CC593), info: Color(0xFF7FB3E0),
@@ -71,12 +71,12 @@ enum AppPalette {
   plum(
     'Plum',
     'The colours of the logo',
-    light: FolioColors(
+    light: AuraaqColors(
       bg: Color(0xFFFAF6F0), surface: Color(0xFFFFFFFF), surface2: Color(0xFFF2EBE3), border: Color(0xFFE7DDD3), text: Color(0xFF231A21), //
       textMuted: Color(0xFF6B5E67), accent: Color(0xFF6A2459), accentSoft: Color(0xFFF3E4EE), onAccent: Color(0xFFFFFFFF), brass: Color(0xFF9A5B0C), //
       danger: Color(0xFFB3402F), warn: Color(0xFF94600F), ok: Color(0xFF2F7447), info: Color(0xFF346C9C),
     ),
-    dark: FolioColors(
+    dark: AuraaqColors(
       bg: Color(0xFF141013), surface: Color(0xFF1E181C), surface2: Color(0xFF2A2227), border: Color(0xFF3A3036), text: Color(0xFFF5EEF1), //
       textMuted: Color(0xFFB3A5AD), accent: Color(0xFFE8A6D3), accentSoft: Color(0xFF452339), onAccent: Color(0xFF2C0E23), brass: Color(0xFFF2B552), //
       danger: Color(0xFFE58A78), warn: Color(0xFFE0B060), ok: Color(0xFF7CC593), info: Color(0xFF7FB3E0),
@@ -86,12 +86,12 @@ enum AppPalette {
   midnight(
     'Midnight',
     'Deep blue and warm gold',
-    light: FolioColors(
+    light: AuraaqColors(
       bg: Color(0xFFF4F6FA), surface: Color(0xFFFFFFFF), surface2: Color(0xFFE8ECF4), border: Color(0xFFD9DFEA), text: Color(0xFF161C2A), //
       textMuted: Color(0xFF58627A), accent: Color(0xFF24468F), accentSoft: Color(0xFFE0E8F8), onAccent: Color(0xFFFFFFFF), brass: Color(0xFF8A5F12), //
       danger: Color(0xFFB3402F), warn: Color(0xFF94600F), ok: Color(0xFF2F7447), info: Color(0xFF346C9C),
     ),
-    dark: FolioColors(
+    dark: AuraaqColors(
       bg: Color(0xFF0E1118), surface: Color(0xFF161B26), surface2: Color(0xFF202736), border: Color(0xFF2E3749), text: Color(0xFFEBF0FA), //
       textMuted: Color(0xFFA0ABC2), accent: Color(0xFF9DBBFF), accentSoft: Color(0xFF223458), onAccent: Color(0xFF0B1A3A), brass: Color(0xFFE9BF6C), //
       danger: Color(0xFFE58A78), warn: Color(0xFFE0B060), ok: Color(0xFF7CC593), info: Color(0xFF7FB3E0),
@@ -101,12 +101,12 @@ enum AppPalette {
   ink(
     'Ink',
     'Black, white and a touch of copper',
-    light: FolioColors(
+    light: AuraaqColors(
       bg: Color(0xFFF7F7F5), surface: Color(0xFFFFFFFF), surface2: Color(0xFFEDEDEA), border: Color(0xFFDEDEDA), text: Color(0xFF191919), //
       textMuted: Color(0xFF62625E), accent: Color(0xFF2B2B2B), accentSoft: Color(0xFFE9E9E5), onAccent: Color(0xFFFFFFFF), brass: Color(0xFF8A5A1E), //
       danger: Color(0xFFB3402F), warn: Color(0xFF94600F), ok: Color(0xFF2F7447), info: Color(0xFF346C9C),
     ),
-    dark: FolioColors(
+    dark: AuraaqColors(
       bg: Color(0xFF0F0F0F), surface: Color(0xFF191919), surface2: Color(0xFF242424), border: Color(0xFF353535), text: Color(0xFFF3F3F1), //
       textMuted: Color(0xFFA9A9A5), accent: Color(0xFFF0EFEA), accentSoft: Color(0xFF333331), onAccent: Color(0xFF191919), brass: Color(0xFFD9B480), //
       danger: Color(0xFFE58A78), warn: Color(0xFFE0B060), ok: Color(0xFF7CC593), info: Color(0xFF7FB3E0),
@@ -116,7 +116,7 @@ enum AppPalette {
 
   const AppPalette(this.label, this.description, {required this.light, required this.dark, required this.deep});
   final String label, description;
-  final FolioColors light, dark;
+  final AuraaqColors light, dark;
   final DeepColors deep;
 
   /// Until the user chooses.
@@ -150,8 +150,8 @@ abstract final class Motion {
   static const curve = Cubic(.2, .8, .2, 1);
 }
 
-extension FolioTheme on BuildContext {
-  FolioColors get colors => Theme.of(this).extension<FolioColors>()!;
+extension AuraaqTheme on BuildContext {
+  AuraaqColors get colors => Theme.of(this).extension<AuraaqColors>()!;
 }
 
 /// Window-size classes (docs/02 §4).

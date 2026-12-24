@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/features/backup/backup_controller.dart';
-import 'package:folio/features/backup/backup_service.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/planner/data/planner_repository.dart';
-import 'package:folio/features/settings/backup_tiles.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/features/backup/backup_controller.dart';
+import 'package:auraaq/features/backup/backup_service.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/planner/data/planner_repository.dart';
+import 'package:auraaq/features/settings/backup_tiles.dart';
 
 import '../../helpers.dart';
 
@@ -53,7 +53,7 @@ Future<(TestEnv, Fakes)> open(WidgetTester t, {Future<void> Function(TestEnv)? s
       }),
       backupPickerProvider.overrideWithValue(() async => f.picked),
     ],
-    child: const FolioApp(),
+    child: const AuraaqApp(),
   ));
   await settleB(t);
   await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(start)));
@@ -96,7 +96,7 @@ void main() {
     await settleB(t);
     expect(f.shared.length, 1);
     expect(f.shared.single.existsSync(), isTrue);
-    expect(f.shared.single.path, endsWith('.folio'));
+    expect(f.shared.single.path, endsWith('.auraaq'));
     expect(await t.runAsync(() => env.store.state('last_backup_at')), isNotNull);
     await scrollTo(t, const Key('backup-status'));
     expect(find.textContaining('Last backup: today'), findsOneWidget);
@@ -129,11 +129,11 @@ void main() {
     final (env, f) = await open(t);
     await scrollTo(t, const Key('backup-restore'));
 
-    final junk = File('${Directory.systemTemp.createTempSync('j').path}/x.folio')..writeAsStringSync('nope');
+    final junk = File('${Directory.systemTemp.createTempSync('j').path}/x.auraaq')..writeAsStringSync('nope');
     f.picked = junk.path;
     await t.tap(find.byKey(const Key('backup-restore')));
     await settleB(t);
-    expect(find.textContaining('not an Auraq backup'), findsOneWidget);
+    expect(find.textContaining('not an Auraaq backup'), findsOneWidget);
 
     f.picked = backup.path;
     await scrollTo(t, const Key('backup-restore'));
@@ -188,7 +188,7 @@ void main() {
     await settleB(t);
     expect(f.shared.length, 1);
     final bytes = await t.runAsync(() => f.shared.single.readAsBytes());
-    expect(String.fromCharCodes(bytes!.take(8)), 'FOLIOENC');
+    expect(String.fromCharCodes(bytes!.take(8)), 'AURAAQEN');
     expect(find.textContaining('password protected'), findsWidgets);
     expect(await t.runAsync(() => env.store.state('last_backup_at')), isNotNull);
     await end(t);

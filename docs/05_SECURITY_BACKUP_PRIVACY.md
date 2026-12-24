@@ -52,11 +52,11 @@ RLS on all tables, `storage.objects` policies by uid prefix, private buckets, si
 
 ## 8. Backup & restore
 Sync is **not** backup (a bad edit or delete syncs everywhere), so three independent mechanisms:
-1. **Local backup:** scheduled (daily/weekly) + before every migration/restore: SQLite `VACUUM INTO` consistent snapshot + blob manifest → `.folio-backup` (zip: `manifest.json`, `db.sqlite`, `blobs/…` optional, `checksums`), encrypted if a passphrase is set. Destination: app folder or user-chosen folder (desktop; Android SAF; iOS Files/iCloud Drive). Rotation: keep last N.
+1. **Local backup:** scheduled (daily/weekly) + before every migration/restore: SQLite `VACUUM INTO` consistent snapshot + blob manifest → `.auraaq-backup` (zip: `manifest.json`, `db.sqlite`, `blobs/…` optional, `checksums`), encrypted if a passphrase is set. Destination: app folder or user-chosen folder (desktop; Android SAF; iOS Files/iCloud Drive). Rotation: keep last N.
 2. **Cloud backup:** same archive format uploaded to the private `backups` bucket via resumable upload; versions retained (default 5); separate from live sync rows so a sync bug cannot corrupt it.
-3. **Manual encrypted export:** user-initiated; choose scope (everything / library only / structured data only / attachments), format `.folio-backup` plus human-readable exports (CSV per tracker, Markdown per note, annotations JSON, annotated PDFs).
+3. **Manual encrypted export:** user-initiated; choose scope (everything / library only / structured data only / attachments), format `.auraaq-backup` plus human-readable exports (CSV per tracker, Markdown per note, annotations JSON, annotated PDFs).
 
-4. **Vault backup:** a separate `.foliovault` file whose contents stay encrypted with the vault key; the normal backup leaves the vault out. Restoring only adds papers. Android's own cloud backup is switched off (`allowBackup=false` and data-extraction rules).
+4. **Vault backup:** a separate `.auraaqvault` file whose contents stay encrypted with the vault key; the normal backup leaves the vault out. Restoring only adds papers. Android's own cloud backup is switched off (`allowBackup=false` and data-extraction rules).
 
 **Restore:** pick archive → verify signature/checksums and schema version → preview contents (counts, dates) → choose *replace* or *merge as new workspace* → auto-snapshot of current state → restore into temp DB → integrity check (`PRAGMA integrity_check`, FK check) → atomic swap → rebuild FTS/caches → mark all rows dirty for sync **as a conflict-aware merge**, never silently overwriting newer cloud data (user sees a diff summary).
 **Status UI:** last backup date per mechanism, size, verification result (periodic background *verify*: re-read archive, check hashes; monthly *test-restore* into temp DB), warnings if > 7 days old.

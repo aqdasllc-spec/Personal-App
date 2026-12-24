@@ -10,7 +10,7 @@ import '../../../app/router.dart';
 import '../data/library_repository.dart';
 import 'library_controller.dart' show libraryRepositoryProvider;
 
-/// PDFs another app hands to Auraq ("Open with" / "Share"), as copies in the app's cache.
+/// PDFs another app hands to Auraaq ("Open with" / "Share"), as copies in the app's cache.
 abstract class OpenWithPort {
   /// The PDF that started the app, once (null when it was started another way).
   Future<String?> initial();
@@ -27,7 +27,7 @@ class AndroidOpenWith implements OpenWithPort {
       });
     }
   }
-  static const _ch = MethodChannel('folio/open');
+  static const _ch = MethodChannel('auraaq/open');
   final _opened = StreamController<String>.broadcast();
   bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 

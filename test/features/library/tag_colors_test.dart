@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/library/domain_tag_colors.dart';
+import 'package:auraaq/features/library/domain_tag_colors.dart';
 
 import 'library_filter_ui_test.dart' show open, openSheet, io, end;
 

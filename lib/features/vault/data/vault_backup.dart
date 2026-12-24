@@ -22,7 +22,7 @@ class VaultBackup {
   VaultBackup(this._db, this._service);
   final AppDatabase _db;
   final VaultService _service;
-  static const _magic = 'folio-vault-backup';
+  static const _magic = 'auraaq-vault-backup', _oldMagic = 'folio-vault-backup'; // the old one can still be restored
 
   Future<File> create(Directory out, DateTime now) async {
     final header = await _service.header();
@@ -30,7 +30,7 @@ class VaultBackup {
     final rows = await _db.select(_db.vaultPapers).get();
     await out.create(recursive: true);
     final day = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    final file = File(p.join(out.path, 'Auraq-vault-$day.foliovault'));
+    final file = File(p.join(out.path, 'Auraaq-vault-$day.auraaqvault'));
     if (await file.exists()) await file.delete();
     final zip = ZipFileEncoder()..create(file.path);
     try {
@@ -62,11 +62,11 @@ class VaultBackup {
       try {
         zip = ZipDecoder().decodeStream(input);
         j = jsonDecode(utf8.decode(zip.findFile('vault.json')!.content as List<int>)) as Map<String, dynamic>;
-        if (j['format'] != _magic) throw const FormatException();
+        if (j['format'] != _magic && j['format'] != _oldMagic) throw const FormatException();
       } catch (_) {
-        throw const VaultBackupException('This is not an Auraq vault backup.');
+        throw const VaultBackupException('This is not an Auraaq vault backup.');
       }
-      if (j['version'] != 1) throw const VaultBackupException('This backup was made by a newer Auraq. Update the app first.');
+      if (j['version'] != 1) throw const VaultBackupException('This backup was made by a newer Auraaq. Update the app first.');
       final header = j['header'] as Map<String, dynamic>, mine = await _service.header();
       if (mine != null && mine['id'] != header['id']) {
         throw const VaultBackupException('This backup belongs to another vault, so it cannot be added to this one.');

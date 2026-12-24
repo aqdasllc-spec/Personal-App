@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/quran/prayer/prayer_ringer.dart';
-import 'package:folio/features/quran/prayer/prayer_reminders_page.dart' show soundName;
-import 'package:folio/features/quran/prayer/wav.dart';
+import 'package:auraaq/features/quran/prayer/prayer_ringer.dart';
+import 'package:auraaq/features/quran/prayer/prayer_reminders_page.dart' show soundName;
+import 'package:auraaq/features/quran/prayer/wav.dart';
 
 void main() {
   Uint8List wav(List<int> samples, {int rate = 16000}) => repeatWithGaps(Pcm(1, rate, 16, Uint8List.fromList(samples)), gap: Duration.zero);

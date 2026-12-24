@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/providers.dart';
-import 'package:folio/app/sync_controller.dart';
-import 'package:folio/design_system/components.dart';
+import 'package:auraaq/app/providers.dart';
+import 'package:auraaq/app/sync_controller.dart';
+import 'package:auraaq/design_system/components.dart';
 
 import '../helpers.dart';
 

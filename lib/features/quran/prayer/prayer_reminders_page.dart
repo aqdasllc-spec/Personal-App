@@ -167,7 +167,7 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
       _say(res.ok ? (res.problem ?? 'It sounds in 5 seconds. Tap “I’m up” to stop it.') : 'This phone cannot play it as an alarm; it comes as a loud notification.');
     } else {
       final ok = await sched.testPrayerAlarm(r);
-      _say(ok ? 'It comes in 5 seconds.' : 'Notifications are not allowed for Auraq. Allow them in the phone’s settings.');
+      _say(ok ? 'It comes in 5 seconds.' : 'Notifications are not allowed for Auraaq. Allow them in the phone’s settings.');
     }
   }
 
@@ -422,7 +422,7 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
                     _Coming(settings: s, now: _now),
                     const SizedBox(height: Space.s8),
                     if (ref.watch(prayerScheduledUntilProvider) case final until?)
-                      Text('Set until ${MaterialLocalizations.of(context).formatMediumDate(until)}; opening Auraq moves this on.', key: const Key('prayer-until'), style: small),
+                      Text('Set until ${MaterialLocalizations.of(context).formatMediumDate(until)}; opening Auraaq moves this on.', key: const Key('prayer-until'), style: small),
                     if (battery == true) Text('Battery saving will not stop them.', key: const Key('battery-ok'), style: small),
                     Align(
                       alignment: AlignmentDirectional.centerStart,

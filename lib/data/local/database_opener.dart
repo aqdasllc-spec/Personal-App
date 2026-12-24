@@ -49,5 +49,5 @@ void applyKey(Database raw, String hexKey) {
 
 Future<File> defaultDatabaseFile() async {
   final dir = await getApplicationSupportDirectory();
-  return File(p.join(dir.path, 'folio.db'));
+  return File(p.join(dir.path, 'auraaq.db'));
 }

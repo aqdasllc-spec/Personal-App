@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
+import 'package:auraaq/data/local/app_database.dart';
 
 import '../../helpers.dart';
 

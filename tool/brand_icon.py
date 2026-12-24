@@ -1,4 +1,4 @@
-"""Draws the Auraq icon (a page with an arched door) for every platform. Needs Pillow and a Chromium path.
+"""Draws the Auraaq icon (a page with an arched door) for every platform. Needs Pillow and a Chromium path.
 Usage: python3 tool/brand_icon.py <chromium>   (run from the project folder)"""
 import glob, json, os, subprocess, sys, tempfile
 from PIL import Image
@@ -31,7 +31,7 @@ fit = f'android:scaleX="{K:.4f}" android:scaleY="{K:.4f}" android:translateX="{5
 write(f"{RES}/drawable/ic_launcher_foreground.xml", vector(108, 108, fit, [(CREAM, PAGE), (AMBER, FOLD)]))
 write(f"{RES}/drawable/ic_launcher_monochrome.xml", vector(108, 108, fit, [("#FFFFFF", MONO), ("#FFFFFF", FOLD)]))
 S = 22 / 66
-write(f"{RES}/drawable/ic_stat_auraq.xml", vector(24, 24, f'android:scaleX="{S:.4f}" android:scaleY="{S:.4f}" android:translateX="{12-50*S:.3f}" android:translateY="{12-50*S:.3f}"', [("#FFFFFF", MONO), ("#FFFFFF", FOLD)]))
+write(f"{RES}/drawable/ic_stat_auraaq.xml", vector(24, 24, f'android:scaleX="{S:.4f}" android:scaleY="{S:.4f}" android:translateX="{12-50*S:.3f}" android:translateY="{12-50*S:.3f}"', [("#FFFFFF", MONO), ("#FFFFFF", FOLD)]))
 write(f"{RES}/drawable/ic_launcher_background.xml", f'''<?xml version="1.0" encoding="utf-8"?>
 <!-- Made by tool/brand_icon.py -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">

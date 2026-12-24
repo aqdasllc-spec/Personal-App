@@ -17,13 +17,13 @@ import 'quick_actions.dart';
 import '../features/vault/application/vault_controller.dart';
 import 'router.dart';
 
-class FolioApp extends ConsumerStatefulWidget {
-  const FolioApp({super.key});
+class AuraaqApp extends ConsumerStatefulWidget {
+  const AuraaqApp({super.key});
   @override
-  ConsumerState<FolioApp> createState() => _FolioAppState();
+  ConsumerState<AuraaqApp> createState() => _AuraaqAppState();
 }
 
-class _FolioAppState extends ConsumerState<FolioApp>
+class _AuraaqAppState extends ConsumerState<AuraaqApp>
     with WidgetsBindingObserver {
   @override
   void initState() {
@@ -87,7 +87,7 @@ class _FolioAppState extends ConsumerState<FolioApp>
     });
     final look = ref.watch(appearanceProvider);
     return MaterialApp.router(
-      title: 'Auraq',
+      title: 'Auraaq',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light, look.palette),
       darkTheme: buildTheme(Brightness.dark, look.palette),

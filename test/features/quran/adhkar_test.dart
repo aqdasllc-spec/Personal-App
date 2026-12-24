@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/quran/data/adhkar.dart';
-import 'package:folio/features/quran/data/quran_data.dart';
-import 'package:folio/features/quran/prayer/prayer.dart';
-import 'package:folio/features/quran/presentation/adhkar_page.dart';
+import 'package:auraaq/features/quran/data/adhkar.dart';
+import 'package:auraaq/features/quran/data/quran_data.dart';
+import 'package:auraaq/features/quran/prayer/prayer.dart';
+import 'package:auraaq/features/quran/presentation/adhkar_page.dart';
 
 import '../../helpers.dart';
 

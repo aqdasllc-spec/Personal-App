@@ -4,17 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sensors_plus/sensors_plus.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/app/router.dart';
-import 'package:folio/design_system/theme.dart';
-import 'package:folio/features/quran/prayer/battery.dart';
-import 'package:folio/features/quran/prayer/prayer_page.dart';
-import 'package:folio/features/quran/prayer/prayer_providers.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/app/router.dart';
+import 'package:auraaq/design_system/theme.dart';
+import 'package:auraaq/features/quran/prayer/battery.dart';
+import 'package:auraaq/features/quran/prayer/prayer_page.dart';
+import 'package:auraaq/features/quran/prayer/prayer_providers.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../helpers.dart';
-import 'package:folio/features/quran/prayer/prayer.dart';
-import 'package:folio/features/quran/prayer/qibla_page.dart';
+import 'package:auraaq/features/quran/prayer/prayer.dart';
+import 'package:auraaq/features/quran/prayer/qibla_page.dart';
 
 void main() {
   const lahore = PrayerSettings(lat: 31.5204, lng: 74.3587, place: 'Lahore');
@@ -261,7 +261,7 @@ void main() {
       final headings = StreamController<Heading>.broadcast();
       await t.pumpWidget(ProviderScope(
         overrides: [...env.overrides, headingStreamProvider.overrideWithValue(headings.stream)],
-        child: const FolioApp(),
+        child: const AuraaqApp(),
       ));
       await wait(t, 12);
       unawaited(GoRouter.of(t.element(find.byType(Scaffold).first)).push(Routes.prayer));

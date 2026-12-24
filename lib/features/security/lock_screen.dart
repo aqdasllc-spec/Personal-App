@@ -12,7 +12,7 @@ class LockScreen extends ConsumerWidget {
     return Scaffold(
       body: EmptyState(
         icon: Icons.lock_outline,
-        title: 'Auraq is locked',
+        title: 'Auraaq is locked',
         message: lock.failed
             ? 'Couldn\'t verify it\'s you. Try again.'
             : 'Unlock to continue. Your data stays on this device.',

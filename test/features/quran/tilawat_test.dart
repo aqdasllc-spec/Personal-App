@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/library/application/reader_prefs.dart' show ReaderOrientation;
-import 'package:folio/features/quran/presentation/tilawat_page.dart';
+import 'package:auraaq/features/library/application/reader_prefs.dart' show ReaderOrientation;
+import 'package:auraaq/features/quran/presentation/tilawat_page.dart';
 
 import '../../helpers.dart';
 

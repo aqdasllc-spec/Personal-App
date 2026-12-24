@@ -89,7 +89,7 @@ class _ShareState extends ConsumerState<_Share> {
 
   List<Cover> _covers(Paper p) => [if (_hide) ...numberCovers(p), ...?_hand[p.id]];
 
-  /// Papers that show a number Auraq could not find on the page, so the switch alone would hide nothing.
+  /// Papers that show a number Auraaq could not find on the page, so the switch alone would hide nothing.
   List<Paper> get _uncovered => !_hide ? const [] : [for (final p in widget.papers) if ((p.number.isNotEmpty || p.section == VaultSection.id && p.kind.look == PaperLook.card) && _covers(p).isEmpty) p];
 
   Future<void> _send() async {
@@ -97,7 +97,7 @@ class _ShareState extends ConsumerState<_Share> {
     final un = _uncovered;
     String? err;
     if (un.isNotEmpty) {
-      err = 'Auraq could not find the number on ${un.map((p) => p.name).join(', ')}. Cover it by hand on the picture above, or switch off “Black out the number”.';
+      err = 'Auraaq could not find the number on ${un.map((p) => p.name).join(', ')}. Cover it by hand on the picture above, or switch off “Black out the number”.';
     } else if (_lock && _pass.text.length < 6) {
       err = 'Choose a password of at least 6 characters.';
     }
@@ -319,7 +319,7 @@ class _ShareState extends ConsumerState<_Share> {
             ],
           ),
           const SizedBox(height: 12),
-          Text('A sent copy cannot be taken back. Auraq notes the purpose and date, but cannot see who you pick.', style: t.bodyMedium!.copyWith(color: c.textMuted)),
+          Text('A sent copy cannot be taken back. Auraaq notes the purpose and date, but cannot see who you pick.', style: t.bodyMedium!.copyWith(color: c.textMuted)),
         ],
       ],
     );

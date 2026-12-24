@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/data/local/database_opener.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/data/local/database_opener.dart';
 
 import '../generated_migrations/schema.dart';
 

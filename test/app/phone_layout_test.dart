@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/features/settings/rotation.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/features/settings/rotation.dart';
 
 import '../helpers.dart';
 
@@ -90,7 +90,7 @@ void main() {
       final env = await TestEnv.create();
       addTearDown(env.db.close);
       final lock = _FakeLock();
-      await t.pumpWidget(ProviderScope(overrides: [...env.overrides, orientationLockProvider.overrideWithValue(lock)], child: const FolioApp()));
+      await t.pumpWidget(ProviderScope(overrides: [...env.overrides, orientationLockProvider.overrideWithValue(lock)], child: const AuraaqApp()));
       await t.pumpAndSettle();
       await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Settings')));
       await settle(t);

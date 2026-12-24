@@ -65,7 +65,7 @@ class RestoreResult {
   int get added => tasks + events + books + shelves;
 }
 
-/// One-file backup of everything Auraq keeps on this device: tasks, events, shelves, books and the PDFs.
+/// One-file backup of everything Auraaq keeps on this device: tasks, events, shelves, books and the PDFs.
 ///
 /// Format: a zip with `manifest.json`, `data.json` and `files/<bookId>.pdf`. The file is NOT encrypted
 /// (documented in the UI). Restore only ever ADDS what is missing; it never deletes or overwrites.
@@ -81,7 +81,7 @@ class BackupService {
   }) : _now = now ?? DateTime.now,
        _scratch = scratch ?? Directory.systemTemp;
 
-  static const format = 'folio-backup';
+  static const format = 'auraaq-backup', oldFormat = 'folio-backup'; // the old one can still be restored
   static const version = 1;
 
   final AppDatabase _db;
@@ -116,7 +116,7 @@ class BackupService {
     await into.create(recursive: true);
     String two(int n) => n.toString().padLeft(2, '0');
     final name =
-        'auraq-backup-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}${two(now.second)}.folio';
+        'auraaq-backup-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}${two(now.second)}.auraaq';
     final out = File(p.join(into.path, name));
     final tmp = File('${out.path}.part');
     if (await tmp.exists()) await tmp.delete();
@@ -231,7 +231,7 @@ class BackupService {
     if (!await BackupCrypto.isEncrypted(f)) return fn(path);
     if (password == null || password.isEmpty) throw BackupPasswordRequired();
     final plain = File(
-      '${_scratch.path}/folio-restore-${DateTime.now().microsecondsSinceEpoch}.zip',
+      '${_scratch.path}/auraaq-restore-${DateTime.now().microsecondsSinceEpoch}.zip',
     );
     try {
       await BackupCrypto.decryptFile(f, plain, password);
@@ -288,7 +288,7 @@ class BackupService {
       archive = ZipDecoder().decodeStream(input);
     } catch (_) {
       throw BackupException(
-        'This is not an Auraq backup (or the file is damaged).',
+        'This is not an Auraaq backup (or the file is damaged).',
       );
     }
     ArchiveFile? find(String n) =>
@@ -296,7 +296,7 @@ class BackupService {
     final m = find('manifest.json'), d = find('data.json');
     if (m == null || d == null) {
       throw BackupException(
-        'This is not an Auraq backup (or the file is damaged).',
+        'This is not an Auraaq backup (or the file is damaged).',
       );
     }
     final Map<String, dynamic> manifest;
@@ -305,7 +305,7 @@ class BackupService {
       manifest =
           jsonDecode(utf8.decode(m.readBytes()!)) as Map<String, dynamic>;
       final raw = d.readBytes()!;
-      if (manifest['format'] != format) throw const FormatException();
+      if (manifest['format'] != format && manifest['format'] != oldFormat) throw const FormatException();
       if (sha256.convert(raw).toString() != manifest['dataSha256']) {
         throw BackupException(
           'The backup is damaged (checksum mismatch). Try the file again or an older backup.',
@@ -316,13 +316,13 @@ class BackupService {
       rethrow;
     } catch (_) {
       throw BackupException(
-        'This is not an Auraq backup (or the file is damaged).',
+        'This is not an Auraaq backup (or the file is damaged).',
       );
     }
     if ((manifest['version'] as int? ?? 99) > version ||
         (manifest['schema'] as int? ?? 99) > _db.schemaVersion) {
       throw BackupException(
-        'This backup was made by a newer version of Auraq. Update the app first.',
+        'This backup was made by a newer version of Auraaq. Update the app first.',
       );
     }
     return (archive, manifest, data);

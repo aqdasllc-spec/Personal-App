@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/features/home/home_page.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/planner/application/planner_controller.dart';
-import 'package:folio/features/planner/data/planner_repository.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/features/home/home_page.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/planner/application/planner_controller.dart';
+import 'package:auraaq/features/planner/data/planner_repository.dart';
 
 import '../../helpers.dart';
 
@@ -28,7 +28,7 @@ Future<TestEnv> openHome(WidgetTester t, Future<void> Function(TestEnv env)? see
   if (seed != null) await t.runAsync(() => seed(env));
   await t.pumpWidget(ProviderScope(
     overrides: [...env.overrides, plannerControllerProvider.overrideWith(() => PlannerController(now: () => now))],
-    child: const FolioApp(),
+    child: const AuraaqApp(),
   ));
   await settleH(t);
   return env;

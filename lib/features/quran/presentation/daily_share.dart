@@ -204,7 +204,7 @@ class _DailyShareSheetState extends ConsumerState<_DailyShareSheet> {
             ),
             const SizedBox(height: Space.s4),
             Text(
-              widget.hadith ? 'Sahih al-Bukhari; translations as shown in Auraq.' : 'Translations: ${q.urduName} (Urdu), Saheeh International (English).',
+              widget.hadith ? 'Sahih al-Bukhari; translations as shown in Auraaq.' : 'Translations: ${q.urduName} (Urdu), Saheeh International (English).',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),

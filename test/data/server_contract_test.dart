@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/sync/synced_tables.dart';
+import 'package:auraaq/data/sync/synced_tables.dart';
 
 void main() {
   test('every table the client syncs is on the server allow-list in apply_changes', () {

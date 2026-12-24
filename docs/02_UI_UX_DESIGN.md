@@ -10,7 +10,7 @@ Interactive concepts: open [`/design/index.html`](../design/index.html) in any b
 Warm paper surfaces, ink-black text, one calm accent (**Ink Green**) and one warm secondary (**Brass**) used sparingly. Serif display type for titles and the library; neutral sans for dense UI and tables. Depth is *earned*: shadows appear on books, floating menus and dragged items — flat hairlines everywhere else.
 
 ## 2. Tokens
-### Colour (semantic; mapped to Flutter `ColorScheme` + `ThemeExtension<FolioColors>`)
+### Colour (semantic; mapped to Flutter `ColorScheme` + `ThemeExtension<AuraaqColors>`)
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `bg` | `#F6F2EA` | `#14120F` | app background (paper / ink) |

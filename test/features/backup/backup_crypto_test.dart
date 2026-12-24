@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/backup/backup_crypto.dart';
-import 'package:folio/features/backup/backup_service.dart';
-import 'package:folio/features/planner/data/planner_repository.dart';
+import 'package:auraaq/features/backup/backup_crypto.dart';
+import 'package:auraaq/features/backup/backup_service.dart';
+import 'package:auraaq/features/planner/data/planner_repository.dart';
 
 import 'backup_service_test.dart' show Device;
 
@@ -104,7 +104,7 @@ void main() {
       final file = await svc.create(work, password: 'hunter22!');
       expect(await svc.isEncrypted(file.path), isTrue);
       expect(String.fromCharCodes(file.readAsBytesSync()).contains('Secret plan'), isFalse);
-      expect(work.listSync().where((e) => e.path.endsWith('.part') || e.path.contains('folio-restore')), isEmpty, reason: 'no plaintext zip left in the folder');
+      expect(work.listSync().where((e) => e.path.endsWith('.part') || e.path.contains('auraaq-restore')), isEmpty, reason: 'no plaintext zip left in the folder');
 
       await expectLater(svc.inspect(file.path), throwsA(isA<BackupPasswordRequired>()));
       await expectLater(svc.inspect(file.path, password: 'wrong'), throwsA(isA<BackupWrongPassword>()));
@@ -117,7 +117,7 @@ void main() {
       expect((r.tasks, r.books), (1, 1));
       expect((await b.planner.tasks()).single.title, 'Secret plan');
       expect(b.lib.fileOf(book).readAsStringSync(), 'pages=9', reason: 'the PDF came back too');
-      expect(work.listSync().where((e) => e.path.contains('folio-restore')), isEmpty, reason: 'the decrypted temp copy is removed');
+      expect(work.listSync().where((e) => e.path.contains('auraaq-restore')), isEmpty, reason: 'the decrypted temp copy is removed');
     });
 
     test('without a password the backup is a plain zip as before; an empty password means no encryption', () async {

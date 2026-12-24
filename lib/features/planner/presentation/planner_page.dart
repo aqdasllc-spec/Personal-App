@@ -228,7 +228,7 @@ class _PlannerPageState extends ConsumerState<PlannerPage>
                 const SizedBox(width: Space.s8),
                 const Expanded(
                   child: Text(
-                    'Notifications are off for Auraq, so reminders can\'t appear. Turn them on in the system settings.',
+                    'Notifications are off for Auraaq, so reminders can\'t appear. Turn them on in the system settings.',
                   ),
                 ),
               ],

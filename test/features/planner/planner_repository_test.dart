@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/planner/data/planner_repository.dart';
-import 'package:folio/features/planner/domain/models.dart';
+import 'package:auraaq/features/planner/data/planner_repository.dart';
+import 'package:auraaq/features/planner/domain/models.dart';
 import 'package:sync_engine/sync_engine.dart';
 
 import 'planner_helpers.dart';

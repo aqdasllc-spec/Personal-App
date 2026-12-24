@@ -3,12 +3,12 @@ import 'dart:math';
 
 import 'package:drift/drift.dart' show OrderingTerm, driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/data/local/database_opener.dart';
-import 'package:folio/data/sync/in_memory_transport.dart';
-import 'package:folio/data/sync/sync_service.dart';
-import 'package:folio/data/sync/sync_transport.dart';
-import 'package:folio/data/sync/synced_store.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/data/local/database_opener.dart';
+import 'package:auraaq/data/sync/in_memory_transport.dart';
+import 'package:auraaq/data/sync/sync_service.dart';
+import 'package:auraaq/data/sync/sync_transport.dart';
+import 'package:auraaq/data/sync/synced_store.dart';
 import 'package:sync_engine/sync_engine.dart';
 
 class Dev {
@@ -113,7 +113,7 @@ void main() {
   });
 
   test('clock persists across restart: later edits never get an older HLC than earlier ones', () async {
-    final file = File('${Directory.systemTemp.createTempSync('folio').path}/db.sqlite');
+    final file = File('${Directory.systemTemp.createTempSync('auraaq').path}/db.sqlite');
     const key = '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
     var db = openEncrypted(file, key);
     var store = await SyncedStore.open(db, now: now, deviceId: 'devA');
@@ -182,7 +182,7 @@ void main() {
   });
 
   test('encrypted DB: plaintext not on disk; wrong key rejected', () async {
-    final file = File('${Directory.systemTemp.createTempSync('folio').path}/enc.sqlite');
+    final file = File('${Directory.systemTemp.createTempSync('auraaq').path}/enc.sqlite');
     const key = 'aa112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
     final db = openEncrypted(file, key);
     final store = await SyncedStore.open(db, now: now, deviceId: 'd');

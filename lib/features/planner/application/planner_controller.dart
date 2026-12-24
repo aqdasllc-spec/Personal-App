@@ -401,7 +401,7 @@ class PlannerController extends AsyncNotifier<PlannerState> {
         message: ok
             ? const Value.absent()
             : const Value(
-                'Reminders are saved, but notifications are turned off for Auraq, so they can\'t appear. Allow them in the system settings.',
+                'Reminders are saved, but notifications are turned off for Auraaq, so they can\'t appear. Allow them in the system settings.',
               ),
       ),
     );

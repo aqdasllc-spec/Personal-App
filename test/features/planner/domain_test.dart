@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/planner/domain/agenda.dart';
-import 'package:folio/features/planner/domain/models.dart';
-import 'package:folio/features/planner/domain/recurrence.dart';
-import 'package:folio/features/planner/domain/reminders.dart';
+import 'package:auraaq/features/planner/domain/agenda.dart';
+import 'package:auraaq/features/planner/domain/models.dart';
+import 'package:auraaq/features/planner/domain/recurrence.dart';
+import 'package:auraaq/features/planner/domain/reminders.dart';
 
 DateTime d(int y, int m, int day, [int h = 0, int mi = 0]) => DateTime(y, m, day, h, mi);
 List<String> ymd(Iterable<DateTime> l) => [for (final x in l) '${x.year}-${x.month.toString().padLeft(2, '0')}-${x.day.toString().padLeft(2, '0')}'];

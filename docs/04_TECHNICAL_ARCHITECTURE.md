@@ -11,7 +11,7 @@
 |---|---|---|---|
 | Framework | Flutter + Dart | pdfrx needs Flutter ≥ 3.47 / Dart ≥ 3.13 | One codebase, 4 targets. Pin exact SDK in Phase 1 with `fvm`. |
 | State | **Riverpod** | flutter_riverpod 3.4.3 | Compile-safe DI, async-first, easy to test with overrides. |
-| Routing | go_router | 18.1.3 | Deep links (`folio://note/<id>`), desktop multi-pane routes. |
+| Routing | go_router | 18.1.3 | Deep links (`auraaq://note/<id>`), desktop multi-pane routes. |
 | Local DB | **Drift** over SQLite | drift 2.35.3, sqlite3 3.9.0 | Typed queries, reactive streams, migrations with schema tests, FTS5. |
 | SQLite binaries | `package:sqlite3` v3 (native-assets build hooks) | sqlite3 3.9.0 | **`sqlite3_flutter_libs` and `sqlcipher_flutter_libs` are now EOL ("0.x+eol… update to package:sqlite3 3.x")**, so we must NOT depend on them. |
 | DB encryption | **SQLite3MultipleCiphers or SQLCipher via `package:sqlite3` 3.x** (`hooks: user_defines: sqlite3: source: sqlite3mc`) | — | **Spike S-3: verified on Linux** (encrypted on disk, FTS5 works, wrong key rejected, works from a second isolate); package docs list all native platforms. ⚠ Not yet built on Win/mac/iOS/Android or under Drift. Fallback: OS file protection + encrypted blobs/backups. See `spikes/RESULTS.md`. |

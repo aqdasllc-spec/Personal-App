@@ -4,11 +4,11 @@ import 'dart:typed_data';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/features/security/key_service.dart';
-import 'package:folio/features/vault/data/vault_crypto.dart';
-import 'package:folio/features/vault/data/vault_service.dart';
-import 'package:folio/features/vault/domain/paper.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/features/security/key_service.dart';
+import 'package:auraaq/features/vault/data/vault_crypto.dart';
+import 'package:auraaq/features/vault/data/vault_service.dart';
+import 'package:auraaq/features/vault/domain/paper.dart';
 
 const fastKdf = VaultKdf(memoryKiB: 64, iterations: 1, isolate: false);
 

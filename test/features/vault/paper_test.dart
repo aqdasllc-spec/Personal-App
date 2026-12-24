@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/vault/domain/paper.dart';
-import 'package:folio/features/vault/domain/paper_reading.dart';
+import 'package:auraaq/features/vault/domain/paper.dart';
+import 'package:auraaq/features/vault/domain/paper_reading.dart';
 
 Paper paper(String name, PaperKind kind, {DateTime? expires, List<PaperLine> lines = const [], String number = '', DateTime? added}) =>
     Paper(id: name, name: name, kind: kind, section: kind.section, addedAt: added ?? DateTime(2026), expires: expires, lines: lines, number: number);

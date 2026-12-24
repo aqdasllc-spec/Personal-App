@@ -77,7 +77,7 @@ enum InstallResult { started, needsPermission, wrongApp, failed }
 /// the app cannot update itself (not Android).
 class UpdateSystem {
   const UpdateSystem();
-  static const _ch = MethodChannel('folio/update');
+  static const _ch = MethodChannel('auraaq/update');
 
   Future<InstalledApp?> installed() async {
     try {

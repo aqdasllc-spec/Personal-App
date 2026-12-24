@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/appearance.dart';
-import 'package:folio/design_system/tokens.dart';
+import 'package:auraaq/app/appearance.dart';
+import 'package:auraaq/design_system/tokens.dart';
 
 import '../features/library/reader_settings_test.dart' show io;
 import '../features/vault/vault_harness.dart' show endApp;

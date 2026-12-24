@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/auth/auth_repository.dart';
+import 'package:auraaq/features/auth/auth_repository.dart';
 
 void main() {
   test('email validation', () {

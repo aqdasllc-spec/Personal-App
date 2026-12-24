@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/quran/prayer/islamic.dart';
-import 'package:folio/features/quran/prayer/prayer.dart';
-import 'package:folio/features/quran/prayer/prayer_providers.dart';
+import 'package:auraaq/features/quran/prayer/islamic.dart';
+import 'package:auraaq/features/quran/prayer/prayer.dart';
+import 'package:auraaq/features/quran/prayer/prayer_providers.dart';
 
 import '../../helpers.dart';
 

@@ -2,9 +2,9 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/providers.dart';
-import 'package:folio/features/security/app_lock.dart';
-import 'package:folio/features/security/key_service.dart';
+import 'package:auraaq/app/providers.dart';
+import 'package:auraaq/features/security/app_lock.dart';
+import 'package:auraaq/features/security/key_service.dart';
 
 import '../helpers.dart';
 

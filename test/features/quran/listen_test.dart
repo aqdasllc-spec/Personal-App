@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/features/quran/application/quran_downloads.dart';
-import 'package:folio/features/quran/data/quran_data.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/features/quran/application/quran_downloads.dart';
+import 'package:auraaq/features/quran/data/quran_data.dart';
 
 import '../../helpers.dart';
 
@@ -36,7 +36,7 @@ void main() {
           await into.writeAsBytes([1, 2, 3]);
         }),
       ],
-      child: const FolioApp(),
+      child: const AuraaqApp(),
     ));
     await wait(t, 14);
     await t.ensureVisible(find.byKey(const Key('quran-open')));

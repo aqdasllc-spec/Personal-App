@@ -2,10 +2,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/vault/data/vault_crypto.dart';
-import 'package:folio/features/vault/data/vault_ports.dart';
-import 'package:folio/features/vault/data/vault_service.dart';
-import 'package:folio/features/vault/domain/paper.dart';
+import 'package:auraaq/features/vault/data/vault_crypto.dart';
+import 'package:auraaq/features/vault/data/vault_ports.dart';
+import 'package:auraaq/features/vault/data/vault_service.dart';
+import 'package:auraaq/features/vault/domain/paper.dart';
 
 import '../../helpers.dart';
 import '../library/reader_settings_test.dart' show io;

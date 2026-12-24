@@ -4,13 +4,13 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/features/backup/backup_controller.dart';
-import 'package:folio/features/library/application/export_notes.dart';
-import 'package:folio/features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
-import 'package:folio/features/vault/data/vault_crypto.dart';
-import 'package:folio/features/vault/data/vault_ports.dart';
-import 'package:folio/features/vault/domain/paper.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/features/backup/backup_controller.dart';
+import 'package:auraaq/features/library/application/export_notes.dart';
+import 'package:auraaq/features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
+import 'package:auraaq/features/vault/data/vault_crypto.dart';
+import 'package:auraaq/features/vault/data/vault_ports.dart';
+import 'package:auraaq/features/vault/domain/paper.dart';
 
 import '../../helpers.dart';
 import '../library/reader_settings_test.dart' show io;
@@ -162,7 +162,7 @@ void main() {
   vaultTest('add the new one: the date is read, must be confirmed by saving, and the old paper goes to the archive', (t) async {
     final env = await vaultEnv(t, papers: samplePapers);
     final sched = FakeScheduler();
-    await startVault(t, env, app: ProviderScope(overrides: [...env.overrides, reminderSchedulerProvider.overrideWithValue(sched)], child: const FolioApp()));
+    await startVault(t, env, app: ProviderScope(overrides: [...env.overrides, reminderSchedulerProvider.overrideWithValue(sched)], child: const AuraaqApp()));
     expect(sched.vault, isNotEmpty);
     expect(sched.vault.map((r) => r.title).join(), isNot(contains('Passport')), reason: 'reminders do not say what is in the vault');
     await unlock(t);
@@ -175,6 +175,7 @@ void main() {
     expect(find.text('18 January 2028'), findsOneWidget);
     expect(find.byKey(const Key('date-read')), findsOneWidget);
     await tapKey(t, 'paper-save');
+    await until(t, () => find.byKey(const Key('paper-save')).evaluate().isEmpty);
     final s = vaultServiceOf(env);
     final (all, _) = (await t.runAsync(() async {
       await s.openWithPassphrase(vaultPass);
@@ -212,7 +213,7 @@ void main() {
   group('sharing', () {
     vaultTest('a job copy hides the number and is stamped; the history keeps the purpose, not the person', (t) async {
       final env = await vaultEnv(t, papers: samplePapers);
-      await startVault(t, env, app: ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const FolioApp()));
+      await startVault(t, env, app: ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const AuraaqApp()));
       await unlock(t);
       await tapKey(t, 'id-share-p0');
       expect(find.byKey(const Key('share-send')), findsNothing, reason: 'the purpose comes first');
@@ -237,7 +238,7 @@ void main() {
 
     vaultTest('when the number cannot be found nothing is sent until it is covered by hand', (t) async {
       final env = await vaultEnv(t, papers: samplePapers);
-      await startVault(t, env, app: ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const FolioApp()));
+      await startVault(t, env, app: ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const AuraaqApp()));
       await unlock(t);
       await tapKey(t, 'id-share-p2');
       await tapKey(t, 'purpose-job');
@@ -261,7 +262,7 @@ void main() {
 
     vaultTest('a pack chooses its papers, shows what is missing, and goes as one PDF', (t) async {
       final env = await vaultEnv(t, papers: samplePapers);
-      await startVault(t, env, app: ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const FolioApp()));
+      await startVault(t, env, app: ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const AuraaqApp()));
       await unlock(t);
       expect(find.text('All 5 papers ready'), findsOneWidget);
       await tapKey(t, 'pack-visa');
@@ -312,11 +313,11 @@ void main() {
         overrides: [
           ...env.overrides,
           shareFileProvider.overrideWithValue((f, _) async {
-            saved = (await f.copy('${env.libraryDir.path}/b.foliovault')).path;
+            saved = (await f.copy('${env.libraryDir.path}/b.auraaqvault')).path;
             return true;
           }),
         ],
-        child: const FolioApp(),
+        child: const AuraaqApp(),
       ),
     );
     await unlock(t);
@@ -331,7 +332,7 @@ void main() {
 
     final other = await TestEnv.create();
     other.vaultNow = () => vaultToday;
-    await startVault(t, other, app: ProviderScope(overrides: [...other.overrides, backupPickerProvider.overrideWithValue(() async => saved)], child: const FolioApp()));
+    await startVault(t, other, app: ProviderScope(overrides: [...other.overrides, backupPickerProvider.overrideWithValue(() async => saved)], child: const AuraaqApp()));
     await tapKey(t, 'vault-restore');
     await until(t, () => find.text('The vault is locked').evaluate().isNotEmpty);
     expect(find.text('The vault is locked'), findsOneWidget);

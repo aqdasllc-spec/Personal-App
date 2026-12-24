@@ -3,11 +3,11 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/data/local/database_opener.dart';
-import 'package:folio/features/auth/auth_repository.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/library/domain_format.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/data/local/database_opener.dart';
+import 'package:auraaq/features/auth/auth_repository.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/library/domain_format.dart';
 
 import '../../helpers.dart';
 

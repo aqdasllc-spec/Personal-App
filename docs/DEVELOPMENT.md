@@ -73,15 +73,15 @@ Widget tests that pump a screen inside a bare `MaterialApp` can hide navigation 
 
 ## Android release APK (signing)
 The repository is public, so the release signing key is **never committed**. The owner keeps `folio-release.jks` + `key.properties` privately; every APK must be signed with that same key, or it will not install over the previous one.
-1. Put both files in a folder **outside** the repo (e.g. `~/folio-signing/`). `key.properties` holds `storePassword`, `keyPassword`, `keyAlias=folio`, `storeFile=folio-release.jks` (relative to the properties file).
+1. Put both files in a folder **outside** the repo (e.g. `~/auraaq-signing/`). `key.properties` holds `storePassword`, `keyPassword`, `keyAlias=folio`, `storeFile=folio-release.jks` (relative to the properties file).
 2. Bump the build number in `pubspec.yaml` (`version: 1.0.0+N`); Android refuses to install a lower number over a higher one.
 3. Build one arm64 APK (no `--split-per-abi`, so the version code is just N):
    ```bash
-   FOLIO_KEY_PROPERTIES=~/folio-signing/key.properties flutter build apk --release --target-platform android-arm64 \
+   AURAAQ_KEY_PROPERTIES=~/auraaq-signing/key.properties flutter build apk --release --target-platform android-arm64 \
      --dart-define=SUPABASE_URL=https://<ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>
    ```
    (`android/key.properties` also works; it is git-ignored.) Without a key file the release build falls back to the debug key, which will not update an installed copy.
-   To try a build without the key, set `FOLIO_PREVIEW=1`: it makes a separate app, "Auraq Preview", that installs next to the real one and shares no data with it.
+   To try a build without the key, set `AURAAQ_PREVIEW=1`: it makes a separate app, "Auraaq Preview", that installs next to the real one and shares no data with it.
 4. Check: `apksigner verify --print-certs` must show `CN=Folio, O=aqdasllc` and SHA-256 `68:71:B3:11:0E:A3:1D:0B:89:FC:7D:F9:E7:60:AB:DE:F4:21:BF:DA:F9:E6:9C:BC:2C:CD:24:D0:EE:23:B5:74`.
 
 Build machine notes: the Android SDK comes from `dl.google.com` (allowed in the `personal-app` cloud environment). If Maven Central answers 429 (rate limit), a local Gradle init script can rewrite `repo.maven.apache.org` to `https://maven-central.storage-download.googleapis.com/maven2/`.
@@ -90,7 +90,7 @@ Build machine notes: the Android SDK comes from `dl.google.com` (allowed in the 
 `assets/quran/*.json.gz` are generated, never edited by hand: `python3 tool/quran/build_assets.py` downloads the published datasets, checks them (counts, alignment, spot checks) and writes the files. The Quran corner's fonts are in `assets/fonts` (OFL, licences alongside and registered in the app's licence page).
 
 ## Sending out an update (the app's "Update available")
-**Automatic** (`.github/workflows/release.yml`): raise `version:` in `pubspec.yaml` (the number after `+` must go up), add a `## <version>` section to `docs/RELEASE_NOTES.md`, and push both. GitHub runs the tests, builds, signs, checks the package, version and signing key, and publishes `auraq-<build>.apk`. The app finds it within a day.
+**Automatic** (`.github/workflows/release.yml`): raise `version:` in `pubspec.yaml` (the number after `+` must go up), add a `## <version>` section to `docs/RELEASE_NOTES.md`, and push both. GitHub runs the tests, builds, signs, checks the package, version and signing key, and publishes `auraaq-<build>.apk`. The app finds it within a day.
 - Needs four repository secrets (Settings → Secrets and variables → Actions): `KEYSTORE_BASE64` (folio-release.jks as base64; `tool/key_to_text.html` makes it, offline), `KEY_PROPERTIES` (the whole key.properties), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. Without them it publishes nothing and says so.
 - To start it by hand: Actions → release → Run workflow. A version that is already published is left alone.
 
@@ -99,7 +99,7 @@ Build machine notes: the Android SDK comes from `dl.google.com` (allowed in the 
 It asks `api.github.com/repos/aqdasllc-spec/Personal-App/releases/latest` once a day (`lib/features/update/`). Users see a release when all of this is true:
 1. `version:` in `pubspec.yaml` has a higher build number (after the `+`) than the installed app, and the APK is built **with the release key** (above). With another key the app refuses it.
 2. A GitHub release exists, not a draft or pre-release, tagged exactly `v<version>+<build>`, for example `v1.1.0+13`.
-3. The APK is attached under a name ending in `.apk` without "preview" in it (Auraq Preview only takes files with "preview" in the name). GitHub adds the SHA-256 checksum the app verifies.
+3. The APK is attached under a name ending in `.apk` without "preview" in it (Auraaq Preview only takes files with "preview" in the name). GitHub adds the SHA-256 checksum the app verifies.
 4. The release text is what users read under "What's new": short lines, `- ` bullets.
 
 The app only downloads after a tap, checks size, checksum, package name and signing key, and then Android's installer asks the user. If the repository is renamed or made private, change `updateRepo` first: the check needs a public address. Google Play does not allow apps to update themselves this way; remove it (and `REQUEST_INSTALL_PACKAGES`) for a Play version.

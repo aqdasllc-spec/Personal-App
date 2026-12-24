@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/features/library/application/library_controller.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/library/presentation/book_edit.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/features/library/application/library_controller.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/library/presentation/book_edit.dart';
 
 import '../../helpers.dart';
 

@@ -86,7 +86,7 @@ jobs:
         run: bash tool/release_key.sh "$RUNNER_TEMP/signing"
       - name: Build
         env:
-          FOLIO_KEY_PROPERTIES: ${{ runner.temp }}/signing/key.properties
+          AURAAQ_KEY_PROPERTIES: ${{ runner.temp }}/signing/key.properties
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
@@ -98,11 +98,11 @@ jobs:
         run: rm -rf "$RUNNER_TEMP/signing"
       - name: Check the app before anyone gets it
         run: |
-          mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk "out/auraq-$BUILD.apk"
-          bash tool/release_verify.sh "out/auraq-$BUILD.apk" "$VERSION" "$BUILD"
+          mkdir -p out && cp build/app/outputs/flutter-apk/app-release.apk "out/auraaq-$BUILD.apk"
+          bash tool/release_verify.sh "out/auraaq-$BUILD.apk" "$VERSION" "$BUILD"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           bash tool/release_notes.sh "$VERSION" > out/notes.md
-          gh release create "$TAG" "out/auraq-$BUILD.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Auraq $VERSION" --notes-file out/notes.md --latest
+          gh release create "$TAG" "out/auraaq-$BUILD.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Auraaq $VERSION" --notes-file out/notes.md --latest

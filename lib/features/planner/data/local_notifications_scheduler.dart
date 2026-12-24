@@ -86,7 +86,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
       );
       await _plugin.initialize(
         settings: const fln.InitializationSettings(
-          android: fln.AndroidInitializationSettings('ic_stat_auraq'),
+          android: fln.AndroidInitializationSettings('ic_stat_auraaq'),
           iOS: darwin,
           macOS: darwin,
         ),
@@ -101,7 +101,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
           }
           if (p != null && p.isNotEmpty) _taps.add(p);
         },
-        onDidReceiveBackgroundNotificationResponse: folioNotificationBackground,
+        onDidReceiveBackgroundNotificationResponse: auraaqNotificationBackground,
       );
       _ready = true;
     } catch (e) {
@@ -463,7 +463,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
     try {
       await _plugin.show(
         id: _testNowId,
-        title: 'Auraq test',
+        title: 'Auraaq test',
         body: 'If you can read this, notifications work.',
         notificationDetails: _details,
       );
@@ -481,8 +481,8 @@ class LocalNotificationsScheduler implements ReminderScheduler {
       await _scheduleOne(
         _testLaterId,
         DateTime.now().add(after),
-        'Auraq scheduled test',
-        'This arrived on schedule, even with Auraq closed.',
+        'Auraaq scheduled test',
+        'This arrived on schedule, even with Auraaq closed.',
         'test',
         await _canUseExact(),
       );

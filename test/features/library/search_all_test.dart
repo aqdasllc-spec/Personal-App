@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/library/data/ocr.dart';
-import 'package:folio/features/library/domain_highlights.dart';
-import 'package:folio/features/library/domain_search_all.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/library/data/ocr.dart';
+import 'package:auraaq/features/library/domain_highlights.dart';
+import 'package:auraaq/features/library/domain_search_all.dart';
 
 import '../../helpers.dart';
 import 'reader_settings_test.dart' show io;

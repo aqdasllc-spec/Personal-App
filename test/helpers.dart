@@ -3,57 +3,57 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:folio/features/security/key_service.dart';
-import 'package:folio/features/vault/application/vault_controller.dart';
-import 'package:folio/features/vault/data/copy_maker.dart';
-import 'package:folio/features/vault/data/vault_crypto.dart';
-import 'package:folio/features/vault/data/vault_ports.dart';
-import 'package:folio/features/vault/domain/paper.dart';
+import 'package:auraaq/features/security/key_service.dart';
+import 'package:auraaq/features/vault/application/vault_controller.dart';
+import 'package:auraaq/features/vault/data/copy_maker.dart';
+import 'package:auraaq/features/vault/data/vault_crypto.dart';
+import 'package:auraaq/features/vault/data/vault_ports.dart';
+import 'package:auraaq/features/vault/domain/paper.dart';
 import 'package:image/image.dart' as img;
-import 'package:folio/features/library/application/covers.dart';
-import 'package:folio/features/library/data/cover_renderer.dart';
-import 'package:folio/features/backup/backup_service.dart';
+import 'package:auraaq/features/library/application/covers.dart';
+import 'package:auraaq/features/library/data/cover_renderer.dart';
+import 'package:auraaq/features/backup/backup_service.dart';
 import 'package:flutter/material.dart';
-import 'package:folio/features/library/application/book_sync.dart';
-import 'package:folio/features/library/application/library_controller.dart';
-import 'package:folio/features/library/application/reader_prefs.dart';
-import 'package:folio/features/library/application/ocr_controller.dart';
-import 'package:folio/features/library/data/ocr.dart';
-import 'package:folio/features/library/presentation/page_thumbs.dart';
-import 'package:folio/features/library/application/export_ink.dart';
-import 'package:folio/features/library/data/ink_export.dart';
-import 'package:folio/features/library/data/media_controls.dart';
-import 'package:folio/features/library/application/export_notes.dart' show shareFileProvider;
-import 'package:folio/features/backup/backup_controller.dart' show backupTempDirProvider;
-import 'package:folio/features/library/data/speech.dart';
-import 'package:folio/features/library/application/read_aloud.dart';
-import 'package:folio/features/library/domain_highlights.dart';
-import 'package:folio/features/library/domain_ink.dart';
-import 'package:folio/features/library/data/cloud_books.dart';
-import 'package:folio/features/library/data/library_repository.dart';
+import 'package:auraaq/features/library/application/book_sync.dart';
+import 'package:auraaq/features/library/application/library_controller.dart';
+import 'package:auraaq/features/library/application/reader_prefs.dart';
+import 'package:auraaq/features/library/application/ocr_controller.dart';
+import 'package:auraaq/features/library/data/ocr.dart';
+import 'package:auraaq/features/library/presentation/page_thumbs.dart';
+import 'package:auraaq/features/library/application/export_ink.dart';
+import 'package:auraaq/features/library/data/ink_export.dart';
+import 'package:auraaq/features/library/data/media_controls.dart';
+import 'package:auraaq/features/library/application/export_notes.dart' show shareFileProvider;
+import 'package:auraaq/features/backup/backup_controller.dart' show backupTempDirProvider;
+import 'package:auraaq/features/library/data/speech.dart';
+import 'package:auraaq/features/library/application/read_aloud.dart';
+import 'package:auraaq/features/library/domain_highlights.dart';
+import 'package:auraaq/features/library/domain_ink.dart';
+import 'package:auraaq/features/library/data/cloud_books.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:folio/app/app.dart';
-import 'package:folio/app/quick_actions.dart';
-import 'package:folio/app/providers.dart';
-import 'package:folio/app/sync_controller.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/data/local/database_opener.dart';
-import 'package:folio/data/sync/in_memory_transport.dart';
-import 'package:folio/data/sync/synced_store.dart';
-import 'package:folio/data/sync/sync_service.dart';
-import 'package:folio/features/auth/auth_repository.dart';
-import 'package:folio/features/security/app_lock.dart';
-import 'package:folio/features/quran/application/quran_audio.dart';
-import 'package:folio/features/quran/prayer/battery.dart';
-import 'package:folio/features/quran/presentation/quran_style.dart' show QuranTranslation;
-import 'package:folio/features/library/application/open_with.dart';
-import 'package:folio/features/library/data/pdf_outline.dart';
-import 'package:folio/features/library/application/search_all.dart' show BookTextCache, bookTextCacheProvider;
-import 'package:folio/features/quran/prayer/prayer_ringer.dart';
-import 'package:folio/features/quran/prayer/prayer_providers.dart' show notificationAnswersProvider;
-import 'package:folio/features/planner/domain/reminders.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/app/quick_actions.dart';
+import 'package:auraaq/app/providers.dart';
+import 'package:auraaq/app/sync_controller.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/data/local/database_opener.dart';
+import 'package:auraaq/data/sync/in_memory_transport.dart';
+import 'package:auraaq/data/sync/synced_store.dart';
+import 'package:auraaq/data/sync/sync_service.dart';
+import 'package:auraaq/features/auth/auth_repository.dart';
+import 'package:auraaq/features/security/app_lock.dart';
+import 'package:auraaq/features/quran/application/quran_audio.dart';
+import 'package:auraaq/features/quran/prayer/battery.dart';
+import 'package:auraaq/features/quran/presentation/quran_style.dart' show QuranTranslation;
+import 'package:auraaq/features/library/application/open_with.dart';
+import 'package:auraaq/features/library/data/pdf_outline.dart';
+import 'package:auraaq/features/library/application/search_all.dart' show BookTextCache, bookTextCacheProvider;
+import 'package:auraaq/features/quran/prayer/prayer_ringer.dart';
+import 'package:auraaq/features/quran/prayer/prayer_providers.dart' show notificationAnswersProvider;
+import 'package:auraaq/features/planner/domain/reminders.dart';
 import 'package:sync_engine/sync_engine.dart';
 
 /// Reads "pages=N" from the file's text instead of running a PDF engine.
@@ -444,7 +444,7 @@ class TestEnv {
   bool _lockEnabled = false;
 
   /// Library test doubles: a temp folder, a fake page counter, a fake picker and a stub reader.
-  late final Directory libraryDir = Directory.systemTemp.createTempSync('folio_lib');
+  late final Directory libraryDir = Directory.systemTemp.createTempSync('auraaq_lib');
   List<String> picked = [];
   String? pickedFolder;
 
@@ -463,7 +463,7 @@ class TestEnv {
 
   /// Files handed to the share sheet: (file name, subject, first bytes).
   final sharedFiles = <(String, String, String)>[];
-  late final Directory shareDir = Directory.systemTemp.createTempSync('folio_share');
+  late final Directory shareDir = Directory.systemTemp.createTempSync('auraaq_share');
 
   /// What the voice finds on each page of a book that has real text.
   final pageTextsByBook = <String, Map<int, String>>{};
@@ -477,7 +477,7 @@ class TestEnv {
   final screenGuard = FakeScreenGuard();
   final vaultKeys = InMemoryKeyStore();
   DateTime Function() vaultNow = DateTime.now;
-  late final Directory vaultDir = Directory.systemTemp.createTempSync('folio_vault');
+  late final Directory vaultDir = Directory.systemTemp.createTempSync('auraaq_vault');
 
   /// Pages the reader was asked to jump to (bookmarks).
   final jumps = <int>[];
@@ -634,7 +634,7 @@ class TestEnv {
         }),
       ];
 
-  Widget get app => ProviderScope(overrides: overrides, child: const FolioApp());
+  Widget get app => ProviderScope(overrides: overrides, child: const AuraaqApp());
 }
 
 /// Pump a few short frames so debounced work and database futures complete, then settle.
@@ -741,7 +741,7 @@ Future<void> deleteWhenFree(Directory d) async {
       await d.delete(recursive: true);
       return;
     } on FileSystemException {
-      if (i == 20) rethrow;
+      if (i == 20) return; // only a temporary folder: the system clears it
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
   }

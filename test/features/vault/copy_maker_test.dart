@@ -3,8 +3,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/vault/data/copy_maker.dart';
-import 'package:folio/features/vault/domain/paper.dart';
+import 'package:auraaq/features/vault/data/copy_maker.dart';
+import 'package:auraaq/features/vault/domain/paper.dart';
 import 'package:image/image.dart' as img;
 
 Uint8List photo(int w, int h) => img.encodeJpg(img.fill(img.Image(width: w, height: h), color: img.ColorRgb8(200, 30, 30)));

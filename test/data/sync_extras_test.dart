@@ -3,16 +3,16 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/data/local/database_opener.dart';
-import 'package:folio/data/sync/in_memory_transport.dart';
-import 'package:folio/data/sync/sync_service.dart';
-import 'package:folio/data/sync/synced_store.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/library/domain_highlights.dart';
-import 'package:folio/features/library/domain_ink.dart';
-import 'package:folio/features/library/domain_smart_views.dart';
-import 'package:folio/features/library/domain_tag_colors.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/data/local/database_opener.dart';
+import 'package:auraaq/data/sync/in_memory_transport.dart';
+import 'package:auraaq/data/sync/sync_service.dart';
+import 'package:auraaq/data/sync/synced_store.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/library/domain_highlights.dart';
+import 'package:auraaq/features/library/domain_ink.dart';
+import 'package:auraaq/features/library/domain_smart_views.dart';
+import 'package:auraaq/features/library/domain_tag_colors.dart';
 import 'package:sync_engine/sync_engine.dart';
 
 class Dev {

@@ -5,19 +5,19 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/providers.dart';
-import 'package:folio/design_system/theme.dart';
-import 'package:folio/features/quran/application/quran_downloads.dart' show onMobileDataProvider;
-import 'package:folio/features/update/update.dart';
-import 'package:folio/features/update/update_ui.dart';
+import 'package:auraaq/app/providers.dart';
+import 'package:auraaq/design_system/theme.dart';
+import 'package:auraaq/features/quran/application/quran_downloads.dart' show onMobileDataProvider;
+import 'package:auraaq/features/update/update.dart';
+import 'package:auraaq/features/update/update_ui.dart';
 
 import '../../helpers.dart';
 import '../library/reader_settings_test.dart' show io;
 
-const _app = InstalledApp(package: 'app.folio.folio', version: '1.0.0', build: 12);
+const _app = InstalledApp(package: 'app.auraaq', version: '1.0.0', build: 12);
 final _apk = List<int>.generate(3000, (i) => i % 251);
 
-Map<String, Object?> _release({String tag = 'v1.1.0+13', String name = 'folio-13.apk', String? url, String? digest, int? size}) => {
+Map<String, Object?> _release({String tag = 'v1.1.0+13', String name = 'auraaq-13.apk', String? url, String? digest, int? size}) => {
   'tag_name': tag,
   'draft': false,
   'prerelease': false,
@@ -95,9 +95,9 @@ void main() {
       }
     });
     test('the Preview app only takes Preview files, and the real app never does', () {
-      const preview = InstalledApp(package: 'app.folio.folio.preview', version: '1.0.0', build: 12);
-      expect(parseRelease(_release(name: 'folio-preview-13.apk'), _app), isNull);
-      expect(parseRelease(_release(name: 'folio-preview-13.apk'), preview), isNotNull);
+      const preview = InstalledApp(package: 'app.auraaq.preview', version: '1.0.0', build: 12);
+      expect(parseRelease(_release(name: 'auraaq-preview-13.apk'), _app), isNull);
+      expect(parseRelease(_release(name: 'auraaq-preview-13.apk'), preview), isNotNull);
       expect(parseRelease(_release(), preview), isNull);
     });
   });
@@ -155,7 +155,7 @@ void main() {
       await a.read(updateProvider.notifier).download();
       expect(File(sys.installed_.single).existsSync(), isTrue);
       a.dispose();
-      sys.app = const InstalledApp(package: 'app.folio.folio', version: '1.1.0', build: 13);
+      sys.app = const InstalledApp(package: 'app.auraaq', version: '1.1.0', build: 13);
       final b = make();
       expect((await settle(b)).update, isNull);
       expect(File(sys.installed_.single).existsSync(), isFalse);

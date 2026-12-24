@@ -4,7 +4,7 @@
 > **Goals & Projects, Knowledge and the custom Tracker Engine were removed** (code, local tables and tests deleted; the full history stays in git). Anything below about trackers, goals/projects, knowledge/notes/graph or the tracker schema is **historical and not planned**. See `docs/07_DECISIONS_AND_RISKS.md` § Scope change and the revised roadmap in `docs/06_ROADMAP_TESTING.md` §1.
 
 
-> Working title: **Folio** (placeholder — rename freely). Status: **Phase 1 foundation built; Library is next** (see `docs/06_ROADMAP_TESTING.md`).
+> Name: **Auraaq** (اوراق). Status: **Phase 1 foundation built; Library is next** (see `docs/06_ROADMAP_TESTING.md`).
 
 ## 1. Vision
 One private, offline-first workspace where a person keeps their **library** (PDFs and documents), **plans their days** (tasks, events, time blocks, reminders) and sees what matters on a **Home** dashboard — on Windows, macOS, Android and iOS, with one shared Flutter codebase.

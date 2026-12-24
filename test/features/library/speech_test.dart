@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/library/application/read_aloud.dart';
+import 'package:auraaq/features/library/application/read_aloud.dart';
 import '../../helpers.dart';
-import 'package:folio/features/library/data/speech.dart';
-import 'package:folio/features/library/domain_speech.dart';
+import 'package:auraaq/features/library/data/speech.dart';
+import 'package:auraaq/features/library/domain_speech.dart';
 
 void main() {
   group('chunkText', () {

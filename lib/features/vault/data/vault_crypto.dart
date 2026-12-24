@@ -84,7 +84,7 @@ class VaultCrypto {
     return _run(() async {
       final salt = random(16);
       final k = await _derive(secret, salt, m, t);
-      return {'v': 1, 'kdf': 'argon2id', 'm': m, 't': t, 'salt': base64Encode(salt), 'box': base64Encode(await _seal(k, vaultKey, 'folio-vault-$use'))};
+      return {'v': 1, 'kdf': 'argon2id', 'm': m, 't': t, 'salt': base64Encode(salt), 'box': base64Encode(await _seal(k, vaultKey, 'auraaq-vault-$use'))};
     });
   }
 
@@ -96,9 +96,13 @@ class VaultCrypto {
     return _run(() async {
       final k = await _derive(secret, salt, m, t);
       try {
-        return await _open(k, box, 'folio-vault-$use');
+        return await _open(k, box, 'auraaq-vault-$use');
       } on DamagedVaultException {
-        throw const WrongSecretException();
+        try {
+          return await _open(k, box, 'folio-vault-$use'); // a vault from before the app was renamed
+        } on DamagedVaultException {
+          throw const WrongSecretException();
+        }
       }
     });
   }

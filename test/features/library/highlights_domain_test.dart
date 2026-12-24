@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/library/domain_highlights.dart';
+import 'package:auraaq/features/library/domain_highlights.dart';
 
 void main() {
   test('character boxes merge into one bar per line; characters without a box are skipped', () {

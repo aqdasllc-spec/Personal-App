@@ -48,8 +48,8 @@ class AudioServiceControls implements MediaControls {
       return await AudioService.init(
         builder: _Handler.new,
         config: const AudioServiceConfig(
-          androidNotificationChannelId: 'app.folio.listen',
-          androidNotificationIcon: 'drawable/ic_stat_auraq',
+          androidNotificationChannelId: 'app.auraaq.listen',
+          androidNotificationIcon: 'drawable/ic_stat_auraaq',
           androidNotificationChannelName: 'Reading aloud',
           androidNotificationOngoing: false,
           androidStopForegroundOnPause: false,
@@ -79,7 +79,7 @@ class AudioServiceControls implements MediaControls {
       ..stop_ = onStop
       ..next_ = onNext
       ..prev_ = onPrevious;
-    h.mediaItem.add(MediaItem(id: 'folio-listen', title: title, album: subtitle, artist: subtitle));
+    h.mediaItem.add(MediaItem(id: 'auraaq-listen', title: title, album: subtitle, artist: subtitle));
     h.playbackState.add(
       PlaybackState(
         controls: [

@@ -1,4 +1,4 @@
-package app.folio.folio
+package app.auraaq
 
 import android.app.Activity
 import android.content.Intent

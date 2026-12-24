@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds Folio's Quran and hadith data files (assets/quran/*.json.gz) from published open datasets.
+"""Builds Auraaq's Quran and hadith data files (assets/quran/*.json.gz) from published open datasets.
 
 Nothing here is typed by hand: every word comes from the sources below and is checked before it is written.
 

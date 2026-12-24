@@ -20,23 +20,17 @@ class DamagedBackupException implements Exception {
 
 /// Password protection for backup files (optional).
 ///
-/// File layout:  "FOLIOENC" 0x01 | salt(16) | iterations(u32) | nonce base(12) | chunk size(u32) |
+/// File layout:  "AURAAQEN" 0x01 | salt(16) | iterations(u32) | nonce base(12) | chunk size(u32) |
 ///               repeated: length(u32) | AES-256-GCM(ciphertext + 16-byte tag)
 /// The key comes from PBKDF2-HMAC-SHA256 (salted, many iterations). The plaintext (the backup zip) is cut into
 /// chunks so big libraries never have to fit in memory. Each chunk is authenticated together with the header, its
 /// position and a "final chunk" flag, so a wrong password, a changed byte, reordered chunks or a truncated file are
 /// all detected instead of producing garbage.
 class BackupCrypto {
-  static const magic = [
-    0x46,
-    0x4f,
-    0x4c,
-    0x49,
-    0x4f,
-    0x45,
-    0x4e,
-    0x43,
-  ]; // FOLIOENC
+  static const magic = [0x41, 0x55, 0x52, 0x41, 0x41, 0x51, 0x45, 0x4e]; // AURAAQEN
+
+  /// How backups began when the app was called Folio. They can still be restored.
+  static const oldMagic = [0x46, 0x4f, 0x4c, 0x49, 0x4f, 0x45, 0x4e, 0x43];
   static const version = 1;
   static const defaultIterations = 150000;
   static const defaultChunk = 1 << 20;
@@ -50,11 +44,7 @@ class BackupCrypto {
     final raf = await f.open();
     try {
       final head = await raf.read(magic.length);
-      if (head.length != magic.length) return false;
-      for (var i = 0; i < magic.length; i++) {
-        if (head[i] != magic[i]) return false;
-      }
-      return true;
+      return _hasMagic(head);
     } finally {
       await raf.close();
     }
@@ -159,7 +149,7 @@ class BackupCrypto {
           !_hasMagic(header) ||
           header[8] != version) {
         throw DamagedBackupException(
-          'This is not a valid encrypted Auraq backup.',
+          'This is not a valid encrypted Auraaq backup.',
         );
       }
       final d = header.buffer.asByteData(header.offsetInBytes);
@@ -216,10 +206,15 @@ class BackupCrypto {
     await out.close();
   }
 
-  static bool _hasMagic(List<int> h) {
-    for (var i = 0; i < magic.length; i++) {
-      if (h[i] != magic[i]) return false;
+  static bool _hasMagic(List<int> head) {
+    bool starts(List<int> m) {
+      if (head.length < m.length) return false;
+      for (var i = 0; i < m.length; i++) {
+        if (head[i] != m[i]) return false;
+      }
+      return true;
     }
-    return true;
+
+    return starts(magic) || starts(oldMagic);
   }
 }

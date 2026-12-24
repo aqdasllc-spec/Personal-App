@@ -19,10 +19,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
-    <!-- Added by the alarm plugin for sounds kept in shared storage; Auraq copies chosen sounds into its own folder. -->
+    <!-- Added by the alarm plugin for sounds kept in shared storage; Auraaq copies chosen sounds into its own folder. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
     <!-- No automatic copies to Google Drive or a new phone: vault papers stay on this phone, and the database cannot be
-         opened elsewhere without its key. Auraq has its own backups. -->
+         opened elsewhere without its key. Auraaq has its own backups. -->
     <application
         android:label="${appLabel}"
         android:name="${applicationName}"
@@ -55,7 +55,7 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
-        <receiver android:name=".PrayerWidget" android:exported="false" android:label="Auraq · next prayer">
+        <receiver android:name=".PrayerWidget" android:exported="false" android:label="Auraaq · next prayer">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.TIME_SET" />
@@ -91,7 +91,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- "Open with Auraq" and "Share to Auraq" for PDFs from other apps -->
+            <!-- "Open with Auraaq" and "Share to Auraaq" for PDFs from other apps -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

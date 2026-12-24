@@ -2,14 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/features/planner/application/planner_controller.dart';
-import 'package:folio/features/planner/data/planner_repository.dart';
-import 'package:folio/features/planner/data/reminder_scheduler.dart';
-import 'package:folio/features/planner/domain/models.dart';
-import 'package:folio/features/planner/presentation/planner_widgets.dart';
-import 'package:folio/features/planner/domain/reminders.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/features/planner/application/planner_controller.dart';
+import 'package:auraaq/features/planner/data/planner_repository.dart';
+import 'package:auraaq/features/planner/data/reminder_scheduler.dart';
+import 'package:auraaq/features/planner/domain/models.dart';
+import 'package:auraaq/features/planner/presentation/planner_widgets.dart';
+import 'package:auraaq/features/planner/domain/reminders.dart';
 
 import '../../helpers.dart';
 
@@ -128,7 +128,7 @@ Future<(TestEnv, FakeScheduler)> openPlanner(WidgetTester t, {Seed? seed, double
       reminderSchedulerProvider.overrideWithValue(scheduler),
       plannerControllerProvider.overrideWith(() => PlannerController(now: () => fixedNow)),
     ],
-    child: const FolioApp(),
+    child: const AuraaqApp(),
   ));
   await t.pumpAndSettle();
   if (w < 600) {
@@ -396,7 +396,7 @@ void main() {
       final (env, sched) = await openPlanner(t, seed: (r) async => r.saveTask(TaskInput(title: 'Call bank', due: d(2026, 11, 7, 9), dueHasTime: true, remindMinutes: 30)).then((_) {}));
       expect(sched.replaceCalls, 1);
       expect(sched.last.map((r) => (r.title, r.at)), [('Call bank', d(2026, 11, 7, 8, 30))]);
-      final container = ProviderScope.containerOf(t.element(find.byType(FolioApp)));
+      final container = ProviderScope.containerOf(t.element(find.byType(AuraaqApp)));
       final ctrl = container.read(plannerControllerProvider.notifier);
       await ctrl.refresh();
       await ctrl.refresh();

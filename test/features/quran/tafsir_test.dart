@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/features/quran/application/quran_downloads.dart' show fileFetcherProvider;
-import 'package:folio/features/quran/data/tafsir.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/features/quran/application/quran_downloads.dart' show fileFetcherProvider;
+import 'package:auraaq/features/quran/data/tafsir.dart';
 
 import '../../helpers.dart';
 
@@ -90,7 +90,7 @@ void main() {
             );
           }),
         ],
-        child: const FolioApp(),
+        child: const AuraaqApp(),
       ),
     );
     await wait(t, 14);
@@ -156,7 +156,7 @@ void main() {
             );
           }),
         ],
-        child: const FolioApp(),
+        child: const AuraaqApp(),
       ),
     );
     await wait(t, 14);

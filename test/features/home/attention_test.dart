@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/planner/data/planner_repository.dart';
-import 'package:folio/features/planner/domain/agenda.dart' show addDays;
+import 'package:auraaq/features/planner/data/planner_repository.dart';
+import 'package:auraaq/features/planner/domain/agenda.dart' show addDays;
 
 import '../../helpers.dart';
 import '../library/reader_settings_test.dart' show io;

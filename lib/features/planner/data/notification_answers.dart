@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Answers given with a notification's buttons (e.g. "Prayed" on "Did you pray?") are kept here until the app reads
 /// them, because a button may be tapped while the app is closed (then only a small background task runs).
-const _key = 'folio_notification_answers';
+const _key = 'auraaq_notification_answers';
 
 /// Keeps one answer: the notification's payload and the button's id.
 Future<void> keepNotificationAnswer(String? payload, String? action) async {
@@ -32,7 +32,7 @@ Future<List<(String, String)>> takeNotificationAnswers() async {
 
 /// Runs in a background isolate when a notification button that does not open the app is tapped.
 @pragma('vm:entry-point')
-Future<void> folioNotificationBackground(NotificationResponse r) async {
+Future<void> auraaqNotificationBackground(NotificationResponse r) async {
   DartPluginRegistrant.ensureInitialized();
   await keepNotificationAnswer(r.payload, r.actionId);
 }

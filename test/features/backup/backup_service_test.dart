@@ -4,14 +4,14 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/backup/backup_service.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/library/domain_highlights.dart';
-import 'package:folio/features/library/data/ocr.dart';
-import 'package:folio/features/library/domain_ink.dart';
-import 'package:folio/features/library/domain_tags.dart';
-import 'package:folio/features/planner/data/planner_repository.dart';
-import 'package:folio/features/planner/domain/models.dart';
+import 'package:auraaq/features/backup/backup_service.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/library/domain_highlights.dart';
+import 'package:auraaq/features/library/data/ocr.dart';
+import 'package:auraaq/features/library/domain_ink.dart';
+import 'package:auraaq/features/library/domain_tags.dart';
+import 'package:auraaq/features/planner/data/planner_repository.dart';
+import 'package:auraaq/features/planner/domain/models.dart';
 
 import '../../helpers.dart';
 import '../planner/planner_helpers.dart';
@@ -69,7 +69,7 @@ void main() {
   test('round trip: a new device gets the same tasks, events, shelves, books and PDFs back', () async {
     await seed();
     final file = await a.backup.create(work);
-    expect(file.path, endsWith('auraq-backup-20261106-143005.folio'));
+    expect(file.path, endsWith('auraaq-backup-20261106-143005.auraaq'));
     final info = await a.backup.inspect(file.path);
     expect((info.tasks, info.events, info.shelves, info.books, info.files), (2, 1, 1, 2, 2), reason: 'soft-deleted tasks are not backed up');
 
@@ -178,9 +178,9 @@ void main() {
 
   test('not a backup / damaged / tampered / too new: refused with a clear message, nothing changed', () async {
     await seed();
-    final junk = File('${work.path}/x.folio')..writeAsStringSync('hello');
-    await expectLater(a.backup.inspect(junk.path), throwsA(isA<BackupException>().having((e) => e.message, 'message', contains('not an Auraq backup'))));
-    await expectLater(a.backup.inspect('${work.path}/missing.folio'), throwsA(isA<BackupException>()));
+    final junk = File('${work.path}/x.auraaq')..writeAsStringSync('hello');
+    await expectLater(a.backup.inspect(junk.path), throwsA(isA<BackupException>().having((e) => e.message, 'message', contains('not an Auraaq backup'))));
+    await expectLater(a.backup.inspect('${work.path}/missing.auraaq'), throwsA(isA<BackupException>()));
 
     final good = await a.backup.create(work);
     Future<String> rewrite(String name, String Function(String data, Map<String, dynamic> m) f) async {
@@ -196,9 +196,9 @@ void main() {
       return path;
     }
 
-    final tampered = await rewrite('t.folio', (d, m) => d.replaceFirst('Plain', 'Hacked'));
+    final tampered = await rewrite('t.auraaq', (d, m) => d.replaceFirst('Plain', 'Hacked'));
     await expectLater(a.backup.restore(tampered), throwsA(isA<BackupException>().having((e) => e.message, 'm', contains('damaged'))));
-    final newer = await rewrite('n.folio', (d, m) {
+    final newer = await rewrite('n.auraaq', (d, m) {
       m['version'] = 99;
       return d;
     });
@@ -218,7 +218,7 @@ void main() {
       if (f.name == 'files/$otherId.pdf') continue; // missing
       out.addFile(f.name == 'files/$specId.pdf' ? ArchiveFile.bytes(f.name, utf8.encode('pages=40 corrupted')) : f);
     }
-    final path = '${work.path}/c.folio';
+    final path = '${work.path}/c.auraaq';
     File(path).writeAsBytesSync(ZipEncoder().encode(out));
     final b = await Device.create();
     addTearDown(b.close);

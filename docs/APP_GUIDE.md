@@ -1,4 +1,4 @@
-# Auraq — what's inside and where to find it
+# Auraaq — what's inside and where to find it
 
 Five tabs along the bottom (a side rail on tablets and desktop): **Home, Library, Planner, Vault, Settings**.
 Everything works offline. Signing in only adds syncing between your devices.
@@ -20,11 +20,11 @@ Everything works offline. Signing in only adds syncing between your devices.
   - **Before the iqamah**: how many minutes before, with the **same sound** or **my words** (`{prayer}` and `{min}` are filled in). *Iqamah times* sets how many minutes after each adhan your mosque prays, and leaves out prayers you don't want.
   - **Ring until I tap "I'm up"** for either one.
   - **Friday**: Jumu'ah before the khutbah, Surah Al-Kahf. **Every day**: *Did you pray?* (a quiet question with Prayed / Missed buttons; the answer fills the circles) and Surah Al-Mulk.
-  - **Check that they come**: the next ones and whether the phone has them set, a full test in 2 minutes, and the phone's settings (Autostart on Xiaomi, Oppo and Vivo). Reminders are set three weeks ahead; opening Auraq moves this on.
+  - **Check that they come**: the next ones and whether the phone has them set, a full test in 2 minutes, and the phone's settings (Autostart on Xiaomi, Oppo and Vivo). Reminders are set three weeks ahead; opening Auraaq moves this on.
 - **Islamic dates** (a row on that page): the next one with the days left, those after it, reminders the evening before (also for Monday and Thursday fasts and the white days), and the moon-sighting adjustment.
 - **Place and method** (the row with your city): your place, the calculation method (Karachi by default), Asr (Hanafi by default), and *Match my mosque* to move a time by minutes. Worked out on the phone; nothing is sent anywhere.
 - **Qibla:** turn until the gold arc closes and the dial lights up; the phone may be held flat or upright. By day the dial also shows the **sun**: turn until it is at the top, and the real sun should be straight ahead. If it is not, tap **Set it by the sun**, point the phone at the sun and confirm; the compass is then corrected. On a phone without a compass, **Find it by the sun** shows the way. At night it says when the sun is back. If the compass is disturbed it says so.
-- **Home-screen widget** (Android: long-press the home screen → Widgets → Auraq): the next prayer, its time and a live countdown.
+- **Home-screen widget** (Android: long-press the home screen → Widgets → Auraaq): the next prayer, its time and a live countdown.
 - **Khatm goal:** in the Quran, *Set a khatm goal* (7 to 60 days, from Al-Fatiha or from where you are): each day's pages, on track or how many pages behind, progress; it follows your reading by itself. Home shows today's pages under the Quran, and the **Reading** card shows the Quran pages read today next to the khatm progress.
 - **In the Quran:** every surah (search by name or number; spellings like "Yasin" or "Fatiha" work) or the 30 juz; Continue reading. Each ayah: Arabic (Uthmani script) with the Urdu (Fateh Muhammad Jalandhry), English (Saheeh International), both, or Arabic only (the translate button). **Listen** recites from any ayah with a choice of 14 reciters, optionally followed by each ayah's Urdu or English translation, and keeps going with the screen off (lock-screen controls); the ayah being recited is highlighted and kept on screen. Text size and reciter: the sliders button. Your place is remembered as you read (or tap the pin on an ayah).
   - **Search** (magnifier): a word in Arabic (any spelling, with or without vowel marks; Arabic script also searches the Urdu) or English.
@@ -45,7 +45,7 @@ Everything works offline. Signing in only adds syncing between your devices.
 - Tap a book for a preview card; tap again to read.
 
 ## Library
-- **Add PDFs** (the + button). Same file twice is detected. **Open with Auraq:** tap a PDF in WhatsApp, Files, Gmail or a browser and choose Auraq (or *Share* it to Auraq): it is added to the Library and opened (if it is already there, that copy opens).
+- **Add PDFs** (the + button). Same file twice is detected. **Open with Auraaq:** tap a PDF in WhatsApp, Files, Gmail or a browser and choose Auraaq (or *Share* it to Auraaq): it is added to the Library and opened (if it is already there, that copy opens).
 - **More room for books:** the title, search and buttons slide away while you scroll down and come back as you scroll up.
 - **Shelf style** (Settings → Library): *Classic* (rows of spines), *Turning books* (tap a spine and the book turns to show its cover, with its progress in a card at the bottom; tap the cover or Read to open it, Put back to return it) or *Glass cabinets* (the Library opens on a wall of small glass cabinets, one per shelf plus *Unsorted*; tap one and its doors swing open onto two rows of books that turn the same way; the phone's Back closes the cabinet). While you search, filter, show favourites or rearrange, Glass cabinets shows the books on open shelves. *Cover carousel*: the covers stand in a 3D row; swipe, use the arrows or tap a side cover to bring it to the middle; the middle one shows its progress with More and Read. The **full-screen** button (top right) shows the covers as big as the screen allows, on a soft wash of the book's colour, with when you last read it; Close (or Back) returns to the shelf at the same book.
 - **Spotlight search** (Settings → Library, on by default): on the shelf, searching keeps every book in place, greys out the others and lights up the matches with a gold glow, and scrolls to the first one. Turn it off to have the search hide the other books instead (Grid, List and the carousel always do that).
@@ -79,7 +79,7 @@ Everything works offline. Signing in only adds syncing between your devices.
 | Scanned or handwritten PDF | See below |
 
 ### Scanned and handwritten PDFs
-- Auraq checks each book the first time you open it. If it is a **scan** (pictures of pages) a blue banner offers **Make searchable**.
+- Auraaq checks each book the first time you open it. If it is a **scan** (pictures of pages) a blue banner offers **Make searchable**.
 - It then reads the pages on your phone (offline, a page at a time). You can **Stop** and carry on later. Searching then finds words in scans and marks the line on the page.
 - Any book: ⋮ menu → **Make searchable (scans, handwriting)**; **Text of this page** shows and copies what was read; **Read the pages again** redoes it.
 - Honest limits: works for printed text in Latin script (English and most European languages). **Handwriting is often not recognised**, and faint or skewed scans give weaker results. Phones and tablets only.
@@ -91,15 +91,15 @@ Everything works offline. Signing in only adds syncing between your devices.
 - Events live on the same timeline.
 
 ## Vault
-Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. They are never synced and are not in Auraq's normal backup.
+Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. They are never synced and are not in Auraaq's normal backup.
 
 - **First time:** choose a passphrase, then write down the **recovery code**. If you lose both, nobody can open the vault.
 - **Opening:** fingerprint or passphrase. It locks a minute after you leave it (Vault settings: at once to 5 minutes). After 5 wrong tries you wait 30 minutes. Your phone may accept its own PIN instead of a fingerprint; switch *Open with fingerprint* off if others know that PIN.
 - **Find:** type a name, a number, or a word written inside the paper. **Expired / Renew soon / Fine** show just those papers.
 - **Your IDs** are cards on top, each with a share button. **Drawers** below: Education, Career and CV, Medical, Money and tax, Home and vehicle, Family, Photo and signature, All papers. *Dates and list* shows days left or expired for everything in a drawer.
-- **Add a paper:** scan, file or photo. Auraq reads the end date when it can; always check it. *It never ends* is for degrees and letters.
+- **Add a paper:** scan, file or photo. Auraaq reads the end date when it can; always check it. *It never ends* is for degrees and letters.
 - **Add the new one** (on an expired paper): the old one goes to the archive, not the bin.
-- **Share a copy:** choose what it is for. Auraq writes that across the copy, can black out the number (if it cannot find it, you cover it by hand, or nothing is sent) and can put a password on the PDF. A copy that was sent cannot be taken back.
+- **Share a copy:** choose what it is for. Auraaq writes that across the copy, can black out the number (if it cannot find it, you cover it by hand, or nothing is sent) and can put a password on the PDF. A copy that was sent cannot be taken back.
 - **Ready to send:** job, visa and university packs, with what is missing. *Send several* makes one PDF of any papers.
 - **Reminders** before a paper ends, on the day, and weekly for a month after. They do not name the paper unless you switch that on.
 - **Backup:** Vault settings → *Save an encrypted backup*. It opens with your passphrase or recovery code. **Without it, a lost phone means lost papers.**
@@ -112,11 +112,11 @@ Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. 
 - **Account & sync**, **App lock** (fingerprint / PIN), **Rotation**. Light and dark follow your phone.
 - **Storage**: space used, recently removed books.
 - **Sync**: with an account, tasks and events sync as before, and now also your **highlights, bookmarks, drawings, tag colours and saved views** (the PDFs themselves only when you press Sync on a book).
-- **Backup**: save everything (books, notes, highlights, drawings, tag colours, scanned-page text) to a file; restore it later.
+- **Backup**: save everything (books, notes, highlights, drawings, tag colours, scanned-page text) to a file; restore it later. **Moving from Folio or Auraq:** make a backup in the old app, then restore that file in Auraaq; the vault has its own backup in Vault settings.
 - **Help**: replay the welcome tour, gesture cheat-sheet.
 
 ## App-icon shortcuts (Android)
-Press and hold the Auraq icon: **Continue reading**, **Add a task**, **Planner: today**, **Library**.
+Press and hold the Auraaq icon: **Continue reading**, **Add a task**, **Planner: today**, **Library**.
 
 ---
 Not built yet: a Windows/macOS text-recogniser, syncing reading statistics, downloading recitations for offline listening, Quran bookmarks in sync.

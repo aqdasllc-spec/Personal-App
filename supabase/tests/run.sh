@@ -3,7 +3,7 @@
 # Usage: PGHOST=/tmp PGPORT=54329 PGUSER=postgres supabase/tests/run.sh
 set -euo pipefail
 cd "$(dirname "$0")"
-DB=folio_test_$$
+DB=auraaq_test_$$
 psql -qd postgres -c "create database $DB" >/dev/null
 trap 'psql -qd postgres -c "drop database $DB" >/dev/null' EXIT
 export PGDATABASE=$DB

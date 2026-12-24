@@ -88,7 +88,7 @@ class AdaptiveShell extends ConsumerWidget {
                           children: [
                             const BrandLogo(size: 32),
                             const SizedBox(width: Space.s12),
-                            Expanded(child: Text('Auraq', style: Theme.of(context).textTheme.headlineSmall)),
+                            Expanded(child: Text('Auraaq', style: Theme.of(context).textTheme.headlineSmall)),
                           ],
                         ),
                       ),
@@ -247,7 +247,7 @@ class _TopBar extends ConsumerWidget {
       child: Row(
         children: [
           if (compact)
-            Text('Auraq', style: Theme.of(context).textTheme.titleLarge),
+            Text('Auraaq', style: Theme.of(context).textTheme.titleLarge),
           const Spacer(),
           Flexible(child: SyncChip(phase: status.phase, pending: status.pending)),
         ],

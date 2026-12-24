@@ -1,6 +1,6 @@
-# Publishing Folio on Google Play
+# Publishing Auraaq on Google Play
 
-This is the checklist for putting Folio on the Play Store, with the answers Play Console asks for. Nothing here
+This is the checklist for putting Auraaq on the Play Store, with the answers Play Console asks for. Nothing here
 contains a password or key; the signing files stay outside the repository (see DEVELOPMENT.md).
 
 ## 1. The bundle
@@ -8,7 +8,7 @@ contains a password or key; the signing files stay outside the repository (see D
 Play takes an **app bundle** (`.aab`), not an APK. Build it with the same signing key as the APKs:
 
 ```bash
-FOLIO_KEY_PROPERTIES=~/folio-signing/key.properties flutter build appbundle --release \
+AURAAQ_KEY_PROPERTIES=~/auraaq-signing/key.properties flutter build appbundle --release \
   --dart-define=SUPABASE_URL=https://<ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable key>
 ```
 
@@ -24,10 +24,10 @@ an APK installed by hand and the Play version cannot replace each other (Android
 
 ## 3. Store listing (draft)
 
-- **Name:** Folio: Library, Planner & Quran
+- **Name:** Auraaq: Library, Planner & Quran
 - **Short description (80 characters):** Your PDF library, daily planner, and the Quran with prayer times, in one place.
 - **Full description:**
-  Folio keeps your books, your day and your prayers together.
+  Auraaq keeps your books, your day and your prayers together.
   - Library: add PDFs (or open them from other apps), shelves, tags, highlights, notes, pen drawings, chapters,
     instant search inside every book, read aloud, scanned pages made searchable.
   - Planner: tasks and events with reminders, today at a glance, reading goals and streaks.
@@ -43,7 +43,7 @@ an APK installed by hand and the Play version cannot replace each other (Android
 
 ## 4. Permissions Play will ask about
 
-| Permission | Why Folio needs it (text for the declaration form) |
+| Permission | Why Auraaq needs it (text for the declaration form) |
 |---|---|
 | `USE_EXACT_ALARM` | Prayer-time reminders must come at the exact minute of each prayer; the app works as an alarm clock for the five daily prayers (and a second "get up" alarm the user sets). This is core functionality. |
 | `USE_FULL_SCREEN_INTENT` | The prayer alarm shows a full-screen "I'm up" screen, like an alarm clock, so the user can stop it. Only used for alarms the user turned on. |
@@ -67,8 +67,8 @@ an APK installed by hand and the Play version cannot replace each other (Android
 
 ## 6. Privacy policy (draft; publish it at a public web address, e.g. a GitHub Pages page)
 
-> **Folio privacy policy.** Folio keeps your books, notes, tasks and settings on your phone. If you choose to sign
-> in, they are copied to your own cloud storage so your devices stay in step; nobody else can read them. Folio uses
+> **Auraaq privacy policy.** Auraaq keeps your books, notes, tasks and settings on your phone. If you choose to sign
+> in, they are copied to your own cloud storage so your devices stay in step; nobody else can read them. Auraaq uses
 > your approximate location only on your phone, to work out prayer times and the Qibla, and only after you ask it
 > to. Quran recitation and tafsir are downloaded from public sources (cdn.islamic.network, and the Tafsir API on
 > GitHub / jsDelivr) without sending anything about you. There are no ads, no analytics and no tracking. Contact:

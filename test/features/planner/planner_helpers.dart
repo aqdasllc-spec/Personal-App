@@ -1,10 +1,10 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/data/local/database_opener.dart';
-import 'package:folio/data/sync/in_memory_transport.dart';
-import 'package:folio/data/sync/sync_service.dart';
-import 'package:folio/data/sync/synced_store.dart';
-import 'package:folio/features/planner/data/planner_repository.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/data/local/database_opener.dart';
+import 'package:auraaq/data/sync/in_memory_transport.dart';
+import 'package:auraaq/data/sync/sync_service.dart';
+import 'package:auraaq/data/sync/synced_store.dart';
+import 'package:auraaq/features/planner/data/planner_repository.dart';
 import 'package:sync_engine/sync_engine.dart';
 
 class PEnv {

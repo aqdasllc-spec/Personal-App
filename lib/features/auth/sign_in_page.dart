@@ -69,7 +69,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                 children: [
                   const Align(alignment: AlignmentDirectional.centerStart, child: BrandLogo(size: 72)),
                   const SizedBox(height: Space.s16),
-                  Text('Auraq', style: t.displaySmall),
+                  Text('Auraaq', style: t.displaySmall),
                   const SizedBox(height: Space.s8),
                   Text(
                     _creating ? 'Create your account' : 'Welcome back',

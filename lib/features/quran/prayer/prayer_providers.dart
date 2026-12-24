@@ -131,7 +131,7 @@ class GeolocatorLocation implements LocationPort {
       var p = await Geolocator.checkPermission();
       if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
       if (p == LocationPermission.denied || p == LocationPermission.deniedForever) {
-        onProblem('Auraq may not use your location. You can allow it in the phone\'s settings, or enter the place by hand.');
+        onProblem('Auraaq may not use your location. You can allow it in the phone\'s settings, or enter the place by hand.');
         return null;
       }
       Position? pos;

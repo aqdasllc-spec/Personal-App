@@ -413,10 +413,10 @@ List<Reminder> prayerAlarms(PrayerSettings s, DateTime now, {int days = 7}) {
   return out;
 }
 
-/// How far ahead prayer reminders are set on Android (each visit to Auraq moves the window forward).
+/// How far ahead prayer reminders are set on Android (each visit to Auraaq moves the window forward).
 const prayerScheduleDays = 21;
 
-/// If Auraq is not opened for almost [days] days, the reminders would run out: two days before, a notification asks
+/// If Auraaq is not opened for almost [days] days, the reminders would run out: two days before, a notification asks
 /// to open it once (which sets the next weeks).
 Reminder prayerRenewalNudge(DateTime now, int days) {
   final at = DateTime(now.year, now.month, now.day + days - 2, 21, 30);
@@ -424,7 +424,7 @@ Reminder prayerRenewalNudge(DateTime now, int days) {
     id: prayerNotificationIds + 0xffe0,
     at: at,
     title: 'Keep your prayer reminders coming · نماز کی یاد دہانیاں جاری رکھیں',
-    body: 'Open Auraq once so the next weeks are set. · اگلے ہفتوں کے لیے اوراق ایک بار کھولیں۔',
+    body: 'Open Auraaq once so the next weeks are set. · اگلے ہفتوں کے لیے اوراق ایک بار کھولیں۔',
     payload: 'prayer-renew',
   );
 }

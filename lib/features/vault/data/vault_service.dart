@@ -47,7 +47,7 @@ class VaultService {
   VaultService(this._db, this._keys, {required this.dir, required this.readState, required this.writeState, this.crypto = const VaultCrypto(), DateTime Function()? now})
     : _now = now ?? DateTime.now;
 
-  static const headerKey = 'vault_header', _failKey = 'vault_fails', deviceKey = 'folio.vault.key.v1';
+  static const headerKey = 'vault_header', _failKey = 'vault_fails', deviceKey = 'auraaq.vault.key.v1';
   static const maxTries = 5, waitAfterTries = Duration(minutes: 30), binDays = 30;
 
   final AppDatabase _db;
@@ -82,7 +82,7 @@ class VaultService {
 
   Future<void> commit(VaultDraft d, {required bool fingerprint}) async {
     if (await exists()) throw StateError('A vault already exists.');
-    await _saveHeader({'v': 1, 'id': const Uuid().v4(), 'pass': d._passWrap, 'recovery': d._recWrap, 'check': base64Encode(await crypto.seal(d._key, utf8.encode('folio'), 'check')), 'passAt': _now().millisecondsSinceEpoch});
+    await _saveHeader({'v': 1, 'id': const Uuid().v4(), 'pass': d._passWrap, 'recovery': d._recWrap, 'check': base64Encode(await crypto.seal(d._key, utf8.encode('auraaq'), 'check')), 'passAt': _now().millisecondsSinceEpoch});
     _key = d._key;
     await setFingerprint(fingerprint);
   }

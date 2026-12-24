@@ -1,4 +1,4 @@
-package app.folio.folio
+package app.auraaq
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -22,9 +22,9 @@ import java.util.Date
  */
 class PrayerWidget : AppWidgetProvider() {
     companion object {
-        private const val PREFS = "folio_prayer_widget"
+        private const val PREFS = "auraaq_prayer_widget"
         private const val KEY = "times"
-        private const val ACTION_TICK = "app.folio.folio.PRAYER_WIDGET_TICK"
+        private const val ACTION_TICK = "app.auraaq.PRAYER_WIDGET_TICK"
 
         fun save(context: Context, lines: String) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, lines).apply()
@@ -54,7 +54,7 @@ class PrayerWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.prayer_widget)
             val open = Intent(context, MainActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
-                data = Uri.parse("folio://app/home/prayer")
+                data = Uri.parse("auraaq://app/home/prayer")
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
             views.setOnClickPendingIntent(
@@ -64,7 +64,7 @@ class PrayerWidget : AppWidgetProvider() {
             if (n == null) {
                 views.setTextViewText(R.id.prayer_widget_name, "Prayer times")
                 views.setTextViewText(R.id.prayer_widget_urdu, "")
-                views.setTextViewText(R.id.prayer_widget_time, "Open Auraq to set your place")
+                views.setTextViewText(R.id.prayer_widget_time, "Open Auraaq to set your place")
                 views.setViewVisibility(R.id.prayer_widget_countdown, View.GONE)
             } else {
                 views.setTextViewText(R.id.prayer_widget_name, n.english)

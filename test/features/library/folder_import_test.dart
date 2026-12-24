@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/library/data/folder_scan.dart';
+import 'package:auraaq/features/library/data/folder_scan.dart';
 
 import '../../helpers.dart';
 import 'reader_settings_test.dart' show io;

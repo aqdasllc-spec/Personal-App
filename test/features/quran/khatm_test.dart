@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:folio/features/quran/application/quran_providers.dart';
-import 'package:folio/app/router.dart';
+import 'package:auraaq/features/quran/application/quran_providers.dart';
+import 'package:auraaq/app/router.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/quran/data/quran_data.dart';
-import 'package:folio/features/quran/domain/khatm.dart';
+import 'package:auraaq/features/quran/data/quran_data.dart';
+import 'package:auraaq/features/quran/domain/khatm.dart';
 
 import '../../helpers.dart';
 

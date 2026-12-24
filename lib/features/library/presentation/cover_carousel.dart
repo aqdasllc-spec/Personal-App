@@ -232,7 +232,7 @@ class _CoverCarouselViewState extends ConsumerState<CoverCarouselView> with Sing
     return Stack(clipBehavior: Clip.hardEdge, children: [for (final i in order) _cover(i, i - p, width, w, h, c)]);
   }
 
-  Widget _cover(int i, double d, double width, double w, double h, FolioColors c) {
+  Widget _cover(int i, double d, double width, double w, double h, AuraaqColors c) {
     final b = widget.books[i];
     final a = d.abs();
     final x = a <= 1 ? d * _step : d.sign * (_step + (a - 1) * w * .27);

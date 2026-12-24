@@ -166,7 +166,7 @@ abstract interface class ScreenGuard {
 }
 
 class PhoneScreenGuard implements ScreenGuard {
-  static const _ch = MethodChannel('folio/secure');
+  static const _ch = MethodChannel('auraaq/secure');
   @override
   bool get supported => defaultTargetPlatform == TargetPlatform.android;
   @override

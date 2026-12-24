@@ -2,20 +2,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Whether the phone may hold Auraq's alarms back to save battery, and the way to the setting that stops it.
+/// Whether the phone may hold Auraaq's alarms back to save battery, and the way to the setting that stops it.
 abstract class BatteryPort {
-  /// True when Auraq is exempt (or the phone has no such limit); null when unknown.
+  /// True when Auraaq is exempt (or the phone has no such limit); null when unknown.
   Future<bool?> isUnrestricted();
 
-  /// Opens the phone's battery setting for Auraq. False if no screen could be opened.
+  /// Opens the phone's battery setting for Auraaq. False if no screen could be opened.
   Future<bool> askUnrestricted();
 
-  /// Opens Auraq's page in the phone's settings (for "Autostart" and similar on some brands).
+  /// Opens Auraaq's page in the phone's settings (for "Autostart" and similar on some brands).
   Future<bool> openAppSettings();
 }
 
 class AndroidBattery implements BatteryPort {
-  static const _ch = MethodChannel('folio/battery');
+  static const _ch = MethodChannel('auraaq/battery');
   bool get _android => defaultTargetPlatform == TargetPlatform.android && !kIsWeb;
 
   @override
@@ -62,6 +62,6 @@ String widgetLines(List<({DateTime at, String english, String urdu})> times) =>
 final prayerWidgetUpdaterProvider = Provider<Future<void> Function(String lines)>((_) => (lines) async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
   try {
-    await const MethodChannel('folio/battery').invokeMethod<bool>('widget', {'lines': lines});
+    await const MethodChannel('auraaq/battery').invokeMethod<bool>('widget', {'lines': lines});
   } catch (_) {}
 });

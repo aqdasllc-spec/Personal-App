@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/library/data/ocr.dart';
-import 'package:folio/features/library/domain_ocr.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/library/data/ocr.dart';
+import 'package:auraaq/features/library/domain_ocr.dart';
 
 import '../../helpers.dart';
 import 'reader_settings_test.dart' show io;

@@ -13,7 +13,7 @@
 | D-8 | Encryption scope | SQLCipher DB + encrypted backups; **no E2EE cloud in v1** | E2EE: strongest privacy, but disables server scan/AI/search on cloud copies |
 | D-9 | Multi-user | Single-user v1, schema ready for sharing | Add sharing/collab in v1 (large scope increase) |
 | D-10 | Formats beyond PDF | PDF only in v1; EPUB/DOCX as P6+ (needs separate reader/converter) | Include EPUB in v1 |
-| D-11 | App name/brand | "Folio" placeholder | Your choice |
+| D-11 | App name/brand | "Auraaq" placeholder | Your choice |
 | D-12 | Account model | Optional account; local-only mode supported | Account mandatory |
 | D-13 | Minimum OS | Win 10+, macOS 12+, Android 8+/10+, iOS 15+ (pdfrx requires iOS 15 / macOS 12) | Higher floor for less testing |
 
@@ -41,7 +41,7 @@ User decision: the app keeps **Home, Library, Planner, Settings**. **Goals & Pro
 | R-11 | Realistic bookshelf performance with many books | Med / Low | Lazy build, cached spine bitmaps, reduce-motion + grid fallback |
 
 ## Decisions status
-All D-1…D-13 approved as recommended (user: "Approved", 2026-11-06). D-11 (name) remains the placeholder "Folio".
+All D-1…D-13 approved as recommended (user: "Approved", 2026-11-06). D-11 (name): first the placeholder "Folio", now **Auraaq** (اوراق), app id `app.auraaq`.
 
 ## Honest status
 Phase 0 spikes S-1…S-4, S-7 ran on Linux (`spikes/RESULTS.md`); S-5, S-6 and all non-Linux checks are outstanding. Phase 1 foundation code exists and is tested headless on Linux only (see doc 06 §1b). Package versions/capabilities were taken from pub.dev metadata and READMEs on 2026-11-06, not from running code. The HTML concepts in `/design` are static prototypes with illustrative sample content, **not** application functionality.

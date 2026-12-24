@@ -3,11 +3,11 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/library/data/pdf_inspector.dart' show InkCapture, paintStroke;
-import 'package:folio/features/library/application/library_controller.dart';
-import 'package:folio/features/library/domain_ink.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/library/data/pdf_inspector.dart' show InkCapture, paintStroke;
+import 'package:auraaq/features/library/application/library_controller.dart';
+import 'package:auraaq/features/library/domain_ink.dart';
 
 import '../../helpers.dart';
 import 'reader_settings_test.dart' show io;

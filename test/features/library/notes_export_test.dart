@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/features/backup/backup_controller.dart';
-import 'package:folio/features/library/application/export_notes.dart';
-import 'package:folio/features/library/data/highlights_export.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/library/domain_highlights.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/features/backup/backup_controller.dart';
+import 'package:auraaq/features/library/application/export_notes.dart';
+import 'package:auraaq/features/library/data/highlights_export.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/library/domain_highlights.dart';
 
 import '../../helpers.dart';
 
@@ -124,7 +124,7 @@ for the review
             return true;
           }),
         ],
-        child: const FolioApp(),
+        child: const AuraaqApp(),
       ));
       await io(t);
       await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')));

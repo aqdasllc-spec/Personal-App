@@ -506,7 +506,7 @@ class _DownloadSheetState extends ConsumerState<_DownloadSheet> {
               key: const Key('download-wifi-only'),
               contentPadding: EdgeInsets.zero,
               title: const Text('Download on Wi-Fi only'),
-              subtitle: const Text('On mobile data Auraq asks first, and pauses if Wi-Fi is lost'),
+              subtitle: const Text('On mobile data Auraaq asks first, and pauses if Wi-Fi is lost'),
               value: ref.watch(wifiOnlyProvider),
               onChanged: ref.read(wifiOnlyProvider.notifier).set,
             ),

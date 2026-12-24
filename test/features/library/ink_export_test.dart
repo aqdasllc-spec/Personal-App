@@ -4,14 +4,14 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/features/library/application/export_ink.dart';
-import 'package:folio/features/library/data/ink_export.dart';
-import 'package:folio/features/library/data/library_repository.dart';
-import 'package:folio/features/library/domain_ink.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/features/library/application/export_ink.dart';
+import 'package:auraaq/features/library/data/ink_export.dart';
+import 'package:auraaq/features/library/data/library_repository.dart';
+import 'package:auraaq/features/library/domain_ink.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:folio/app/app.dart';
+import 'package:auraaq/app/app.dart';
 
 import '../../helpers.dart';
 import 'reader_settings_test.dart' show io;
@@ -72,7 +72,7 @@ void main() {
         await repo.updateDetails(b.id, title: 'My Book');
         if (seed != null) await seed(repo, b);
       });
-      await t.pumpWidget(ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const FolioApp()));
+      await t.pumpWidget(ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const AuraaqApp()));
       await io(t);
       await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Library')));
       await io(t);

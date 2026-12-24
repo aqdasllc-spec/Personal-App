@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/welcome/welcome_page.dart';
+import 'package:auraaq/features/welcome/welcome_page.dart';
 
 import '../../helpers.dart';
 
@@ -28,7 +28,7 @@ void main() {
     addTearDown(env.db.close);
     await t.pumpWidget(env.app);
     await io(t);
-    expect(find.text('Welcome to Auraq'), findsOneWidget);
+    expect(find.text('Welcome to Auraaq'), findsOneWidget);
     expect(find.byKey(const Key('welcome-back')), findsNothing, reason: 'nothing before the first screen');
     for (final title in ['Your library', 'Plan your days', 'Yours to keep']) {
       await t.tap(find.byKey(const Key('welcome-next')));
@@ -43,7 +43,7 @@ void main() {
     await io(t, rounds: 4);
     await t.tap(find.byKey(const Key('welcome-next')));
     await io(t, rounds: 4);
-    expect(find.text('Welcome to Auraq'), findsNothing);
+    expect(find.text('Welcome to Auraaq'), findsNothing);
     expect(find.byKey(const Key('home-quick-add')), findsOneWidget, reason: 'back on Home');
     expect(await t.runAsync(() => env.store.state('welcome_done')), '1');
     await end(t);
@@ -59,7 +59,7 @@ void main() {
     await io(t);
     await t.tap(find.byKey(const Key('welcome-skip')));
     await io(t, rounds: 4);
-    expect(find.text('Welcome to Auraq'), findsNothing);
+    expect(find.text('Welcome to Auraaq'), findsNothing);
     expect(await t.runAsync(() => env.store.state('welcome_done')), '1');
     await end(t);
   });
@@ -72,7 +72,7 @@ void main() {
     addTearDown(env.db.close);
     await t.pumpWidget(env.app);
     await io(t);
-    expect(find.text('Welcome to Auraq'), findsNothing);
+    expect(find.text('Welcome to Auraaq'), findsNothing);
     expect(find.byKey(const Key('home-quick-add')), findsOneWidget);
     await end(t);
   });
@@ -113,10 +113,10 @@ void main() {
     await t.pump();
     await t.tap(find.byKey(const Key('settings-welcome')));
     await io(t, rounds: 4);
-    expect(find.text('Welcome to Auraq'), findsOneWidget);
+    expect(find.text('Welcome to Auraaq'), findsOneWidget);
     await t.tap(find.byKey(const Key('welcome-skip')));
     await io(t, rounds: 4);
-    expect(find.text('Welcome to Auraq'), findsNothing);
+    expect(find.text('Welcome to Auraaq'), findsNothing);
     await end(t);
   });
 }

@@ -42,7 +42,7 @@ class NotificationsTiles extends ConsumerWidget {
           return const ListTile(
             title: Text('Reminders'),
             subtitle: Text(
-              'Reminders are saved, but this device or platform can\'t show notifications from Auraq yet.',
+              'Reminders are saved, but this device or platform can\'t show notifications from Auraaq yet.',
             ),
           );
         }
@@ -81,7 +81,7 @@ class NotificationsTiles extends ConsumerWidget {
                       if (!ok && context.mounted) {
                         _say(
                           context,
-                          'Still blocked. Open Android Settings → Apps → Auraq → Notifications and turn them on.',
+                          'Still blocked. Open Android Settings → Apps → Auraaq → Notifications and turn them on.',
                         );
                       }
                     },
@@ -103,7 +103,7 @@ class NotificationsTiles extends ConsumerWidget {
               key: const Key('notif-pending'),
               title: const Text('Scheduled reminders'),
               subtitle: Text(
-                '${d.pendingCount} waiting in Android${next == null ? '' : '\nNext: ${next.title} — ${dateLabel(next.at)} ${timeLabel(next.at)}'}${upcoming.value != null && upcoming.value!.isNotEmpty && d.pendingCount == 0 && d.permissionGranted ? '\n⚠ Auraq has reminders to schedule but Android has none queued.' : ''}',
+                '${d.pendingCount} waiting in Android${next == null ? '' : '\nNext: ${next.title} — ${dateLabel(next.at)} ${timeLabel(next.at)}'}${upcoming.value != null && upcoming.value!.isNotEmpty && d.pendingCount == 0 && d.permissionGranted ? '\n⚠ Auraaq has reminders to schedule but Android has none queued.' : ''}',
               ),
             ),
             if (d.lastError != null)
@@ -148,7 +148,7 @@ class NotificationsTiles extends ConsumerWidget {
                         _say(
                           context,
                           ok
-                              ? 'Scheduled. Close Auraq and wait about a minute.'
+                              ? 'Scheduled. Close Auraaq and wait about a minute.'
                               : 'Couldn\'t schedule it. See "Last problem" above.',
                         );
                       }

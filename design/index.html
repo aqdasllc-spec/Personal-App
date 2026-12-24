@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Folio — High-fidelity concepts</title>
+<title>Auraaq — High-fidelity concepts</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
 <style>
 :root{
@@ -186,7 +186,7 @@ table.t{border-collapse:separate;border-spacing:0;min-width:1020px;width:100%;fo
 </head>
 <body>
 <div class="tabsbar" role="tablist">
-  <b>Folio · concepts</b>
+  <b>Auraaq · concepts</b>
   <button class="tab" data-s="home">Home</button>
   <button class="tab" data-s="library">Library</button>
   <button class="tab" data-s="reader">PDF reader</button>
@@ -233,7 +233,7 @@ function shell(id,inner,opts={}){
   const sec=SECTION[id];
   const trackers=sec==='table'?`<div class="sidesec">Trackers</div><div class="sub on">◎ Goals 2026</div><div class="sub">▸ Projects</div><div class="sub">▸ Tasks</div><div class="sub">▸ Finances</div><div class="sub">▸ Reading log</div><div class="sub">▸ Workouts</div><div class="sub" style="color:var(--accent)">+ New tracker</div>`:
     sec==='library'?`<div class="sidesec">Shelves</div><div class="sub on">All books · 214</div><div class="sub">Favorites</div><div class="sub">Currently reading</div><div class="sub">Philosophy</div><div class="sub">Design &amp; Type</div><div class="sub" style="color:var(--accent)">+ New shelf</div>`:'';
-  return `<div class="app"><aside class="side"><div class="brand"><span class="logo"></span>Folio</div>
+  return `<div class="app"><aside class="side"><div class="brand"><span class="logo"></span>Auraaq</div>
   ${NAV.map(n=>`<button class="nav ${n[0]===sec?'on':''}"><span class="i">${n[1]}</span>${n[2]}</button>`).join('')}${trackers}
   <div style="margin-top:auto" class="chip"><span class="dot"></span>Synced · 2 min ago</div></aside>
   <div class="main"><div class="top"><div class="search">⌕ Search books, notes, records… <span class="kbd">Ctrl K</span></div><span class="chip">＋ Quick capture</span><span class="chip" title="all local">⛨ Backup 2 d ago</span></div>
@@ -247,7 +247,7 @@ const spineRow=(sel=-1,list=spines)=>list.map((b,i)=>`<div class="book ${i===sel
 $('#s-home').innerHTML=shell('home',`<div class="content"><div class="pagehead"><div><div class="muted">Thursday, 6 November</div><h1>Good morning, Sam</h1></div><span class="spacer"></span><button class="btn">✎ Edit layout</button></div>
 <div class="grid12">
  <div class="card c5"><h3>Today <small>4 of 7 done</small></h3>
-  ${[['Draft chapter 3 outline',1,'Thesis'],['Review PR feedback',1,'Folio'],['Pay electricity bill',1,'Finances'],['Read 30 pages — Systems Thinking',1,'Reading'],['Call dentist',0,'Personal'],['Plan Q1 budget',0,'Finances'],['Weekly review',0,'Planner']].map(t=>`<div class="row"><span class="cb ${t[1]?'on':''}">${t[1]?'✓':''}</span><span style="${t[1]?'text-decoration:line-through;color:var(--muted)':''}">${t[0]}</span><span class="spacer"></span><span class="pill p-gray">${t[2]}</span></div>`).join('')}</div>
+  ${[['Draft chapter 3 outline',1,'Thesis'],['Review PR feedback',1,'Auraaq'],['Pay electricity bill',1,'Finances'],['Read 30 pages — Systems Thinking',1,'Reading'],['Call dentist',0,'Personal'],['Plan Q1 budget',0,'Finances'],['Weekly review',0,'Planner']].map(t=>`<div class="row"><span class="cb ${t[1]?'on':''}">${t[1]?'✓':''}</span><span style="${t[1]?'text-decoration:line-through;color:var(--muted)':''}">${t[0]}</span><span class="spacer"></span><span class="pill p-gray">${t[2]}</span></div>`).join('')}</div>
  <div class="card c4"><h3>Goals <small>2026</small></h3>
   ${[['Finish master’s thesis',72],['Run a half marathon',45],['Read 40 books',58]].map(g=>`<div class="row"><div class="ring" style="--p:${g[1]}"><b>${g[1]}%</b></div><div style="flex:1"><div>${g[0]}</div><div class="muted" style="font-size:12px">3 projects · 18 tasks</div></div></div>`).join('')}</div>
  <div class="card c3"><h3>Deadlines</h3>

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/features/quran/data/quran_data.dart';
-import 'package:folio/features/quran/domain/quran_search.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/features/quran/data/quran_data.dart';
+import 'package:auraaq/features/quran/domain/quran_search.dart';
 
 import '../../helpers.dart';
 
@@ -62,7 +62,7 @@ void main() {
       addTearDown(t.view.reset);
       final env = await TestEnv.create();
       addTearDown(env.db.close);
-      await t.pumpWidget(ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const FolioApp()));
+      await t.pumpWidget(ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const AuraaqApp()));
       await wait(t, 14);
       await t.ensureVisible(find.byKey(const Key('quran-open')));
       await t.pump();

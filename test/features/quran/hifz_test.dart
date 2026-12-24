@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/library/application/read_aloud.dart' show mediaControlsProvider;
-import 'package:folio/features/quran/application/quran_audio.dart';
-import 'package:folio/features/quran/data/quran_data.dart';
+import 'package:auraaq/features/library/application/read_aloud.dart' show mediaControlsProvider;
+import 'package:auraaq/features/quran/application/quran_audio.dart';
+import 'package:auraaq/features/quran/data/quran_data.dart';
 
 import '../../helpers.dart';
 

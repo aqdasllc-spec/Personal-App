@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/data/local/app_database.dart';
-import 'package:folio/features/library/application/library_controller.dart';
-import 'package:folio/features/library/domain_tags.dart';
+import 'package:auraaq/data/local/app_database.dart';
+import 'package:auraaq/features/library/application/library_controller.dart';
+import 'package:auraaq/features/library/domain_tags.dart';
 
 BookRow book(String id, String title, {String author = '', int pages = 100, int last = 0, int? opened, int added = 0, String tags = '[]', int fav = 0, String? shelf}) => BookRow(
       id: id,

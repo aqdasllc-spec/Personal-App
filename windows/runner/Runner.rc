@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "app.folio" "\0"
-            VALUE "FileDescription", "Auraq" "\0"
+            VALUE "CompanyName", "app.auraaq" "\0"
+            VALUE "FileDescription", "Auraaq" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "folio" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 app.folio. All rights reserved." "\0"
-            VALUE "OriginalFilename", "folio.exe" "\0"
-            VALUE "ProductName", "Auraq" "\0"
+            VALUE "InternalName", "auraaq" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 app.auraaq. All rights reserved." "\0"
+            VALUE "OriginalFilename", "auraaq.exe" "\0"
+            VALUE "ProductName", "Auraaq" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

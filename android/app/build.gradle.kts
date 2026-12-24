@@ -7,17 +7,17 @@ plugins {
 }
 
 // Release signing key: kept OUT of the repository (it is public). Point to it with
-// android/key.properties (git-ignored) or the FOLIO_KEY_PROPERTIES environment variable.
+// android/key.properties (git-ignored) or the AURAAQ_KEY_PROPERTIES environment variable.
 // storeFile is relative to the properties file. Without it, release builds use the debug key.
-val keyPropsFile = System.getenv("FOLIO_KEY_PROPERTIES")?.let { file(it) } ?: rootProject.file("key.properties")
+val keyPropsFile = System.getenv("AURAAQ_KEY_PROPERTIES")?.let { file(it) } ?: rootProject.file("key.properties")
 val keyProps = Properties().apply { if (keyPropsFile.exists()) keyPropsFile.inputStream().use { load(it) } }
 val hasReleaseKey = keyProps.getProperty("storeFile") != null
 
-// FOLIO_PREVIEW=1: a separate app, "Auraq Preview", that installs next to the real one and shares no data with it.
-val isPreview = System.getenv("FOLIO_PREVIEW") == "1"
+// AURAAQ_PREVIEW=1: a separate app, "Auraaq Preview", that installs next to the real one and shares no data with it.
+val isPreview = System.getenv("AURAAQ_PREVIEW") == "1"
 
 android {
-    namespace = "app.folio.folio"
+    namespace = "app.auraaq"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -30,7 +30,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "app.folio.folio"
+        applicationId = "app.auraaq"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -42,7 +42,7 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         if (isPreview) applicationIdSuffix = ".preview"
-        manifestPlaceholders["appLabel"] = if (isPreview) "Auraq Preview" else "Auraq"
+        manifestPlaceholders["appLabel"] = if (isPreview) "Auraaq Preview" else "Auraaq"
     }
 
     signingConfigs {

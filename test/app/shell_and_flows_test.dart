@@ -2,8 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/design_system/tokens.dart';
-import 'package:folio/features/auth/auth_repository.dart';
+import 'package:auraaq/design_system/tokens.dart';
+import 'package:auraaq/features/auth/auth_repository.dart';
 
 import '../helpers.dart';
 
@@ -210,7 +210,7 @@ void main() {
       final env = await TestEnv.create(lockEnabled: true);
       await t.pumpWidget(env.app);
       await t.pumpAndSettle();
-      expect(find.text('Auraq is locked'), findsOneWidget);
+      expect(find.text('Auraaq is locked'), findsOneWidget);
       expect(find.byKey(const Key('home-quick-add')), findsNothing, reason: 'content must not be visible while locked');
       env.authenticator.succeed = false;
       await t.tap(find.text('Unlock'));

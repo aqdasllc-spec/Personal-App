@@ -43,7 +43,7 @@ double? headingFrom(List<double> g, List<double> m) {
 final headingStreamProvider = Provider<Stream<Heading>?>((_) {
   if (kIsWeb) return null;
   if (defaultTargetPlatform == TargetPlatform.android) {
-    return const EventChannel('folio/compass').receiveBroadcastStream().map((e) {
+    return const EventChannel('auraaq/compass').receiveBroadcastStream().map((e) {
       final l = e as List;
       return (degrees: (l[0] as num).toDouble(), field: (l[1] as num).toDouble(), accuracy: (l[2] as num).toInt());
     });
@@ -77,7 +77,7 @@ Stream<Heading> sensorHeadings({Stream<AccelerometerEvent>? gravity, Stream<Magn
 final declinationProvider = FutureProvider.family<double, (double, double)>((ref, at) async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return 0;
   try {
-    return await const MethodChannel('folio/battery').invokeMethod<double>('declination', {'lat': at.$1, 'lng': at.$2}) ?? 0;
+    return await const MethodChannel('auraaq/battery').invokeMethod<double>('declination', {'lat': at.$1, 'lng': at.$2}) ?? 0;
   } catch (_) {
     return 0;
   }

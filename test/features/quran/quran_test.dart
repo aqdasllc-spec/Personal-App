@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:folio/app/app.dart';
-import 'package:folio/features/library/application/read_aloud.dart' show mediaControlsProvider;
-import 'package:folio/features/quran/application/quran_audio.dart';
-import 'package:folio/features/quran/application/quran_providers.dart';
-import 'package:folio/features/quran/data/quran_data.dart';
-import 'package:folio/features/quran/domain/daily.dart';
-import 'package:folio/features/quran/presentation/quran_style.dart';
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/features/library/application/read_aloud.dart' show mediaControlsProvider;
+import 'package:auraaq/features/quran/application/quran_audio.dart';
+import 'package:auraaq/features/quran/application/quran_providers.dart';
+import 'package:auraaq/features/quran/data/quran_data.dart';
+import 'package:auraaq/features/quran/domain/daily.dart';
+import 'package:auraaq/features/quran/presentation/quran_style.dart';
 
 import '../../helpers.dart';
 
@@ -219,7 +219,7 @@ void main() {
       addTearDown(t.view.reset);
       final env = await TestEnv.create();
       addTearDown(env.db.close);
-      await t.pumpWidget(share ? ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const FolioApp()) : env.app);
+      await t.pumpWidget(share ? ProviderScope(overrides: [...env.overrides, ...env.shareOverrides], child: const AuraaqApp()) : env.app);
       await wait(t, 14);
       return env;
     }

@@ -104,7 +104,7 @@ class MlKitPageRecognizer implements PageRecognizer {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       if (png == null) return null;
       tmp = File(
-        '${_scratch.path}/folio-ocr-${DateTime.now().microsecondsSinceEpoch}.png',
+        '${_scratch.path}/auraaq-ocr-${DateTime.now().microsecondsSinceEpoch}.png',
       );
       await tmp.writeAsBytes(png.buffer.asUint8List(), flush: true);
       final result = await _recognizer.processImage(

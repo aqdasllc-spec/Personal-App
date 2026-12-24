@@ -2,14 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:folio/features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
-import 'package:folio/features/planner/data/reminder_scheduler.dart';
-import 'package:folio/features/planner/domain/reminders.dart';
-import 'package:folio/features/quran/application/quran_audio.dart';
-import 'package:folio/features/quran/application/quran_downloads.dart';
-import 'package:folio/features/quran/application/quran_providers.dart';
-import 'package:folio/features/quran/data/quran_data.dart';
-import 'package:folio/features/quran/domain/daily.dart';
+import 'package:auraaq/features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
+import 'package:auraaq/features/planner/data/reminder_scheduler.dart';
+import 'package:auraaq/features/planner/domain/reminders.dart';
+import 'package:auraaq/features/quran/application/quran_audio.dart';
+import 'package:auraaq/features/quran/application/quran_downloads.dart';
+import 'package:auraaq/features/quran/application/quran_providers.dart';
+import 'package:auraaq/features/quran/data/quran_data.dart';
+import 'package:auraaq/features/quran/domain/daily.dart';
 
 import '../../helpers.dart';
 

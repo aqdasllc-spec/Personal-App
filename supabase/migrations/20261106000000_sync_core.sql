@@ -1,4 +1,4 @@
--- Folio sync core.
+-- Auraaq sync core.
 -- Server contract (mirrored by packages/sync_engine `resolve` + `FakeServer`):
 --   * sync_fields : current value + HLC of every syncable field (tbl,row_id,field), per owner
 --   * change_log  : ordered feed of ACCEPTED changes, pulled by clients with `seq > cursor`
