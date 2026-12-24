@@ -13,6 +13,7 @@ import 'package:auraaq/features/quran/prayer/prayer_providers.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../helpers.dart';
+import 'package:auraaq/features/quran/prayer/day_check_page.dart';
 import 'package:auraaq/features/quran/prayer/prayer.dart';
 import 'package:auraaq/features/quran/prayer/qibla_page.dart';
 
@@ -154,6 +155,74 @@ void main() {
     expect(lines.any((l) => l.contains('Sunrise')), isFalse);
   });
 
+  group('qaza bank by date', () {
+    final d = DateTime(2026, 11, 10), e = DateTime(2026, 11, 11);
+    test('missed prayers stand under their day until made up; a corrected mark takes them out', () {
+      var l = const PrayerLog().mark(d, Prayer.asr, false).mark(e, Prayer.fajr, false).mark(e, Prayer.isha, false);
+      expect(l.bank.map((x) => x.$1), [e, d]);
+      expect(l.bank.first.$2, [Prayer.fajr, Prayer.isha]);
+      l = PrayerLog.decode(l.makeUpOn(e, Prayer.fajr).encode());
+      expect((l.bank.first.$2.single, l.isMadeUp(e, Prayer.fajr), l.on(e, Prayer.fajr), l.owedTotal), (Prayer.isha, true, false, 2));
+      expect(l.mark(d, Prayer.asr, true).bank.length, 1);
+      expect(l.mark(e, Prayer.fajr, false).owedTotal, 3, reason: 'undo');
+    });
+
+    test('an old log that only counted keeps its total: the undated and then the oldest are the ones made up', () {
+      final l = PrayerLog.decode('{"2026-11-10":{"asr":0},"2026-11-11":{"asr":0},"_past":{"asr":2},"_made":{"asr":3}}');
+      expect((l.owed(Prayer.asr), l.pastOwed[Prayer.asr], l.bank.single.$1), (1, 0, e));
+      expect(PrayerLog.decode(l.encode()).owed(Prayer.asr), 1);
+    });
+
+    test('closing days: nothing the first time, then what was not answered, at most two weeks, not twice', () {
+      final first = const PrayerLog().closeDays(d, count: true);
+      expect((first.owedTotal, first.closedTo), (0, '2026-11-10'));
+      final next = first.mark(d, Prayer.fajr, true).closeDays(e, count: true);
+      expect((next.owedTotal, next.unanswered(d, Prayer.asr)), (4, true));
+      expect(PrayerLog.decode(next.encode()).closeDays(e, count: true).owedTotal, 4);
+      expect(next.closeDays(d, count: true).closedTo, '2026-11-11', reason: 'the hours before Fajr do not reopen a day');
+      expect(first.closeDays(DateTime(2027, 1, 10), count: true).owedTotal, 14 * 5);
+      expect(first.closeDays(DateTime(2027, 1, 10), count: false).owedTotal, 0, reason: 'switched off');
+    });
+
+    testWidgets('filling in a day: not prayed goes to the bank with its date; made up takes it out, undo puts it back', (t) async {
+      t.view.physicalSize = const Size(411, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final env = await TestEnv.create();
+      addTearDown(env.db.close);
+      Future<void> go([int n = 4]) async {
+        for (var i = 0; i < n; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+          await t.pump(const Duration(milliseconds: 200));
+        }
+      }
+
+      await t.pumpWidget(ProviderScope(overrides: env.overrides, child: MaterialApp(theme: buildTheme(Brightness.light), home: DayCheckPage(day: d, now: () => DateTime(2026, 11, 11, 12)))));
+      await go();
+      final c = ProviderScope.containerOf(t.element(find.byType(DayCheckPage)));
+      expect(find.text('Yesterday'), findsOneWidget);
+      await t.tap(find.descendant(of: find.byKey(const Key('day-asr')), matching: find.text('Missed')));
+      await go(2);
+      await t.tap(find.byKey(const Key('day-all')));
+      await go(2);
+      expect((c.read(prayerLogProvider).on(d, Prayer.asr), c.read(prayerLogProvider).on(d, Prayer.isha), c.read(prayerLogProvider).owedTotal), (false, true, 1));
+      await t.tap(find.byKey(const Key('mulk-done')));
+      await go(2);
+      expect(c.read(prayerLogProvider).recitedMulk(d), isTrue);
+      await t.tap(find.byKey(const Key('day-qaza')));
+      await go();
+      expect(find.byKey(const Key('qaza-day-2026-11-10')), findsOneWidget);
+      await t.tap(find.byKey(const Key('qaza-made-2026-11-10-asr')));
+      await go();
+      expect(find.text('Nothing to make up'), findsWidgets);
+      await t.tap(find.text('Undo'));
+      await go();
+      expect(find.byKey(const Key('qaza-day-2026-11-10')), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  });
+
   group('prayer log and qaza', () {
     final d = DateTime(2026, 11, 10);
     test('mark prayed / missed / nothing; missed ones are qaza until made up', () {
@@ -234,10 +303,10 @@ void main() {
 
       await t.tap(find.byKey(const Key('qaza-open')));
       await wait(t, 4);
-      expect(t.widget<Text>(find.byKey(const Key('qaza-fajr'))).data, '1 to make up');
-      await t.tap(find.byKey(const Key('qaza-made-fajr')));
+      expect(t.widget<Text>(find.byKey(const Key('qaza-total'))).data, '1 to make up');
+      await t.tap(find.byKey(const Key('qaza-made-2026-11-10-fajr')));
       await wait(t, 2);
-      expect(t.widget<Text>(find.byKey(const Key('qaza-fajr'))).data, '0 to make up');
+      expect(t.widget<Text>(find.byKey(const Key('qaza-total'))).data, 'Nothing to make up');
       await t.tap(find.byKey(const Key('qaza-past')));
       await wait(t, 3);
       await t.enterText(find.byKey(const Key('qaza-past-n')), '2');
@@ -246,7 +315,7 @@ void main() {
       expect(find.text('Adds 708 of each prayer.'), findsOneWidget);
       await t.tap(find.byKey(const Key('qaza-past-add')));
       await wait(t, 3);
-      expect(t.widget<Text>(find.byKey(const Key('qaza-asr'))).data, '708 to make up');
+      expect(t.widget<Text>(find.byKey(const Key('qaza-asr'))).data, 'Asr 708');
       expect(c.read(prayerLogProvider).owedTotal, 708 * 5);
       await t.pumpWidget(const SizedBox());
     });

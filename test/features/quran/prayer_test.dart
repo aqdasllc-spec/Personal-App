@@ -425,8 +425,12 @@ void main() {
       await toPrayerPageWithPlace(t, env);
       await to(t, 'reminders-open');
       await center(t, find.byKey(const Key('ask-prayed')));
-      await t.tap(find.byKey(const Key('ask-prayed')));
-      await wait(t, 4);
+      for (var i = 0; i < 2; i++) {
+        await t.tap(find.byKey(const Key('ask-prayed'))); // on from the start: off, and on again
+        await wait(t, 4);
+        expect(sched.islamic.any((r) => r.payload.startsWith('check:')), i == 1);
+      }
+      expect(sched.islamic.where((r) => r.payload.startsWith('day:')), isNotEmpty);
       expect(sched.islamic.where((r) => r.payload.startsWith('check:')), isNotEmpty);
       expect(sched.islamic.where((r) => r.payload.startsWith('check:')).every((r) => r.title.startsWith('Did you pray')), isTrue);
       await t.pageBack();

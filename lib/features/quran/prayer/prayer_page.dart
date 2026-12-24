@@ -10,14 +10,15 @@ import '../../planner/application/planner_controller.dart' show reminderSchedule
 import '../presentation/quran_style.dart';
 import 'battery.dart';
 import 'day_arc.dart';
+import 'day_check_page.dart';
 import 'islamic.dart';
 import 'islamic_dates_page.dart';
 import 'prayer.dart';
-import 'prayer_cards.dart';
 import 'masjid_quiet.dart';
 import 'masjid_quiet_page.dart';
 import 'prayer_place_page.dart';
 import 'prayer_providers.dart';
+import 'qaza_page.dart';
 import 'prayer_reminders_page.dart';
 import 'prayer_ringer.dart';
 import 'prayer_strip.dart';
@@ -89,7 +90,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
                   key: const Key('qaza-open'),
                   icon: Icons.replay,
                   label: owed == 0 ? 'Qaza' : 'Qaza $owed',
-                  onTap: () => showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => const QazaSheet()),
+                  onTap: () => _open(QazaPage(now: widget.now)),
                 ),
               ),
             ],
@@ -98,6 +99,17 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
         ],
         Group(
           children: [
+            if (s.hasLocation) LinkRow(
+              key: const Key('day-open'),
+              icon: Icons.checklist,
+              title: 'Fill in my prayers',
+              subtitle: () {
+                final d = openPrayerDay(s, now), log = ref.watch(prayerLogProvider);
+                final n = Prayer.values.where((p) => p.isPrayer && log.on(d, p) != null).length;
+                return '$n of 5 answered${d == today ? ' today' : ' for yesterday'}';
+              }(),
+              onTap: () => _open(DayCheckPage(now: widget.now)),
+            ),
             if (s.hasLocation)
               LinkRow(
                 key: const Key('reminders-open'),

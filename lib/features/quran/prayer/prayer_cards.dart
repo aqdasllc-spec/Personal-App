@@ -1,83 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../design_system/tokens.dart';
 import 'prayer.dart';
-import 'prayer_providers.dart';
 
-/// The qaza of each prayer: make one up, or add missed prayers from before the log.
-class QazaSheet extends ConsumerWidget {
-  const QazaSheet({super.key});
-
+/// How many missed days (or years) from before the log.
+class AddPastDialog extends StatefulWidget {
+  const AddPastDialog({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final log = ref.watch(prayerLogProvider);
-    final t = Theme.of(context).textTheme;
-    void set(PrayerLog v) => ref.read(prayerLogProvider.notifier).set(v);
-    Future<void> addPast() async {
-      final n = await showDialog<int>(context: context, builder: (_) => const _AddPastDialog());
-      if (n == null || n <= 0) return;
-      var l = ref.read(prayerLogProvider);
-      for (final p in Prayer.values.where((p) => p.isPrayer)) {
-        l = l.addPast(p, n);
-      }
-      set(l);
-    }
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Space.s16, 0, Space.s16, Space.s16),
-        child: Column(
-          key: const Key('qaza-sheet'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Qaza · قضا', style: t.titleLarge),
-            Text('Missed prayers still to make up. Each time you pray one, tap “Made up”.', style: t.bodySmall),
-            const SizedBox(height: Space.s12),
-            for (final p in Prayer.values.where((p) => p.isPrayer))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Space.s4),
-                child: Row(
-                  children: [
-                    SizedBox(width: 90, child: Text(p.english, style: t.titleSmall)),
-                    Expanded(child: Text('${log.owed(p)} to make up', key: Key('qaza-${p.name}'))),
-                    IconButton(
-                      key: Key('qaza-add-${p.name}'),
-                      tooltip: 'Add one',
-                      onPressed: () => set(log.addPast(p, 1)),
-                      icon: const Icon(Icons.add_circle_outline),
-                    ),
-                    FilledButton.tonal(
-                      key: Key('qaza-made-${p.name}'),
-                      onPressed: log.owed(p) == 0 ? null : () => set(log.makeUp(p)),
-                      child: const Text('Made up'),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: Space.s8),
-            OutlinedButton.icon(
-              key: const Key('qaza-past'),
-              onPressed: addPast,
-              icon: const Icon(Icons.playlist_add),
-              label: const Text('Add missed days from the past'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  State<AddPastDialog> createState() => _AddPastState();
 }
 
-class _AddPastDialog extends StatefulWidget {
-  const _AddPastDialog();
-  @override
-  State<_AddPastDialog> createState() => _AddPastDialogState();
-}
-
-class _AddPastDialogState extends State<_AddPastDialog> {
+class _AddPastState extends State<AddPastDialog> {
   final _n = TextEditingController();
   bool _years = false;
 

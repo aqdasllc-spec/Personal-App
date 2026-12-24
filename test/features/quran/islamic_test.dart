@@ -1,10 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:auraaq/app/notification_taps.dart' show routeForNotification;
+import 'package:auraaq/app/router.dart' show Routes;
+import 'package:auraaq/features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
+import 'package:auraaq/features/planner/data/reminder_scheduler.dart';
 import 'package:auraaq/features/quran/prayer/islamic.dart';
 import 'package:auraaq/features/quran/prayer/prayer.dart';
 import 'package:auraaq/features/quran/prayer/prayer_providers.dart';
 
 import '../../helpers.dart';
+
+/// A phone that lets the app notify.
+class _Allowed extends NoopReminderScheduler {
+  @override
+  Future<bool> hasPermission() async => true;
+}
 
 void main() {
   const lahore = PrayerSettings(lat: 31.5204, lng: 74.3587, alerts: {Prayer.fajr});
@@ -15,11 +25,15 @@ void main() {
     final b = IslamicSettings.decode(s.encode());
     expect((b.kahf, b.kahfAt, b.askPrayed, b.askAfterMinutes, b.jumuah, b.khutbahAt, b.jumuahBefore, b.dates, b.monThu, b.whiteDays, b.eveningAt), (true, (hour: 7, minute: 15), true, 45, true, (hour: 13, minute: 15), 20, false, true, true, (hour: 20, minute: 30)));
     expect(IslamicSettings.decode('x').dates, isTrue);
-    expect(IslamicSettings.decode(null).askPrayed, isFalse);
+    const e = IslamicSettings(askPrayed: false, review: false, reviewAt: (hour: 20, minute: 45), autoQaza: false);
+    final f = IslamicSettings.decode(e.encode());
+    expect((f.askPrayed, f.review, f.reviewAt, f.autoQaza), (false, false, (hour: 20, minute: 45), false));
+    final old = IslamicSettings.decode('{"ask":false,"mulk":true}');
+    expect((old.askPrayed, old.review, old.reviewAt), (true, true, (hour: 21, minute: 0)), reason: 'settings from before: the questions start');
   });
 
   test("Sunnah: Al-Kahf on Fridays, Al-Mulk every night, Jumu'ah before the khutbah", () {
-    const s = IslamicSettings(kahf: true, mulk: true, jumuah: true, khutbahAt: (hour: 13, minute: 30), jumuahBefore: 30);
+    const s = IslamicSettings(kahf: true, mulk: true, review: false, jumuah: true, khutbahAt: (hour: 13, minute: 30), jumuahBefore: 30);
     final r = sunnahReminders(s, now, days: 7);
     final kahf = r.where((x) => x.payload == 'ayah:18:1').toList();
     expect(kahf.single.at, DateTime(2026, 11, 13, 9), reason: 'Friday 13 November');
@@ -28,6 +42,24 @@ void main() {
     expect(j.at, DateTime(2026, 11, 13, 13));
     expect(r.map((x) => x.id).toSet().length, r.length);
     expect(sunnahReminders(const IslamicSettings(), now), isEmpty, reason: 'all off by default');
+    expect(sunnahReminders(const IslamicSettings(mulk: true), now), isEmpty, reason: 'the evening check already says it');
+  });
+
+  test('9 PM: fill in the day and recite Al-Mulk; only Al-Mulk once filled in; nothing once both are done', () {
+    const s = IslamicSettings();
+    final r = eveningChecks(lahore, s, now, days: 7);
+    expect(r.map((x) => x.at), [for (var d = 11; d < 18; d++) DateTime(2026, 11, d, 21)]);
+    expect((r.first.payload, r.first.title.startsWith("Fill in today's prayers"), r.first.body.contains('Al-Mulk')), ('day:2026-11-11', true, true));
+    var log = const PrayerLog();
+    for (final p in Prayer.values.where((p) => p.isPrayer)) {
+      log = log.mark(now, p, true);
+    }
+    expect(eveningChecks(lahore, s, now, days: 1, log: log).single.title, startsWith('Surah Al-Mulk'));
+    expect(eveningChecks(lahore, s, now, days: 1, log: log.markMulk(now, true)), isEmpty);
+    expect(eveningChecks(const PrayerSettings(), s, now), isEmpty, reason: 'prayer times not set up');
+    expect(eveningChecks(lahore, s.copyWith(review: false), now), isEmpty);
+    final all = [...r, ...sunnahReminders(const IslamicSettings(kahf: true, jumuah: true), now), ...prayedChecks(lahore, s, now), ...islamicDateReminders(s, 0, now)];
+    expect(all.map((x) => x.id).toSet().length, all.length, reason: 'no two share an id');
   });
 
   test('"Did you pray?": after each prayer, before the next one begins; not for prayers already marked', () {
@@ -96,6 +128,26 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300)); // let the saves finish before the database closes
   });
 
+  test('opening the app the next day puts yesterday\'s unanswered prayers into the qaza bank, and keeps the rest of the log', () async {
+    final env = await TestEnv.create();
+    addTearDown(env.db.close);
+    final t = DateTime.now(), open = openPrayerDay(lahore, t), y = DateTime(open.year, open.month, open.day - 1);
+    final before = const PrayerLog().closeDays(y, count: true).mark(y, Prayer.fajr, true).addPast(Prayer.isha, 3);
+    await env.store.setState('prayer_settings', lahore.encode());
+    await env.store.setState('prayer_log', before.encode());
+    final c = ProviderContainer(overrides: [...env.overrides, reminderSchedulerProvider.overrideWithValue(_Allowed())]);
+    addTearDown(c.dispose);
+    env.answers.add(('missed', 'check:dhuhr:${dayKeyOf(y)}'));
+    expect(await c.read(applyPrayerAnswersProvider)(), 1);
+    final log = c.read(prayerLogProvider);
+    expect(log.bank.single.$1, y);
+    expect(log.bank.single.$2, [Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha]);
+    expect((log.unanswered(y, Prayer.dhuhr), log.unanswered(y, Prayer.asr), log.pastOwed[Prayer.isha]), (false, true, 3));
+    await c.read(applyPrayerAnswersProvider)();
+    expect(c.read(prayerLogProvider).owedTotal, 7, reason: 'counted once');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+  });
+
   test('turning on "Did you pray?" and the fasts is remembered', () async {
     final env = await TestEnv.create();
     addTearDown(env.db.close);
@@ -105,5 +157,11 @@ void main() {
     expect(await env.store.state('islamic_reminders'), contains('"ask":true'));
     expect(c.read(islamicRemindersProvider).monThu, isTrue);
     await Future<void>.delayed(const Duration(milliseconds: 300));
+  });
+
+  test('tapping the evening reminder or a question opens that day', () {
+    expect(routeForNotification('day:2026-11-11'), '${Routes.prayerDay}?d=2026-11-11');
+    expect(routeForNotification('check:asr:2026-11-11'), '${Routes.prayerDay}?d=2026-11-11');
+    expect(routeForNotification('day:x'), Routes.prayer);
   });
 }

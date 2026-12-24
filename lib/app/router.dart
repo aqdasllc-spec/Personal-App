@@ -13,6 +13,7 @@ import '../features/library/presentation/library_page.dart';
 import '../features/library/presentation/reader_page.dart';
 import '../features/quran/presentation/quran_extras.dart';
 import '../features/quran/presentation/quran_page.dart';
+import '../features/quran/prayer/day_check_page.dart';
 import '../features/quran/prayer/prayer_page.dart';
 import '../features/quran/prayer/qibla_page.dart';
 import '../features/quran/presentation/adhkar_page.dart';
@@ -38,6 +39,7 @@ abstract final class Routes {
   static const settings = '/settings';
   static const quran = '/home/quran';
   static const prayer = '/home/prayer';
+  static const prayerDay = '/home/prayer/day';
   static const qibla = '/home/prayer/qibla';
   static const adhkar = '/home/quran/adhkar';
 }
@@ -87,6 +89,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     parentNavigatorKey: _rootKey,
                     builder: (_, _) => const PrayerPage(),
                     routes: [
+                      GoRoute(path: 'day', parentNavigatorKey: _rootKey, builder: (_, st) => DayCheckPage(day: DateTime.tryParse(st.uri.queryParameters['d'] ?? ''))),
                       GoRoute(path: 'qibla', parentNavigatorKey: _rootKey, builder: (_, _) => const QiblaPage()),
                     ],
                   ),

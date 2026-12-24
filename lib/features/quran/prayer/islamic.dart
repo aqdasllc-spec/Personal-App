@@ -22,15 +22,18 @@ Clock? _clock(Object? v) {
 
 String clockText(Clock c) => '${c.hour.toString().padLeft(2, '0')}:${c.minute.toString().padLeft(2, '0')}';
 
-/// The reminders around the day's worship, each one off until turned on (Islamic dates are on).
+/// The reminders around the day's worship. On from the start: "Did you pray?", the evening check and Islamic dates.
 class IslamicSettings {
   const IslamicSettings({
     this.kahf = false,
     this.kahfAt = (hour: 9, minute: 0),
     this.mulk = false,
     this.mulkAt = (hour: 21, minute: 30),
-    this.askPrayed = false,
+    this.askPrayed = true,
     this.askAfterMinutes = 60,
+    this.review = true,
+    this.reviewAt = (hour: 21, minute: 0),
+    this.autoQaza = true,
     this.jumuah = false,
     this.khutbahAt = (hour: 13, minute: 30),
     this.jumuahBefore = 30,
@@ -48,6 +51,13 @@ class IslamicSettings {
   final bool askPrayed;
   final int askAfterMinutes;
 
+  /// Every evening: fill in today's prayers and recite Surah Al-Mulk.
+  final bool review;
+  final Clock reviewAt;
+
+  /// Prayers not answered by the next Fajr go into the qaza bank.
+  final bool autoQaza;
+
   /// A reminder before the Friday khutbah at the mosque.
   final bool jumuah;
   final Clock khutbahAt;
@@ -64,6 +74,9 @@ class IslamicSettings {
     Clock? mulkAt,
     bool? askPrayed,
     int? askAfterMinutes,
+    bool? review,
+    Clock? reviewAt,
+    bool? autoQaza,
     bool? jumuah,
     Clock? khutbahAt,
     int? jumuahBefore,
@@ -78,6 +91,9 @@ class IslamicSettings {
     mulkAt: mulkAt ?? this.mulkAt,
     askPrayed: askPrayed ?? this.askPrayed,
     askAfterMinutes: askAfterMinutes ?? this.askAfterMinutes,
+    review: review ?? this.review,
+    reviewAt: reviewAt ?? this.reviewAt,
+    autoQaza: autoQaza ?? this.autoQaza,
     jumuah: jumuah ?? this.jumuah,
     khutbahAt: khutbahAt ?? this.khutbahAt,
     jumuahBefore: jumuahBefore ?? this.jumuahBefore,
@@ -94,6 +110,9 @@ class IslamicSettings {
     'mulkAt': clockText(mulkAt),
     'ask': askPrayed,
     'askAfter': askAfterMinutes,
+    'review': review,
+    'reviewAt': clockText(reviewAt),
+    'autoQaza': autoQaza,
     'jumuah': jumuah,
     'khutbah': clockText(khutbahAt),
     'before': jumuahBefore,
@@ -113,7 +132,11 @@ class IslamicSettings {
         kahfAt: _clock(j['kahfAt']) ?? d.kahfAt,
         mulk: j['mulk'] as bool? ?? d.mulk,
         mulkAt: _clock(j['mulkAt']) ?? d.mulkAt,
-        askPrayed: j['ask'] as bool? ?? d.askPrayed,
+        // settings saved before the evening check existed: the questions start with it
+        askPrayed: j.containsKey('review') ? j['ask'] as bool? ?? d.askPrayed : true,
+        review: j['review'] as bool? ?? d.review,
+        reviewAt: _clock(j['reviewAt']) ?? d.reviewAt,
+        autoQaza: j['autoQaza'] as bool? ?? d.autoQaza,
         askAfterMinutes: ((j['askAfter'] as num?) ?? d.askAfterMinutes).toInt().clamp(10, 180),
         jumuah: j['jumuah'] as bool? ?? d.jumuah,
         khutbahAt: _clock(j['khutbah']) ?? d.khutbahAt,
@@ -146,7 +169,7 @@ List<Reminder> sunnahReminders(IslamicSettings s, DateTime now, {int days = 21})
         payload: 'ayah:18:1',
       ));
     }
-    if (s.mulk) {
+    if (s.mulk && !s.review) {
       out.add(Reminder(
         id: _id(0, day, 1),
         at: _at(day, s.mulkAt),
@@ -168,6 +191,27 @@ List<Reminder> sunnahReminders(IslamicSettings s, DateTime now, {int days = 21})
     }
   }
   return [for (final r in out) if (r.at.isAfter(now)) r];
+}
+
+/// Every evening: today's prayers to fill in, and Surah Al-Mulk. Not on a day when both are done.
+List<Reminder> eveningChecks(PrayerSettings p, IslamicSettings s, DateTime now, {int days = 21, PrayerLog? log}) {
+  if (!s.review || !p.hasLocation) return const [];
+  final out = <Reminder>[];
+  for (var d = 0; d < days; d++) {
+    final day = DateTime(now.year, now.month, now.day + d), at = _at(day, s.reviewAt);
+    final filled = Prayer.values.where((p) => p.isPrayer).every((p) => log?.on(day, p) != null), mulk = log?.recitedMulk(day) ?? false;
+    if (!at.isAfter(now) || (filled && mulk)) continue;
+    out.add(Reminder(
+      id: _id(0, day, 3),
+      at: at,
+      title: filled ? 'Surah Al-Mulk · سورۃ الملک' : "Fill in today's prayers · آج کی نمازیں",
+      body: filled
+          ? 'Recite Surah Al-Mulk before you sleep. · سونے سے پہلے سورۃ الملک پڑھیں۔'
+          : (mulk ? 'Which ones did you pray? · کون سی نمازیں ادا کیں؟' : 'Which ones did you pray? Then recite Surah Al-Mulk. · کون سی نمازیں ادا کیں؟ پھر سورۃ الملک پڑھیں۔'),
+      payload: 'day:${dayKeyOf(day)}',
+    ));
+  }
+  return out;
 }
 
 /// "Did you pray?" after each of the five prayers over the next [days] days (asked before the next prayer begins).
@@ -199,7 +243,7 @@ List<Reminder> prayedChecks(PrayerSettings p, IslamicSettings s, DateTime now, {
         id: _id(1, day, pr.index),
         at: at,
         title: 'Did you pray $name? · کیا آپ نے ${pr.salahUrduOn(day)} ادا کی؟',
-        body: 'Tap Prayed or Missed: it goes into your prayer log. · ادا کی یا قضا ہوئی؟',
+        body: 'Missed goes into your Qaza bank. · ادا نہ کی ہو تو قضا میں لکھی جائے گی۔',
         payload: 'check:${pr.name}:${dayKeyOf(day)}',
       ));
     }

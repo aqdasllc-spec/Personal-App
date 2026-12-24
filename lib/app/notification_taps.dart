@@ -12,8 +12,10 @@ import 'router.dart';
 String? routeForNotification(String payload) {
   final p = payload.split(':');
   switch (p.first) {
-    case 'prayer' || 'prayer-again' || 'prayer-test' || 'prayer-renew' || 'check':
+    case 'prayer' || 'prayer-again' || 'prayer-test' || 'prayer-renew':
       return Routes.prayer;
+    case 'check' || 'day': // that day's prayers, to fill in
+      return p.last.length == 10 && DateTime.tryParse(p.last) != null ? '${Routes.prayerDay}?d=${p.last}' : Routes.prayer;
     case 'ayah':
       final s = p.length > 1 ? int.tryParse(p[1]) : null, a = p.length > 2 ? int.tryParse(p[2]) : null;
       if (s == null || s < 1 || s > 114) return Routes.quran;

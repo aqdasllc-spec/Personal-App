@@ -16,6 +16,7 @@ import '../../planner/data/notification_answers.dart' show takeNotificationAnswe
 /// Prayer-time settings, remembered on this device.
 class PrayerSettingsController extends Notifier<PrayerSettings> {
   static const key = 'prayer_settings';
+  late Future<void> ready;
   @override
   PrayerSettings build() {
     Future<void> load() async {
@@ -27,7 +28,7 @@ class PrayerSettingsController extends Notifier<PrayerSettings> {
       } catch (_) {}
     }
 
-    Future.microtask(load);
+    ready = Future.microtask(load);
     reloadOnRemote(ref, key, load);
     return const PrayerSettings();
   }
@@ -159,15 +160,21 @@ final locationPortProvider = Provider<LocationPort>((_) => GeolocatorLocation())
 /// Which prayers were prayed, and the qaza still to make up. Synced and backed up.
 class PrayerLogController extends Notifier<PrayerLog> {
   static const key = 'prayer_log';
+
+  /// The saved log has been read (true). Before that, or if it failed, nothing may be saved over it.
+  late Future<bool> ready;
   @override
   PrayerLog build() {
-    Future<void> load() async {
+    Future<bool> load() async {
       try {
         state = PrayerLog.decode(await ref.read(syncedStoreProvider).state(key));
-      } catch (_) {}
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
 
-    Future.microtask(load);
+    ready = Future.microtask(load);
     reloadOnRemote(ref, key, load);
     return const PrayerLog();
   }
@@ -187,16 +194,18 @@ final prayerLogProvider = NotifierProvider<PrayerLogController, PrayerLog>(Praye
 /// The Sunnah surahs, Jumu'ah, "Did you pray?" and Islamic-date reminders: their settings (synced) and scheduling.
 class IslamicRemindersController extends Notifier<IslamicSettings> {
   static const key = 'islamic_reminders';
+  late Future<void> ready;
   @override
   IslamicSettings build() {
     Future<void> load() async {
       try {
         state = IslamicSettings.decode(await ref.read(syncedStoreProvider).state(key));
+        await ref.read(prayerLogProvider.notifier).ready; // what is answered is not asked again
         resync();
       } catch (_) {}
     }
 
-    Future.microtask(load);
+    ready = Future.microtask(load);
     reloadOnRemote(ref, key, load);
     return const IslamicSettings();
   }
@@ -207,7 +216,7 @@ class IslamicRemindersController extends Notifier<IslamicSettings> {
     try {
       ref.read(syncedStoreProvider).setState(key, v.encode());
     } catch (_) {}
-    if (asking || v.kahf || v.mulk || v.jumuah || v.monThu || v.whiteDays) {
+    if (asking || v.review || v.kahf || v.mulk || v.jumuah || v.monThu || v.whiteDays) {
       final s = ref.read(reminderSchedulerProvider);
       if (!await s.hasPermission()) await s.requestPermission();
     }
@@ -221,6 +230,7 @@ class IslamicRemindersController extends Notifier<IslamicSettings> {
     final p = ref.read(prayerSettingsProvider);
     final all = [
       ...sunnahReminders(s, t),
+      ...eveningChecks(p, s, t, log: ref.read(prayerLogProvider)),
       ...prayedChecks(p, s, t, log: ref.read(prayerLogProvider)),
       ...islamicDateReminders(s, p.hijriOffset, t),
     ];
@@ -234,8 +244,13 @@ final islamicRemindersProvider = NotifierProvider<IslamicRemindersController, Is
 final notificationAnswersProvider = Provider<Future<List<(String, String)>> Function()>((_) => takeNotificationAnswers);
 
 /// Puts the "Did you pray?" answers (Prayed / Missed, possibly given while the app was closed) into the prayer log.
-/// Returns how many were applied.
+/// Then closes the days that are over. Returns how many answers were applied.
 Future<int> applyPrayerAnswers(Ref ref) async {
+  // never on top of a log that has not been read yet: that would lose it
+  if (!await ref.read(prayerLogProvider.notifier).ready) return 0;
+  await ref.read(prayerSettingsProvider.notifier).ready;
+  await ref.read(islamicRemindersProvider.notifier).ready;
+  if (!ref.mounted) return 0;
   final answers = await ref.read(notificationAnswersProvider)().catchError((Object _) => const <(String, String)>[]);
   var n = 0;
   var log = ref.read(prayerLogProvider);
@@ -248,10 +263,13 @@ Future<int> applyPrayerAnswers(Ref ref) async {
     log = log.mark(d, prayer, action == 'prayed');
     n++;
   }
-  if (n > 0) {
-    ref.read(prayerLogProvider.notifier).set(log);
-    ref.read(islamicRemindersProvider.notifier).resync();
-  }
+  if (n > 0) ref.read(prayerLogProvider.notifier).set(log);
+  // only somebody who could be asked can have left a question open
+  final s = ref.read(islamicRemindersProvider), p = ref.read(prayerSettingsProvider);
+  final asked = s.autoQaza && p.hasLocation && (s.review || s.askPrayed) && await ref.read(reminderSchedulerProvider).hasPermission().catchError((Object _) => false);
+  if (!ref.mounted) return n;
+  final before = ref.read(prayerLogProvider), after = before.closeDays(openPrayerDay(p, DateTime.now()), count: asked);
+  if (!identical(before, after)) ref.read(prayerLogProvider.notifier).set(after);
   return n;
 }
 

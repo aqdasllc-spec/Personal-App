@@ -2,6 +2,16 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.6.0
+
+- "Did you pray?" after each prayer; a missed one goes into your Qaza bank with its date
+- Every evening at 9: fill in today's prayers, and recite Surah Al-Mulk
+- Masjid: the nearest one, quiet while you are inside, and a list of your visits
+- New Library: covers, shelves for your categories, or a list
+- No account needed: set an app password instead. Books no longer sync; use Settings, Backup
+- New opening animation, a lit door in the logo, and simpler Settings
+- Sharing the ayah of the day as a picture works again
+
 ## 1.3.0
 
 - A book opens when the app starts, its pages fan out, and the page turns to Home

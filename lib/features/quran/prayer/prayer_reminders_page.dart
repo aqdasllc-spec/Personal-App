@@ -392,7 +392,7 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
             SwitchRow(
               switchKey: const Key('ask-prayed'),
               title: 'Did you pray?',
-              subtitle: 'A quiet question; your answer fills the circles',
+              subtitle: 'After each prayer. A missed one goes into your Qaza bank',
               value: i.askPrayed,
               onChanged: (v) => seti(curi().copyWith(askPrayed: v)),
               details: Wrap(
@@ -404,7 +404,16 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
                 ],
               ),
             ),
-            _timed(const Key('mulk'), const Key('mulk-at'), 'Surah Al-Mulk at night', i.mulk, i.mulkAt, (v) => seti(curi().copyWith(mulk: v)), (v) => seti(curi().copyWith(mulkAt: v))),
+            _timed(const Key('evening-check'), const Key('evening-check-at'), 'Fill in the day, and Surah Al-Mulk', i.review, i.reviewAt, (v) => seti(curi().copyWith(review: v)), (v) => seti(curi().copyWith(reviewAt: v))),
+            if (i.review || i.askPrayed)
+              SwitchRow(
+                switchKey: const Key('auto-qaza'),
+                title: 'No answer counts as Qaza',
+                subtitle: 'At the next Fajr. You can correct it in the Qaza bank',
+                value: i.autoQaza,
+                onChanged: (v) => seti(curi().copyWith(autoQaza: v)),
+              ),
+            if (!i.review) _timed(const Key('mulk'), const Key('mulk-at'), 'Surah Al-Mulk at night', i.mulk, i.mulkAt, (v) => seti(curi().copyWith(mulk: v)), (v) => seti(curi().copyWith(mulkAt: v))),
           ],
         ),
         if (s.hasReminders)

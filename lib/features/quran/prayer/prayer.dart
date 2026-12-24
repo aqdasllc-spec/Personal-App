@@ -514,26 +514,52 @@ ExtraTimes extraTimes(PrayerSettings s, DateTime date) {
 /// The direction of the Kaaba from [lat], [lng]: degrees clockwise from true north.
 double qiblaBearing(double lat, double lng) => adhan.Qibla(adhan.Coordinates(lat, lng)).direction;
 
-/// Whether each prayer was prayed, day by day, and the qaza (missed prayers still to make up).
+/// The day whose prayers are asked about: until Fajr it is still yesterday's.
+DateTime openPrayerDay(PrayerSettings s, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final fajr = s.hasLocation ? prayerDay(s, today).times[Prayer.fajr]! : today.add(const Duration(hours: 5));
+  return now.isBefore(fajr) ? DateTime(now.year, now.month, now.day - 1) : today;
+}
+
+/// Whether each prayer was prayed, day by day, and the qaza bank (missed prayers still to make up, with their dates).
 class PrayerLog {
-  const PrayerLog({this.days = const {}, this.pastOwed = const {}, this.madeUp = const {}});
+  const PrayerLog({this.days = const {}, this.pastOwed = const {}, this.madeUpOn = const {}, this.notAnswered = const {}, this.mulk = const {}, this.closedTo});
 
   /// 'yyyy-mm-dd' -> prayer -> true (prayed) / false (missed).
   final Map<String, Map<Prayer, bool>> days;
 
-  /// Missed prayers from before the log, entered by hand.
+  /// Missed prayers without a date, entered by hand: still to make up.
   final Map<Prayer, int> pastOwed;
 
-  /// Qaza prayers made up so far.
-  final Map<Prayer, int> madeUp;
+  /// 'yyyy-mm-dd:asr' of missed prayers: those made up since, and those that are here only because nobody answered.
+  final Set<String> madeUpOn, notAnswered;
+
+  /// Days on which Surah Al-Mulk was recited.
+  final Set<String> mulk;
+
+  /// Every day before this one is closed: what was not answered by then has been counted. Null = never yet.
+  final String? closedTo;
 
   static String dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  static String _one(DateTime d, Prayer p) => '${dayKey(d)}:${p.name}';
+
+  PrayerLog _with({Map<String, Map<Prayer, bool>>? days, Map<Prayer, int>? pastOwed, Set<String>? madeUpOn, Set<String>? notAnswered, Set<String>? mulk, String? closedTo}) => PrayerLog(
+    days: days ?? this.days,
+    pastOwed: pastOwed ?? this.pastOwed,
+    madeUpOn: madeUpOn ?? this.madeUpOn,
+    notAnswered: notAnswered ?? this.notAnswered,
+    mulk: mulk ?? this.mulk,
+    closedTo: closedTo ?? this.closedTo,
+  );
 
   bool? on(DateTime d, Prayer p) => days[dayKey(d)]?[p];
+  bool isMadeUp(DateTime d, Prayer p) => madeUpOn.contains(_one(d, p));
+  bool unanswered(DateTime d, Prayer p) => notAnswered.contains(_one(d, p));
+  bool recitedMulk(DateTime d) => mulk.contains(dayKey(d));
 
   /// Marks [p] on [d] as prayed (true), missed (false) or not marked (null).
   PrayerLog mark(DateTime d, Prayer p, bool? prayed) {
-    final k = dayKey(d);
+    final k = dayKey(d), one = _one(d, p);
     final day = {...?days[k]};
     if (prayed == null) {
       day.remove(p);
@@ -546,20 +572,60 @@ class PrayerLog {
     } else {
       all[k] = day;
     }
-    return PrayerLog(days: all, pastOwed: pastOwed, madeUp: madeUp);
+    return _with(days: all, madeUpOn: {...madeUpOn}..remove(one), notAnswered: {...notAnswered}..remove(one));
   }
 
-  int missedInLog(Prayer p) => days.values.where((d) => d[p] == false).length;
+  PrayerLog markMulk(DateTime d, bool done) => _with(mulk: done ? {...mulk, dayKey(d)} : ({...mulk}..remove(dayKey(d))));
 
-  /// Still to make up for [p] (never below zero).
-  int owed(Prayer p) => (missedInLog(p) + (pastOwed[p] ?? 0) - (madeUp[p] ?? 0)).clamp(0, 1 << 30);
+  /// The missed prayer of that day has been prayed since.
+  PrayerLog makeUpOn(DateTime d, Prayer p) => on(d, p) != false ? this : _with(madeUpOn: {...madeUpOn, _one(d, p)});
+
+  /// Closes the days before [day]: with [count], prayers nobody answered go into the qaza bank, once. The first time
+  /// nothing is counted, and after a long silence only the last two weeks are.
+  PrayerLog closeDays(DateTime day, {required bool count}) {
+    final to = DateTime(day.year, day.month, day.day);
+    final from = closedTo == null ? null : DateTime.tryParse(closedTo!);
+    if (closedTo == dayKey(to)) return this;
+    // a day back is the hours before Fajr; more than that, the phone's clock was wrong once
+    if (from != null && from.isAfter(to) && from.difference(to).inDays < 3) return this;
+    var log = this;
+    if (count && from != null && from.isBefore(to)) {
+      final oldest = DateTime(to.year, to.month, to.day - 14);
+      for (var d = from.isBefore(oldest) ? oldest : from; d.isBefore(to); d = DateTime(d.year, d.month, d.day + 1)) {
+        for (final p in Prayer.values.where((p) => p.isPrayer && log.on(d, p) == null)) {
+          final next = log.mark(d, p, false);
+          log = next._with(notAnswered: {...next.notAnswered, _one(d, p)});
+        }
+      }
+    }
+    return log._with(closedTo: dayKey(to));
+  }
+
+  /// The missed prayers still to make up, by day, the newest day first.
+  List<(DateTime, List<Prayer>)> get bank {
+    final out = <(DateTime, List<Prayer>)>[];
+    for (final k in days.keys.toList()..sort((a, b) => b.compareTo(a))) {
+      final d = DateTime.tryParse(k);
+      if (d == null) continue;
+      final day = DateTime(d.year, d.month, d.day);
+      final missed = [for (final p in Prayer.values) if (p.isPrayer && days[k]![p] == false && !isMadeUp(day, p)) p];
+      if (missed.isNotEmpty) out.add((day, missed));
+    }
+    return out;
+  }
+
+  /// Still to make up for [p].
+  int owed(Prayer p) => (pastOwed[p] ?? 0) + days.entries.where((e) => e.value[p] == false && !madeUpOn.contains('${e.key}:${p.name}')).length;
   int get owedTotal => Prayer.values.where((p) => p.isPrayer).fold(0, (n, p) => n + owed(p));
 
-  PrayerLog makeUp(Prayer p, [int n = 1]) =>
-      PrayerLog(days: days, pastOwed: pastOwed, madeUp: {...madeUp, p: ((madeUp[p] ?? 0) + n).clamp(0, 1 << 30)});
+  /// Makes up [n] of [p]: those without a date (they are the oldest) first, then the oldest days.
+  PrayerLog makeUp(Prayer p, [int n = 1]) {
+    final past = (pastOwed[p] ?? 0).clamp(0, n);
+    final dated = [for (final (d, l) in bank.reversed) if (l.contains(p)) _one(d, p)].take(n - past);
+    return _with(pastOwed: {...pastOwed, p: (pastOwed[p] ?? 0) - past}, madeUpOn: {...madeUpOn, ...dated});
+  }
 
-  PrayerLog addPast(Prayer p, int n) =>
-      PrayerLog(days: days, pastOwed: {...pastOwed, p: ((pastOwed[p] ?? 0) + n).clamp(0, 1 << 30)}, madeUp: madeUp);
+  PrayerLog addPast(Prayer p, int n) => _with(pastOwed: {...pastOwed, p: ((pastOwed[p] ?? 0) + n).clamp(0, 1 << 30)});
 
   /// Days in a row, up to [today], with every one of the five prayers marked prayed (today counts once complete).
   int streak(DateTime today) {
@@ -574,23 +640,43 @@ class PrayerLog {
     return n;
   }
 
+  /// 1 = prayed, 0 = missed, 2 = missed because not answered, 3 = missed and made up since.
   String encode() => jsonEncode({
-    for (final e in days.entries) e.key: {for (final x in e.value.entries) x.key.name: x.value ? 1 : 0},
+    for (final e in days.entries)
+      e.key: {for (final x in e.value.entries) x.key.name: x.value ? 1 : (madeUpOn.contains('${e.key}:${x.key.name}') ? 3 : (notAnswered.contains('${e.key}:${x.key.name}') ? 2 : 0))},
     '_past': {for (final e in pastOwed.entries) e.key.name: e.value},
-    '_made': {for (final e in madeUp.entries) e.key.name: e.value},
+    '_mulk': (mulk.toList()..sort()).reversed.take(400).toList(),
+    '_closed': ?closedTo,
   });
 
   static PrayerLog decode(String? raw) {
     if (raw == null || raw.isEmpty) return const PrayerLog();
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
-      final days = <String, Map<Prayer, bool>>{};
+      final days = <String, Map<Prayer, bool>>{}, made = <String>{}, silent = <String>{};
       for (final e in j.entries) {
         if (e.key.startsWith('_') || e.value is! Map) continue;
-        days[e.key] = _byPrayer(e.value, (v) => v is num ? v == 1 : null);
+        final marks = _byPrayer(e.value, (v) => v is num ? v.toInt() : null);
+        days[e.key] = {for (final m in marks.entries) m.key: m.value == 1};
+        for (final m in marks.entries) {
+          if (m.value == 3) made.add('${e.key}:${m.key.name}');
+          if (m.value == 2) silent.add('${e.key}:${m.key.name}');
+        }
       }
       int? count(Object? v) => v is num && v >= 0 ? v.toInt() : null;
-      return PrayerLog(days: days, pastOwed: _byPrayer(j['_past'], count), madeUp: _byPrayer(j['_made'], count));
+      var log = PrayerLog(
+        days: days,
+        pastOwed: _byPrayer(j['_past'], count),
+        madeUpOn: made,
+        notAnswered: silent,
+        mulk: {for (final d in (j['_mulk'] as List?) ?? const []) '$d'},
+        closedTo: j['_closed'] as String?,
+      );
+      // logs from before version 1.6 only counted what was made up
+      for (final m in _byPrayer(j['_made'], count).entries) {
+        log = log.makeUp(m.key, m.value);
+      }
+      return log;
     } catch (_) {
       return const PrayerLog();
     }
