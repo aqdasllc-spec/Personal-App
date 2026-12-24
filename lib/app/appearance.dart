@@ -12,7 +12,7 @@ const appearanceKey = 'appearance';
 Appearance parseAppearance(String? raw) {
   final p = (raw ?? '').split('|');
   return (
-    palette: AppPalette.values.where((x) => x.name == p.first).firstOrNull ?? AppPalette.plum,
+    palette: AppPalette.values.where((x) => x.name == p.first).firstOrNull ?? AppPalette.standard,
     mode: ThemeMode.values.where((x) => p.length > 1 && x.name == p[1]).firstOrNull ?? ThemeMode.system,
   );
 }

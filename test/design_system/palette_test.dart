@@ -35,14 +35,15 @@ void main() {
     }
   });
 
-  test('the choice is read back; nonsense gives the logo colours and the mode of the phone', () {
+  test('the choice is read back; nonsense gives Emerald and the mode of the phone', () {
     expect(parseAppearance('midnight|dark'), (palette: AppPalette.midnight, mode: ThemeMode.dark));
-    expect(parseAppearance(null), (palette: AppPalette.plum, mode: ThemeMode.system));
-    expect(parseAppearance('red|x'), (palette: AppPalette.plum, mode: ThemeMode.system));
+    expect(parseAppearance('plum|system').palette, AppPalette.plum, reason: 'a chosen scheme stays');
+    expect(parseAppearance(null), (palette: AppPalette.emerald, mode: ThemeMode.system));
+    expect(parseAppearance('red|x'), (palette: AppPalette.emerald, mode: ThemeMode.system));
   });
 
   testWidgets('Settings: choosing Midnight and Dark changes the whole app at once and is remembered', (t) async {
-    addTearDown(() => AppPalette.active = AppPalette.plum);
+    addTearDown(() => AppPalette.active = AppPalette.standard);
     t.view.physicalSize = const Size(390, 900);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);

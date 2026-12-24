@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- the app's own background, so starting up does not flash -->
-    <color name="launch_bg">#14120F</color>
+    <color name="launch_bg">#0F1412</color>
 </resources>
