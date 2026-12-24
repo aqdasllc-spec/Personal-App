@@ -2,7 +2,7 @@
 # release_verify.sh <apk> <version> <build>: right app, right version, signed with the owner's key.
 # With any other key, Android would refuse to install it over the app people have.
 set -euo pipefail
-KEY=${EXPECTED_KEY:-6871b3110ea31d0b89fc7df9e760abdef421bfdaf9e69cbc2ccd24d0ee23b574}
+KEY=${EXPECTED_KEY:-4f1a1beef5f971c3166c289ccaedf6ad8df5efeeeba8fa42f42fa8dac826f786}
 tools=$(ls -d "${ANDROID_HOME:?}"/build-tools/* | sort -V | tail -1)
 info=$("$tools/aapt2" dump badging "$1")
 grep -q "^package: name='app.auraaq' versionCode='$3' versionName='$2'" <<< "$info" || { echo "::error::Wrong app or version: $(head -1 <<< "$info" | cut -c1-120)"; exit 1; }

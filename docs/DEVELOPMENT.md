@@ -72,8 +72,8 @@ Widget tests that pump a screen inside a bare `MaterialApp` can hide navigation 
 
 
 ## Android release APK (signing)
-The repository is public, so the release signing key is **never committed**. The owner keeps `folio-release.jks` + `key.properties` privately; every APK must be signed with that same key, or it will not install over the previous one.
-1. Put both files in a folder **outside** the repo (e.g. `~/auraaq-signing/`). `key.properties` holds `storePassword`, `keyPassword`, `keyAlias=folio`, `storeFile=folio-release.jks` (relative to the properties file).
+The repository is public, so the release signing key is **never committed**. The owner keeps `auraaq-release.jks` + `key.properties` privately; every APK must be signed with that same key, or it will not install over the previous one.
+1. Put both files in a folder **outside** the repo (e.g. `~/auraaq-signing/`). `key.properties` holds `storePassword`, `keyPassword`, `keyAlias=auraaq`, `storeFile=auraaq-release.jks` (relative to the properties file). The current key was made on the owner's device on 24 December 2026; its backup is `auraaq-key-backup.txt` (base64 of the key file, then key.properties).
 2. Bump the build number in `pubspec.yaml` (`version: 1.0.0+N`); Android refuses to install a lower number over a higher one.
 3. Build one arm64 APK (no `--split-per-abi`, so the version code is just N):
    ```bash
@@ -82,7 +82,7 @@ The repository is public, so the release signing key is **never committed**. The
    ```
    (`android/key.properties` also works; it is git-ignored.) Without a key file the release build falls back to the debug key, which will not update an installed copy.
    To try a build without the key, set `AURAAQ_PREVIEW=1`: it makes a separate app, "Auraaq Preview", that installs next to the real one and shares no data with it.
-4. Check: `apksigner verify --print-certs` must show `CN=Folio, O=aqdasllc` and SHA-256 `68:71:B3:11:0E:A3:1D:0B:89:FC:7D:F9:E7:60:AB:DE:F4:21:BF:DA:F9:E6:9C:BC:2C:CD:24:D0:EE:23:B5:74`.
+4. Check: `apksigner verify --print-certs` must show `CN=Auraaq` and SHA-256 `4F:1A:1B:EE:F5:F9:71:C3:16:6C:28:9C:CA:ED:F6:AD:8D:F5:EF:EE:EB:A8:FA:42:F4:2F:A8:DA:C8:26:F7:86`.
 
 Build machine notes: the Android SDK comes from `dl.google.com` (allowed in the `personal-app` cloud environment). If Maven Central answers 429 (rate limit), a local Gradle init script can rewrite `repo.maven.apache.org` to `https://maven-central.storage-download.googleapis.com/maven2/`.
 
@@ -91,7 +91,7 @@ Build machine notes: the Android SDK comes from `dl.google.com` (allowed in the 
 
 ## Sending out an update (the app's "Update available")
 **Automatic** (`.github/workflows/release.yml`): raise `version:` in `pubspec.yaml` (the number after `+` must go up), add a `## <version>` section to `docs/RELEASE_NOTES.md`, and push both. GitHub runs the tests, builds, signs, checks the package, version and signing key, and publishes `auraaq-<build>.apk`. The app finds it within a day.
-- Needs four repository secrets (Settings → Secrets and variables → Actions): `KEYSTORE_BASE64` (folio-release.jks as base64; `tool/key_to_text.html` makes it, offline), `KEY_PROPERTIES` (the whole key.properties), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. Without them it publishes nothing and says so.
+- Needs four repository secrets (Settings → Secrets and variables → Actions): `KEYSTORE_BASE64` (auraaq-release.jks as base64; `tool/key_to_text.html` makes it, offline), `KEY_PROPERTIES` (the whole key.properties), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. Without them it publishes nothing and says so.
 - To start it by hand: Actions → release → Run workflow. A version that is already published is left alone.
 
 **What the app looks for:**

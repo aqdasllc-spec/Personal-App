@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- Turns folio-release.jks into text for the GitHub secret KEYSTORE_BASE64. The policy below blocks every network request. -->
+<!-- Turns auraaq-release.jks into text for the GitHub secret KEYSTORE_BASE64. The policy below blocks every network request. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>Signing key to text</title>
 <style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;max-width:34rem;margin:auto;padding:24px 16px}h1{font-size:1.5rem}input,button{font:inherit;margin:8px 0}button{padding:12px 20px;border-radius:8px;border:0;background:#2F5D50;color:#fff}button:disabled{opacity:.5}textarea{width:100%;height:6rem;box-sizing:border-box}</style></head>
 <body><h1>Signing key to text</h1>
 <p>Works on this device only. The file is not sent anywhere.</p>
-<label for="f">1. Choose <b>folio-release.jks</b></label><br><input type="file" id="f">
+<label for="f">1. Choose <b>auraaq-release.jks</b></label><br><input type="file" id="f">
 <p id="m" role="status"></p>
 <button id="c" disabled>2. Copy the text</button>
 <p>3. On GitHub, paste it as the secret <b>KEYSTORE_BASE64</b>.</p>
@@ -16,7 +16,7 @@ const $=i=>document.getElementById(i);
 $('f').onchange=async()=>{const f=$('f').files[0];$('t').value='';$('c').disabled=true;if(!f)return;
   const b=new Uint8Array(await f.arrayBuffer());
   const jks=b[0]===0xFE&&b[1]===0xED&&b[2]===0xFE&&b[3]===0xED, p12=b[0]===0x30;
-  if(b.length>100000||!(jks||p12)){$('m').textContent='This is not a signing key file. Choose folio-release.jks.';return}
+  if(b.length>100000||!(jks||p12)){$('m').textContent='This is not a signing key file. Choose auraaq-release.jks.';return}
   let s='';for(const x of b)s+=String.fromCharCode(x);$('t').value=btoa(s);$('c').disabled=false;$('m').textContent='Ready: '+f.name};
 $('c').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('t').value);ok=true}catch(e){$('t').select();ok=document.execCommand('copy')}
   $('m').textContent=ok?'Copied. Paste it on GitHub, then close this page.':'Could not copy. Select the text below and copy it.'};

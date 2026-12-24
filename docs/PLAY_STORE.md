@@ -18,7 +18,7 @@ The file is `build/app/outputs/bundle/release/app-release.aab`. Raise the build 
 ## 2. Signing: keep the APK and the Play app interchangeable
 
 When Play App Signing asks how to sign, choose **"Use a key from Java keystore"** and upload the existing
-`folio-release.jks` key (Play gives a small tool, PEPK, that encrypts it for upload). Then the copy from Play and
+`auraaq-release.jks` key (Play gives a small tool, PEPK, that encrypts it for upload). Then the copy from Play and
 the APKs you install yourself are signed alike and update each other. If you let Google create a new key instead,
 an APK installed by hand and the Play version cannot replace each other (Android refuses: "App not installed").
 
