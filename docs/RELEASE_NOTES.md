@@ -2,6 +2,12 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.3.0
+
+- A book opens when the app starts, its pages fan out, and the page turns to Home
+- It also opens with a book from your Library, and closes when you finish one
+- In all four colour schemes, light and dark; tap to skip, or switch it off in Settings, Appearance
+
 ## 1.2.2
 
 - New name: Auraaq. It installs as a new app; to bring your books over, make a backup in the old app and restore it here

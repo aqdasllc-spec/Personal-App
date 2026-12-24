@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'app/appearance.dart';
+import 'app/book_show.dart';
 import 'app/providers.dart';
 import 'app/sync_controller.dart';
 import 'data/local/database_opener.dart';
@@ -49,6 +50,7 @@ Future<void> main() async {
   }
 
   final look = parseAppearance(await store.state(appearanceKey));
+  final showBook = (await store.state(bookShowKey)) != '0';
   final rotation = await loadRotationMode(store.state);
   await SystemOrientationLock().apply(rotation);
 
@@ -81,6 +83,7 @@ Future<void> main() async {
         syncServiceProvider.overrideWithValue(sync),
         authenticatorProvider.overrideWithValue(authenticator),
         appearanceProvider.overrideWith(() => AppearanceController(look)),
+        bookShowProvider.overrideWith(() => BookShowController(enabled: showBook, atStart: true)),
         appLockProvider.overrideWith(
           () => AppLockController(
             authenticator: authenticator,

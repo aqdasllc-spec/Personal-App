@@ -34,6 +34,7 @@ import 'package:auraaq/features/library/data/library_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:auraaq/app/book_show.dart';
 import 'package:auraaq/app/app.dart';
 import 'package:auraaq/app/quick_actions.dart';
 import 'package:auraaq/app/providers.dart';
@@ -510,12 +511,16 @@ class TestEnv {
   /// Replace the sync controller (e.g. to add sign-in gating).
   SyncController Function()? syncControllerFactory;
 
+  /// The book animation (off in most tests, which are about what is below it).
+  bool bookAnimation = false, bookAnimationAtStart = false;
+
   List<Override> get overrides => [
         databaseProvider.overrideWithValue(db),
         syncedStoreProvider.overrideWithValue(store),
         authRepositoryProvider.overrideWithValue(auth),
         syncServiceProvider.overrideWithValue(sync),
         authenticatorProvider.overrideWithValue(authenticator),
+        bookShowProvider.overrideWith(() => BookShowController(enabled: bookAnimation, atStart: bookAnimationAtStart)),
         appLockProvider.overrideWith(() => AppLockController(authenticator: authenticator, startEnabled: _lockEnabled)),
         syncControllerProvider.overrideWith(syncControllerFactory ?? () => SyncController(sync, interval: const Duration(days: 1))),
         libraryDirectoryProvider.overrideWithValue(libraryDir),
@@ -599,6 +604,7 @@ class TestEnv {
           return SingleChildScrollView(child: Column(children: [
             Text('PDF view page $initial'),
             TextButton(onPressed: () => onPage(7), child: const Text('go to page 7')),
+            TextButton(onPressed: () => onPage(8), child: const Text('go to page 8')),
             TextButton(onPressed: () => control.onZoneTap?.call(TapZone.left), child: const Text('tap left')),
             TextButton(onPressed: () => control.onZoneTap?.call(TapZone.center), child: const Text('tap center')),
             TextButton(onPressed: () => control.onZoneTap?.call(TapZone.right), child: const Text('tap right')),

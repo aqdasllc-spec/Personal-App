@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/appearance.dart';
+import '../../app/book_show.dart';
 import '../../design_system/tokens.dart';
 
 /// The colour scheme, shown as small pictures of a screen, and light or dark.
@@ -46,8 +47,31 @@ class AppearanceTiles extends ConsumerWidget {
             selected: {a.mode},
             onSelectionChanged: (v) => set(mode: v.first),
           ),
+          const SizedBox(height: Space.s16),
+          const _BookSwitch(),
         ],
       ),
+    );
+  }
+}
+
+class _BookSwitch extends ConsumerStatefulWidget {
+  const _BookSwitch();
+  @override
+  ConsumerState<_BookSwitch> createState() => _BookSwitchState();
+}
+
+class _BookSwitchState extends ConsumerState<_BookSwitch> {
+  @override
+  Widget build(BuildContext context) {
+    final c = ref.read(bookShowProvider.notifier);
+    return SwitchListTile(
+      key: const Key('book-animation'),
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Book animation'),
+      subtitle: const Text('When the app opens, and when you open or finish a book. Tap to skip it.'),
+      value: c.enabled,
+      onChanged: (v) => setState(() => c.setEnabled(v)),
     );
   }
 }

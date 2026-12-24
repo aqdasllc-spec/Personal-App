@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/book_show.dart';
 import '../../../app/router.dart';
 import '../data/library_repository.dart';
 import 'library_controller.dart' show libraryRepositoryProvider;
@@ -50,6 +51,7 @@ final openWithPortProvider = Provider<OpenWithPort>((_) => AndroidOpenWith());
 /// Adds a handed-over PDF to the Library (or finds it there already) and opens it.
 Future<void> openHandedPdf(WidgetRef ref, String path) async {
   final router = ref.read(routerProvider);
+  ref.read(bookShowProvider.notifier).turn(); // asked for something: go straight there
   final r = await ref.read(libraryRepositoryProvider).importPdf(path);
   try {
     await File(path).delete(); // the Library keeps its own copy

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
 import '../features/quran/prayer/prayer_providers.dart' show applyPrayerAnswersProvider;
+import 'book_show.dart';
 import 'router.dart';
 
 /// Where a tapped notification leads: a prayer reminder to the prayer times, the ayah of the day to that ayah,
@@ -35,7 +36,9 @@ void followNotificationTaps(WidgetRef ref) {
       return;
     }
     final to = routeForNotification(payload);
-    if (to != null) ref.read(routerProvider).go(to);
+    if (to == null) return;
+    ref.read(bookShowProvider.notifier).turn(); // asked for something: go straight there
+    ref.read(routerProvider).go(to);
   }
 
   sched.takeLaunchPayload().then((p) {

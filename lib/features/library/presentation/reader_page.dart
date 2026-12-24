@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/book_show.dart';
+import '../../../app/providers.dart';
 import '../../../design_system/components.dart';
 import '../../../data/local/app_database.dart';
 import '../application/export_notes.dart';
@@ -107,6 +109,14 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
       _syncLockScreen();
     });
     _applySystem(_control.prefs.value);
+    if (widget.startPage == null) {
+      // over the first frames, while the PDF loads (a jump to a search result goes straight there)
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final title = ref.read(booksProvider).value?.where((b) => b.id == widget.bookId).firstOrNull?.title;
+        if (title != null) ref.read(bookShowProvider.notifier).play(BookMoment.book, title: title);
+      });
+    }
     Future.microtask(() => _repo.markOpened(widget.bookId));
     _control.onHighlight = (d) async {
       await _repo.addHighlight(widget.bookId, d);
@@ -817,10 +827,26 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     _dwell = Timer(_dwellTime, () {
       final s = WidgetsBinding.instance.lifecycleState;
       if (s == null || s == AppLifecycleState.resumed) _repo.markPageRead(widget.bookId, page);
+      unawaited(_maybeFinished(page));
     });
   }
 
+  /// The last page was reached by turning pages (not by jumping there) and read: the book closes, once per book.
+  Future<void> _maybeFinished(int page) async {
+    if (!_turnedToEnd || page != _pageCount || _pageCount < 2 || _control.pen.value.on || _aloud.state.value.active) return;
+    final store = _container.read(syncedStoreProvider), key = 'finished:${widget.bookId}';
+    if (await store.state(key) != null) return;
+    await store.setState(key, '1');
+    if (!mounted) return;
+    final title = ref.read(booksProvider).value?.where((b) => b.id == widget.bookId).firstOrNull?.title ?? '';
+    _container.read(bookShowProvider.notifier).play(BookMoment.finished, title: title, pages: _pageCount);
+  }
+
+  bool _turnedToEnd = false;
+
   void _onPage(int page) {
+    final before = _page;
+    if (page != before) _turnedToEnd = page == _pageCount && before != null && before < page && page - before <= 2;
     setState(() => _page = page);
     _scheduleDwell(page);
     _aloud.pageChanged(page);

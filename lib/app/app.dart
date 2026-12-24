@@ -7,6 +7,7 @@ import '../design_system/theme.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/library/application/book_sync.dart';
 import 'appearance.dart';
+import 'book_show.dart';
 import 'providers.dart';
 import '../features/quran/prayer/prayer_providers.dart' show applyPrayerAnswersProvider;
 import '../features/quran/prayer/prayer_ringer.dart';
@@ -35,7 +36,10 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
         ref.read(syncControllerProvider.notifier).start();
         ref
             .read(quickActionsProvider)
-            .start(QuickAction.values, (t) => handleQuickAction(ref, t));
+            .start(QuickAction.values, (t) {
+              ref.read(bookShowProvider.notifier).turn(); // asked for something: go straight there
+              handleQuickAction(ref, t);
+            });
         final router = ref.read(routerProvider);
         void place() => ref.read(vaultProvider.notifier).setVisible(router.routerDelegate.currentConfiguration.uri.path.startsWith(Routes.vault));
         router.routerDelegate.addListener(() {
@@ -93,7 +97,7 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
       darkTheme: buildTheme(Brightness.dark, look.palette),
       themeMode: look.mode,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => RingingOverlay(child: child ?? const SizedBox()),
+      builder: (context, child) => RingingOverlay(child: BookStage(child: child ?? const SizedBox())),
     );
   }
 }

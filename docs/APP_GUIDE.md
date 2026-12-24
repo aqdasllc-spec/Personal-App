@@ -108,7 +108,7 @@ Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. 
 
 ## Settings
 
-- **Appearance**: four colour schemes (Emerald, the default; Plum, Midnight, Ink), and Auto, Light or Dark. Auto follows the phone.
+- **Appearance**: four colour schemes (Emerald, the default; Plum, Midnight, Ink), and Auto, Light or Dark. Auto follows the phone. **Book animation**: when the app opens, and when you open or finish a book; tap to skip it, or switch it off here.
 - **Account & sync**, **App lock** (fingerprint / PIN), **Rotation**. Light and dark follow your phone.
 - **Storage**: space used, recently removed books.
 - **Sync**: with an account, tasks and events sync as before, and now also your **highlights, bookmarks, drawings, tag colours and saved views** (the PDFs themselves only when you press Sync on a book).
