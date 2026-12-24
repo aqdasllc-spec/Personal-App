@@ -51,6 +51,9 @@ void main() {
   });
 
   testWidgets('no compass: it says so, and the sun shows the way by day', (t) async {
+    t.view.physicalSize = const Size(411, 1000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
     final env = await TestEnv.create();
     addTearDown(env.db.close);
     await t.runAsync(() => env.store.setState('prayer_settings', lahore.encode()));
@@ -62,8 +65,60 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const Key('qibla-sun')), 200);
     await t.tap(find.byKey(const Key('qibla-sun')));
     await t.pump();
-    expect(find.text('Use the compass'), findsOneWidget);
+    expect(find.text('Point the top of the phone at the sun'), findsOneWidget);
+    expect(find.textContaining('Kaaba mark shows the way'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the sun corrects a compass that is off; at night it says when it can be used again', (t) async {
+    t.view.physicalSize = const Size(411, 1000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final env = await TestEnv.create();
+    addTearDown(env.db.close);
+    await t.runAsync(() => env.store.setState('prayer_settings', lahore.encode()));
+    final day = prayerDay(lahore, DateTime(2026, 11, 10));
+    var now = day.times[Prayer.asr]!;
+    final sun = sunPosition(lahore.lat!, lahore.lng!, now).azimuth;
+    final headings = StreamController<Heading>.broadcast();
+    Future<void> show() async {
+      await t.pumpWidget(ProviderScope(key: UniqueKey(), overrides: [...env.overrides, headingStreamProvider.overrideWithValue(headings.stream)], child: MaterialApp(theme: buildTheme(Brightness.light), home: QiblaPage(now: () => now))));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await t.pump();
+    }
+
+    Future<void> point(double deg) async {
+      for (var i = 0; i < 60; i++) {
+        headings.add((degrees: (deg + 360) % 360, field: 45, accuracy: 3));
+      }
+      await t.pump();
+      await t.pump();
+    }
+
+    String text(String k) => t.widget<Text>(find.byKey(Key(k))).data!;
+    await show();
+    await point(sun);
+    expect(text('qibla-tip'), contains('straight ahead now'));
+    // this compass shows 30 degrees too little: held at the sun, it says sun - 30
+    await t.tap(find.byKey(const Key('qibla-sun')));
+    await point(sun - 30);
+    expect(text('qibla-hint'), 'Point the top of the phone at the sun');
+    await t.tap(find.byKey(const Key('qibla-sun-set')));
+    await t.pump();
+    expect(text('qibla-tip'), 'Set by the sun: the compass was 30° off.');
+    await point(260.4 - 30);
+    expect(text('qibla-hint'), 'You are facing the Qibla');
+    await t.tap(find.byKey(const Key('qibla-sun'))); // undo
+    await t.pump();
+    expect(text('qibla-hint'), 'Turn right 30°');
+
+    now = day.times[Prayer.isha]!;
+    await show();
+    await point(100);
+    expect(text('qibla-tip'), startsWith('The sun is down. You can check with it after '));
+    expect(find.byKey(const Key('qibla-sun')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await headings.close();
   });
 
   test('more times: Tahajjud is the last third of the night (Maghrib to next Fajr), Ishraq 20 min after sunrise, zawal before Dhuhr', () {

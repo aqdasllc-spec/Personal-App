@@ -251,7 +251,8 @@ class BackupService {
     String path, {
     required String original,
   }) async {
-    final (_, manifest, _) = await _open(path, needData: false);
+    final (input, _, manifest, _) = await _open(path);
+    await input.close();
     final c = (manifest['counts'] as Map?) ?? const {};
     return BackupInfo(
       createdAt: DateTime.fromMillisecondsSinceEpoch(
@@ -267,18 +268,27 @@ class BackupService {
     );
   }
 
-  Future<(Archive, Map<String, dynamic>, Map<String, dynamic>)> _open(
-    String path, {
-    required bool needData,
-  }) async {
-    final f = File(path);
-    if (!await f.exists()) throw BackupException('That file no longer exists.');
-    Archive archive;
+  /// Opens a readable backup. The archive reads from the returned stream, which the caller closes: on Windows a file
+  /// that is still open cannot be deleted, and the readable copy of an encrypted backup must be.
+  Future<(InputFileStream, Archive, Map<String, dynamic>, Map<String, dynamic>)> _open(String path) async {
+    if (!await File(path).exists()) throw BackupException('That file no longer exists.');
+    final input = InputFileStream(path);
     try {
-      archive = ZipDecoder().decodeStream(InputFileStream(path));
+      final (archive, manifest, data) = _read(input);
+      return (input, archive, manifest, data);
+    } catch (_) {
+      await input.close();
+      rethrow;
+    }
+  }
+
+  (Archive, Map<String, dynamic>, Map<String, dynamic>) _read(InputFileStream input) {
+    final Archive archive;
+    try {
+      archive = ZipDecoder().decodeStream(input);
     } catch (_) {
       throw BackupException(
-        'This is not a Auraq backup (or the file is damaged).',
+        'This is not an Auraq backup (or the file is damaged).',
       );
     }
     ArchiveFile? find(String n) =>
@@ -286,7 +296,7 @@ class BackupService {
     final m = find('manifest.json'), d = find('data.json');
     if (m == null || d == null) {
       throw BackupException(
-        'This is not a Auraq backup (or the file is damaged).',
+        'This is not an Auraq backup (or the file is damaged).',
       );
     }
     final Map<String, dynamic> manifest;
@@ -306,7 +316,7 @@ class BackupService {
       rethrow;
     } catch (_) {
       throw BackupException(
-        'This is not a Auraq backup (or the file is damaged).',
+        'This is not an Auraq backup (or the file is damaged).',
       );
     }
     if ((manifest['version'] as int? ?? 99) > version ||
@@ -323,7 +333,15 @@ class BackupService {
       _withPlain(path, password, _restorePlain);
 
   Future<RestoreResult> _restorePlain(String path) async {
-    final (archive, _, data) = await _open(path, needData: true);
+    final (input, archive, _, data) = await _open(path);
+    try {
+      return await _restoreFrom(archive, data);
+    } finally {
+      await input.close();
+    }
+  }
+
+  Future<RestoreResult> _restoreFrom(Archive archive, Map<String, dynamic> data) async {
     var tasks = 0, events = 0, books = 0, shelves = 0, skipped = 0;
     final problems = <String>[];
     List<Map<String, dynamic>> list(String k) => [

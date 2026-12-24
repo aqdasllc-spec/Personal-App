@@ -24,7 +24,7 @@ void main() {
     final env = await TestEnv.create();
     addTearDown(env.db.close);
     final dir = (await t.runAsync(() => Directory.systemTemp.createTemp('para')))!;
-    addTearDown(() => dir.delete(recursive: true));
+    addTearDown(() => deleteWhenFree(dir));
     final fetched = <Uri>[];
     await t.pumpWidget(ProviderScope(
       overrides: [

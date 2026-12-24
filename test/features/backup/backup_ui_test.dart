@@ -133,7 +133,7 @@ void main() {
     f.picked = junk.path;
     await t.tap(find.byKey(const Key('backup-restore')));
     await settleB(t);
-    expect(find.textContaining('not a Auraq backup'), findsOneWidget);
+    expect(find.textContaining('not an Auraq backup'), findsOneWidget);
 
     f.picked = backup.path;
     await scrollTo(t, const Key('backup-restore'));

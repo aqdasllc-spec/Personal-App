@@ -179,7 +179,7 @@ void main() {
   test('not a backup / damaged / tampered / too new: refused with a clear message, nothing changed', () async {
     await seed();
     final junk = File('${work.path}/x.folio')..writeAsStringSync('hello');
-    await expectLater(a.backup.inspect(junk.path), throwsA(isA<BackupException>().having((e) => e.message, 'message', contains('not a Auraq backup'))));
+    await expectLater(a.backup.inspect(junk.path), throwsA(isA<BackupException>().having((e) => e.message, 'message', contains('not an Auraq backup'))));
     await expectLater(a.backup.inspect('${work.path}/missing.folio'), throwsA(isA<BackupException>()));
 
     final good = await a.backup.create(work);

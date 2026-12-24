@@ -2,6 +2,12 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.2.1
+
+- Qibla: a clear golden sun on the dial, and "Set it by the sun" corrects a compass that is off
+- At night, Qibla says when the sun can be used again
+- Windows: restoring a password-protected backup works
+
 ## 1.2.0
 
 - Four colour schemes, light or dark: Settings, Appearance

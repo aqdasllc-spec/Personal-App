@@ -11,6 +11,7 @@ import '../../../design_system/tokens.dart';
 import '../presentation/quran_style.dart';
 import 'prayer.dart';
 import 'prayer_providers.dart';
+import 'prayer_ui.dart' show hm;
 
 /// The way the top of the phone points: degrees clockwise from magnetic north, and how strong the magnetic field is
 /// (in microtesla; far from 25-65 means the compass needs calibrating or something metal is near).
@@ -102,8 +103,12 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
   int _accuracy = -1;
   bool _noSensor = false, _wasFacing = false;
 
-  /// Finding it by the sun: the top of the phone is held towards the sun, so no compass is needed.
+  /// The user is pointing the top of the phone at the sun: without a compass the dial is then right as it is; with
+  /// one, the difference becomes [_fix].
   bool _bySun = false;
+
+  /// Degrees added to the compass since it was set by the sun (for this visit: the error changes with the place).
+  double? _fix;
 
   @override
   void initState() {
@@ -171,18 +176,20 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
   }
 
   List<Widget> _finder(PrayerSettings s, TextStyle body) {
-    final qibla = qiblaBearing(s.lat!, s.lng!), sun = sunPosition(s.lat!, s.lng!, (widget.now ?? DateTime.now)());
-    final sunUp = sun.altitude > 3;
-    final bySun = _bySun && sunUp;
-    final live = !bySun && !_noSensor && _heading != null;
-    final h = bySun ? sun.azimuth : (live ? _heading! : 0.0);
-    final off = live || bySun ? _shortest(h, qibla) : null;
-    final facing = live && off!.abs() <= 4;
+    final now = (widget.now ?? DateTime.now)();
+    final qibla = qiblaBearing(s.lat!, s.lng!), sun = sunPosition(s.lat!, s.lng!, now);
+    final sunUp = sun.altitude > 0, overhead = sun.altitude > 70;
+    final bySun = _bySun && sunUp && !overhead;
+    final live = !_noSensor && _heading != null, aimed = bySun && !live;
+    final h = aimed ? sun.azimuth : (live ? (_heading! + (_fix ?? 0) + 360) % 360 : 0.0);
+    final off = live ? _shortest(h, qibla) : null;
+    final facing = live && !bySun && off!.abs() <= 4;
     if (facing && !_wasFacing) HapticFeedback.mediumImpact();
     _wasFacing = facing;
-    final poor = live && (_field < 20 || _field > 75 || _accuracy == 0 || _accuracy == 1);
+    final poor = live && _fix == null && (_field < 20 || _field > 75 || _accuracy == 0 || _accuracy == 1);
+    final atSun = live && sunUp && _shortest(h, sun.azimuth).abs() <= 8;
     final hint = bySun
-        ? 'Point the top of the phone at the sun. The Kaaba is where its mark is.'
+        ? 'Point the top of the phone at the sun'
         : _noSensor
         ? 'This phone has no working compass.'
         : !live
@@ -190,6 +197,25 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
         : facing
         ? 'You are facing the Qibla'
         : 'Turn ${off! > 0 ? 'right' : 'left'} ${off.abs().round()}°';
+    var sunrise = prayerDay(s, now).times[Prayer.sunrise]!;
+    if (!sunrise.isAfter(now)) sunrise = prayerDay(s, DateTime(now.year, now.month, now.day + 1)).times[Prayer.sunrise]!;
+    final tip = aimed
+        ? 'Now the Kaaba mark shows the way. Use your shadow to line up; do not look straight at the sun.'
+        : bySun
+        ? 'Hold it flat and use your shadow to line up; do not look straight at the sun.'
+        : poor
+        ? 'The compass is disturbed. Move away from metal and magnets, and wave the phone in a figure 8.'
+        : _fix != null
+        ? 'Set by the sun: the compass was ${_fix!.abs().round()}° off.'
+        : !sunUp
+        ? 'The sun is down. You can check with it after ${hm(context, sunrise)}.'
+        : overhead
+        ? 'The sun is almost overhead now. To check with it, try when it is lower.'
+        : _noSensor
+        ? 'You can use the sun instead.'
+        : atSun
+        ? 'The real sun should be straight ahead now. If it is not, set the compass by it.'
+        : 'To check: turn until the sun mark is at the top. The real sun should be straight ahead.';
     final km = '${kaabaDistance(s.lat!, s.lng!)}'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
     return [
       Semantics(
@@ -198,7 +224,7 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
           hint,
           key: const Key('qibla-hint'),
           textAlign: TextAlign.center,
-          style: TextStyle(fontFamily: 'Fraunces', fontSize: bySun ? 20 : 28, height: 1.3, fontWeight: FontWeight.w600, color: facing ? QuranColors.gold : QuranColors.cream),
+          style: TextStyle(fontFamily: 'Fraunces', fontSize: bySun ? 22 : 28, height: 1.3, fontWeight: FontWeight.w600, color: facing ? QuranColors.gold : QuranColors.cream),
         ),
       ),
       const SizedBox(height: Space.s24),
@@ -207,38 +233,46 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
           aspectRatio: 1,
           child: CustomPaint(
             key: const Key('qibla-dial'),
-            painter: _DialPainter(heading: h, qibla: qibla, sun: sunUp ? sun.azimuth : null, facing: facing, turn: live ? off : null, colors: (QuranColors.gold, QuranColors.cream, QuranColors.creamMuted, QuranColors.velvet)),
+            painter: _DialPainter(heading: h, qibla: qibla, sun: sunUp ? sun.azimuth : null, facing: facing, turn: live && !bySun ? off : null, colors: (QuranColors.gold, QuranColors.cream, QuranColors.creamMuted, QuranColors.velvet)),
           ),
         ),
       ),
       const SizedBox(height: Space.s24),
       Text('${qibla.round()}° from north, ${compassPoint(qibla)} · $km km', key: const Key('qibla-bearing'), textAlign: TextAlign.center, style: body.copyWith(color: QuranColors.goldLight, fontWeight: FontWeight.w600)),
       const SizedBox(height: Space.s8),
-      Text(
-        bySun
-            ? 'Do not look straight at the sun: line the phone up with its shadow instead.'
-            : poor
-            ? 'The compass is disturbed. Move away from metal and magnets, and wave the phone in a figure 8.'
-            : _noSensor
-            ? (sunUp ? 'Use the sun instead.' : 'Try again by day to find it by the sun.')
-            : sunUp
-            ? 'To check: the small sun should point at the real one.'
-            : 'Keep away from metal and magnets.',
-        key: const Key('qibla-tip'),
-        textAlign: TextAlign.center,
-        style: body.copyWith(color: poor ? QuranColors.gold : null),
-      ),
-      if (sunUp)
+      Text(tip, key: const Key('qibla-tip'), textAlign: TextAlign.center, style: body.copyWith(color: poor ? QuranColors.gold : null)),
+      if ((sunUp && !overhead) || _fix != null)
         Padding(
           padding: const EdgeInsets.only(top: Space.s16),
-          child: Center(
-            child: OutlinedButton.icon(
-              key: const Key('qibla-sun'),
-              style: OutlinedButton.styleFrom(foregroundColor: QuranColors.cream, side: BorderSide(color: QuranColors.creamMuted.withValues(alpha: .5)), minimumSize: const Size(48, 48)),
-              onPressed: () => setState(() => _bySun = !_bySun),
-              icon: Icon(bySun ? Icons.explore_outlined : Icons.wb_sunny_outlined, size: 20),
-              label: Text(bySun ? 'Use the compass' : 'Find it by the sun'),
-            ),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: Space.s12,
+            runSpacing: Space.s8,
+            children: [
+              if (bySun && live)
+                FilledButton(
+                  key: const Key('qibla-sun-set'),
+                  style: FilledButton.styleFrom(backgroundColor: QuranColors.gold, foregroundColor: QuranColors.velvetDeep, shape: const StadiumBorder()),
+                  onPressed: () => setState(() {
+                    _fix = _shortest(_heading!, sun.azimuth);
+                    _bySun = false;
+                  }),
+                  child: const Text('It points at the sun'),
+                ),
+              OutlinedButton.icon(
+                key: const Key('qibla-sun'),
+                style: OutlinedButton.styleFrom(foregroundColor: QuranColors.cream, side: BorderSide(color: QuranColors.creamMuted.withValues(alpha: .5)), minimumSize: const Size(48, 48)),
+                onPressed: () => setState(() {
+                  if (_fix != null) {
+                    _fix = null;
+                  } else {
+                    _bySun = !_bySun;
+                  }
+                }),
+                icon: Icon(bySun || _fix != null ? Icons.close : Icons.wb_sunny_outlined, size: 20),
+                label: Text(bySun ? 'Cancel' : (_fix != null ? 'Undo' : (live ? 'Set it by the sun' : 'Find it by the sun'))),
+              ),
+            ],
           ),
         ),
     ];
@@ -295,14 +329,17 @@ class _DialPainter extends CustomPainter {
     canvas.drawRRect(RRect.fromRectAndRadius(box, const Radius.circular(3)), Paint()..color = const Color(0xFF15100F));
     canvas.drawRect(Rect.fromLTWH(box.left, box.top + 5, box.width, 3), Paint()..color = gold);
     if (sun case final sun?) {
-      final o = at(sun, r * .58), p = Paint()
-        ..color = cream
-        ..strokeWidth = 2
+      // on the rim, to line up with the notch; further in when it would cover the Kaaba
+      final near = (((sun - qibla + 540) % 360) - 180).abs() < 22;
+      final o = at(sun, near ? r * .62 : r), p = Paint()
+        ..color = const Color(0xFFFFD54A)
+        ..strokeWidth = 3
         ..strokeCap = StrokeCap.round;
-      canvas.drawCircle(o, 6, p);
+      canvas.drawCircle(o, 21, Paint()..color = fill);
+      canvas.drawCircle(o, 9, p);
       for (var i = 0; i < 8; i++) {
         final u = Offset(math.cos(i * math.pi / 4), math.sin(i * math.pi / 4));
-        canvas.drawLine(o + u * 9.5, o + u * 12.5, p);
+        canvas.drawLine(o + u * 13.5, o + u * 17.5, p);
       }
     }
     // the top of the phone

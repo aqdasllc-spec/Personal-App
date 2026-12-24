@@ -19,7 +19,9 @@ Future<void> main(List<String> args) async {
   var r = await Process.run('psql', ['-X', '-q', '-d', 'postgres', '-c', 'create database $dbName']);
   if (r.exitCode != 0) { stderr.writeln(r.stderr); exit(2); }
   try {
-    for (final f in ['../../supabase/tests/00_stub_auth.sql', '../../supabase/migrations/20261106000000_sync_core.sql']) {
+    // every migration, in order: the newest apply_changes is the one in use
+    final migrations = [for (final f in Directory('../../supabase/migrations').listSync()) if (f.path.endsWith('.sql')) f.path]..sort();
+    for (final f in ['../../supabase/tests/00_stub_auth.sql', ...migrations]) {
       r = await psql(['-f', f]);
       if (r.exitCode != 0) { stderr.writeln(r.stderr); exit(2); }
     }

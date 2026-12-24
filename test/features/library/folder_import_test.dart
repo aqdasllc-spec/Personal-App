@@ -34,7 +34,7 @@ void main() {
     test('finds PDFs in sub-folders, ignores other files and hidden ones, sorted', () async {
       final root = makeFolder();
       addTearDown(() => root.deleteSync(recursive: true));
-      final found = (await scanPdfFolder(root.path))!.map((p) => p.substring(root.path.length + 1)).toList();
+      final found = (await scanPdfFolder(root.path))!.map((p) => p.substring(root.path.length + 1).replaceAll(r'\', '/')).toList();
       expect(found, ['a.pdf', 'sub/b.PDF', 'sub/deeper/c.pdf']);
     });
 

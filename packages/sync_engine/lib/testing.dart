@@ -50,7 +50,7 @@ class SimDevice {
     final skew = (r.nextInt(7) - 3) * 50;
     return SimDevice('d$i', server, () => phys + skew);
   });
-  final keys = List.generate(1 + r.nextInt(6), (i) => FieldKey('cells', 'r${i ~/ 3}:p${i % 3}', 'value'));
+  final keys = List.generate(1 + r.nextInt(6), (i) => FieldKey('tasks', 'r${i ~/ 3}:p${i % 3}', 'value'));
   final history = <Change>[];
 
   for (var i = 0, n = 20 + r.nextInt(200); i < n; i++) {

@@ -733,3 +733,16 @@ String textOf(WidgetTester t, Finder f) {
   if (w is QuranTranslation) return w.text;
   throw ArgumentError('No text in ${w.runtimeType}');
 }
+
+/// Deletes a temporary folder. On Windows a file can stay in use for a moment after it was written: try again then.
+Future<void> deleteWhenFree(Directory d) async {
+  for (var i = 0; ; i++) {
+    try {
+      await d.delete(recursive: true);
+      return;
+    } on FileSystemException {
+      if (i == 20) rethrow;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+}

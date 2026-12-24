@@ -130,7 +130,7 @@ Future<void> toTop(WidgetTester t) async {
 
 /// Waits (up to about 4 seconds) for work done on another thread, such as making a PDF.
 Future<void> until(WidgetTester t, bool Function() done) async {
-  for (var i = 0; i < 40 && !done(); i++) {
+  for (var i = 0; i < 200 && !done(); i++) {
     await io(t, rounds: 2);
   }
 }

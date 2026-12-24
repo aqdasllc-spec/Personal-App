@@ -64,7 +64,7 @@ class VaultBackup {
         j = jsonDecode(utf8.decode(zip.findFile('vault.json')!.content as List<int>)) as Map<String, dynamic>;
         if (j['format'] != _magic) throw const FormatException();
       } catch (_) {
-        throw const VaultBackupException('This is not a Auraq vault backup.');
+        throw const VaultBackupException('This is not an Auraq vault backup.');
       }
       if (j['version'] != 1) throw const VaultBackupException('This backup was made by a newer Auraq. Update the app first.');
       final header = j['header'] as Map<String, dynamic>, mine = await _service.header();
