@@ -8,6 +8,7 @@ import '../../../app/router.dart';
 import '../../../design_system/tokens.dart';
 import '../application/quran_providers.dart';
 import '../presentation/quran_style.dart';
+import 'countdown.dart';
 import 'prayer.dart';
 import 'prayer_providers.dart';
 import 'prayer_ui.dart';
@@ -63,12 +64,22 @@ class _PrayerStripState extends ConsumerState<PrayerStrip> {
         style: muted.copyWith(color: QuranColors.cream),
       );
     } else {
-      final n = prayerNow(s, now), left = leftText(n.nextAt.difference(now), urdu);
+      final n = prayerNow(s, now);
       head = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(urdu ? '${n.next.urdu} ${urduClock(n.nextAt)}' : '${n.next.shownOn(n.nextAt)} at ${hm(context, n.nextAt)}', key: const Key('prayer-strip-next'), style: big),
-          Text(urdu ? '$left میں' : 'in $left', key: const Key('prayer-strip-left'), style: muted.copyWith(color: QuranColors.goldLight)),
+          Countdown(
+            until: n.nextAt,
+            now: widget.now,
+            onDone: () => setState(() {}),
+            builder: (_, left) => Text(
+              urdu ? '${clockLeft(left, urdu: true)} میں' : 'in ${clockLeft(left)}',
+              key: const Key('prayer-strip-left'),
+              semanticsLabel: urdu ? '${leftText(left, true)} میں' : 'in ${leftText(left, false)}',
+              style: muted.copyWith(color: QuranColors.goldLight, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()]),
+            ),
+          ),
         ],
       );
     }
@@ -96,7 +107,10 @@ class _PrayerStripState extends ConsumerState<PrayerStrip> {
                 ),
               ),
             ),
-            if (s.hasLocation) ...[const SizedBox(height: Space.s8), _PrayerTicks(day: prayerDay(s, now), now: now, urdu: urdu)],
+            if (s.hasLocation) ...[const SizedBox(height: Space.s8), _PrayerTicks(day: prayerDay(s, now), now: now, urdu: urdu, lit: () {
+              final n = prayerNow(s, now);
+              return n.current ?? n.next;
+            }())],
           ],
         ),
       ),
@@ -107,15 +121,17 @@ class _PrayerStripState extends ConsumerState<PrayerStrip> {
 /// Today's five prayers on one line: a circle to tick, the name and the time. A tap marks it prayed, another tap takes
 /// that back; "missed" is marked on the prayer page. Names shrink rather than being cut.
 class _PrayerTicks extends ConsumerWidget {
-  const _PrayerTicks({required this.day, required this.now, required this.urdu});
+  const _PrayerTicks({required this.day, required this.now, required this.urdu, required this.lit});
   final PrayerDay day;
   final DateTime now;
   final bool urdu;
 
+  /// The prayer whose time it is, or else the next.
+  final Prayer lit;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final log = ref.watch(prayerLogProvider);
-    final next = Prayer.values.where((p) => p.isPrayer && day.times[p]!.isAfter(now)).firstOrNull;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.35,
       child: Stack(
@@ -124,7 +140,7 @@ class _PrayerTicks extends ConsumerWidget {
           Positioned(left: 0, right: 0, top: 21, child: LayoutBuilder(builder: (_, b) => Padding(padding: EdgeInsets.symmetric(horizontal: b.maxWidth / 10), child: Container(height: 1.5, color: QuranColors.creamMuted.withValues(alpha: .3))))),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [for (final p in Prayer.values.where((p) => p.isPrayer)) Expanded(child: _tick(context, ref, log, p, p == next))],
+            children: [for (final p in Prayer.values.where((p) => p.isPrayer)) Expanded(child: _tick(context, ref, log, p, p == lit))],
           ),
         ],
       ),

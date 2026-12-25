@@ -9,6 +9,9 @@ Shown to users under "What's new" when they update. One `## version` per release
 - "Look in Google Maps", or use Google's own list with your key
 - It looks closely only when you come near a masjid at prayer time, and rests once you have prayed
 - Adhan sound: ring once, twice, or until you stop it
+- Prayer times: a live countdown with hours, minutes and seconds, and a picture of the day's light from sunrise to sunset with the five prayers on it
+- The prayer stays highlighted until its time ends, with a bar that shows how much has gone
+- Fixed: the Prayed and Missed buttons on "Did you pray?" did nothing
 
 ## 1.7.1
 

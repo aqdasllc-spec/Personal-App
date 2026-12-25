@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../../../design_system/tokens.dart';
 import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
 import '../presentation/quran_style.dart';
 import 'battery.dart';
+import 'countdown.dart';
 import 'day_arc.dart';
 import 'day_check_page.dart';
 import 'islamic.dart';
@@ -74,7 +76,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
       title: 'Prayer times',
       listKey: const Key('prayer-page'),
       children: [
-        _Hero(settings: s, now: now),
+        _Hero(settings: s, now: now, clock: widget.now, onDone: () => setState(() {})),
         const SizedBox(height: Space.s16),
         if (!s.hasLocation)
           _WherePlease(locating: locating, problem: this.problem, onLocate: locate, onManual: enterPlace)
@@ -154,21 +156,20 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
 }
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.settings, required this.now});
+  const _Hero({required this.settings, required this.now, this.clock, this.onDone});
   final PrayerSettings settings;
   final DateTime now;
+  final DateTime Function()? clock;
+  final VoidCallback? onDone;
 
   @override
   Widget build(BuildContext context) {
     final s = settings;
     final n = s.hasLocation ? prayerNow(s, now) : null;
     final muted = TextStyle(color: QuranColors.creamMuted, fontSize: 14, height: 1.4);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [QuranColors.velvet, QuranColors.velvetDeep]),
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+    final cur = n?.current;
+    final top = Padding(
+      padding: EdgeInsets.fromLTRB(20, 16, 20, n == null ? 16 : 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -184,13 +185,22 @@ class _Hero extends StatelessWidget {
           Text(MaterialLocalizations.of(context).formatFullDate(now), style: muted),
           if (n != null) ...[
             const SizedBox(height: Space.s16),
-            Text('${n.next.shownOn(n.nextAt)} in ${leftText(n.nextAt.difference(now), false)}', key: const Key('prayer-next'), style: TextStyle(fontFamily: 'Fraunces', color: QuranColors.cream, fontSize: 28, height: 1.2, fontWeight: FontWeight.w600)),
-            Text('at ${hm(context, n.nextAt)}${n.current == null ? '' : ' · now ${n.current!.shownOn(now)}'}', style: muted),
+            Text(cur == null ? '${n.next.shownOn(n.nextAt)} is next' : '${cur.shownOn(now)} now', key: const Key('prayer-next'), style: TextStyle(fontFamily: 'Fraunces', color: QuranColors.cream, fontSize: 26, height: 1.2, fontWeight: FontWeight.w600)),
             const SizedBox(height: Space.s4),
-            DayArc(day: prayerDay(s, now), now: now, next: n.next.isPrayer ? n.next : Prayer.dhuhr),
+            Countdown(until: n.nextAt, now: clock, onDone: onDone, builder: (_, left) => BigClock(left: left)),
+            const SizedBox(height: Space.s4),
+            Text('${cur == null ? 'until' : 'left, then'} ${n.next.shownOn(n.nextAt)} at ${hm(context, n.nextAt)}', key: const Key('prayer-then'), style: muted),
           ],
         ],
       ),
+    );
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [QuranColors.velvet, QuranColors.velvetDeep]),
+      ),
+      child: n == null ? top : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [top, DayArc(day: prayerDay(s, now), now: now, mark: cur ?? n.next)]),
     );
   }
 }
@@ -339,7 +349,7 @@ class _TimesCardState extends ConsumerState<TimesCard> {
             ),
           )
         else
-          _row(context, p, day.times[p]!, log, next: p == n.next, current: p == n.current),
+          _row(context, p, day.times[p]!, log, lit: p == (n.current ?? n.next), current: p == n.current, until: n.nextAt),
       Padding(
         padding: const EdgeInsets.fromLTRB(Space.s16, Space.s4, Space.s16, Space.s12),
         child: Text(
@@ -352,15 +362,15 @@ class _TimesCardState extends ConsumerState<TimesCard> {
     ];
   }
 
-  Widget _row(BuildContext context, Prayer p, DateTime at, PrayerLog log, {required bool next, required bool current}) {
+  Widget _row(BuildContext context, Prayer p, DateTime at, PrayerLog log, {required bool lit, required bool current, required DateTime until}) {
     final now = widget.now, c = context.colors, t = Theme.of(context).textTheme;
     final v = log.on(now, p), begun = !at.isAfter(now), bell = widget.settings.alerts.contains(p);
-    final strong = t.titleMedium?.copyWith(fontWeight: next ? FontWeight.w700 : FontWeight.w600);
+    final strong = t.titleMedium?.copyWith(fontWeight: lit ? FontWeight.w700 : FontWeight.w600);
     return Container(
       key: Key('prayer-row-${p.name}'),
       margin: const EdgeInsets.symmetric(horizontal: Space.s8),
-      decoration: BoxDecoration(color: next ? c.accentSoft : null, borderRadius: BorderRadius.circular(12)),
-      child: Row(
+      decoration: BoxDecoration(color: lit ? c.accentSoft : null, borderRadius: BorderRadius.circular(12)),
+      child: Column(children: [Row(
         children: [
           Semantics(
             button: true,
@@ -372,7 +382,7 @@ class _TimesCardState extends ConsumerState<TimesCard> {
               key: Key('log-${p.name}'),
               radius: 26,
               onTap: begun ? () => _mark(p, v) : null,
-              child: SizedBox(width: 52, height: 52, child: Center(child: PrayerMark(value: v, begun: begun, next: next))),
+              child: SizedBox(width: 52, height: 52, child: Center(child: PrayerMark(value: v, begun: begun, next: lit))),
             ),
           ),
           Expanded(
@@ -401,6 +411,28 @@ class _TimesCardState extends ConsumerState<TimesCard> {
             onPressed: () => _toggleAlert(p, !bell),
             icon: Icon(bell ? Icons.notifications_active : Icons.notifications_none, size: 22, color: bell ? c.accent : c.textMuted),
           ),
+        ],
+      ),
+        if (current) _spent(context, p, at, until),
+      ]),
+    );
+  }
+
+  /// How much of the prayer's time has gone, and when it ends.
+  Widget _spent(BuildContext context, Prayer p, DateTime at, DateTime until) {
+    final c = context.colors, t = Theme.of(context).textTheme, now = widget.now;
+    // after midnight it is still last night's Isha
+    final from = at.isAfter(now) ? at.subtract(const Duration(days: 1)) : at;
+    final part = now.difference(from).inSeconds / math.max(1, until.difference(from).inSeconds);
+    return Padding(
+      key: const Key('prayer-spent'),
+      padding: const EdgeInsets.fromLTRB(52, 0, Space.s16, Space.s12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: part.clamp(0, 1), minHeight: 6, color: c.accent, backgroundColor: c.surface)),
+          const SizedBox(height: Space.s4),
+          Text('Until ${hm(context, until)}', style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted)),
         ],
       ),
     );

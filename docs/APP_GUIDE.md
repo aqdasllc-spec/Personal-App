@@ -8,10 +8,10 @@ Everything works offline and without an account. To move to another phone, use S
 ## Home
 - **Greeting** with today's date in both calendars, and a **search** button (all your books). A sync sign shows only when something is wrong.
 - **The amber line** (only when there is something to do; it shows the most urgent and how many more): late tasks, tasks due tomorrow, vault papers that ended or end soon, an old backup. Tap it for the list: *Done* ticks a task; vault papers are counted but not named until you unlock.
-- **Prayer card**: the next prayer, its time and how long is left (tap it for the Prayer times page), and the five prayers: tap a circle to mark it prayed, tap again to take it back.
+- **Prayer card**: the next prayer, its time and a live countdown (tap it for the Prayer times page), and the five prayers: tap a circle to mark it prayed, tap again to take it back.
 - **Today**: your tasks and events, and a box to add one.
 - **Ayah or Hadith of the day**, large and centred, with the translation. Above it: Ayah / Hadith, اردو or English (remembered), **Listen**, **Share** as a picture. Tap the text to read it in full. **Read the Quran** below it shows where you stopped or today's khatm pages.
-- **Prayer times page:** both dates, the next prayer, and the day as a line: the sun (a moon at night) moves along it past the five prayers. Under it two tabs:
+- **Prayer times page:** both dates, the prayer whose time it is with a countdown in hours, minutes and seconds until it ends, and a picture of the day's light: dark at Fajr, a first glow at sunrise, full light at noon, fading to sunset. The sun (a moon at night) stands where the day is now, with the five prayers on its way. In the list the prayer stays highlighted until its time ends, with a bar for how much has gone; between sunrise and Dhuhr the next one is highlighted. Under it two tabs:
   - **Prayers**: tap a circle once for prayed, twice for missed; the bell is the reminder at that adhan.
   - **More times**: Tahajjud, Ishraq and Chasht, the times when it is better not to pray, and in Ramadan the end of Sehri and Iftar.
   - Then **Qibla**, **Adhkar** and **Qaza**.

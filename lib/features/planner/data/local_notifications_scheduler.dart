@@ -103,6 +103,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
         },
         onDidReceiveBackgroundNotificationResponse: auraaqNotificationBackground,
       );
+      if (defaultTargetPlatform == TargetPlatform.android) listenForAnswers(() => _taps.add('answer:'));
       _ready = true;
     } catch (e) {
       debugPrint('Notifications unavailable: $e');

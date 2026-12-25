@@ -1,0 +1,96 @@
+import 'dart:io';
+import 'dart:ui' show IsolateNameServer;
+
+import 'package:auraaq/features/planner/data/notification_answers.dart';
+import 'package:auraaq/features/quran/prayer/countdown.dart';
+import 'package:auraaq/features/quran/prayer/day_arc.dart';
+import 'package:auraaq/features/quran/prayer/prayer.dart';
+import 'package:auraaq/features/quran/prayer/prayer_page.dart';
+import 'package:auraaq/features/quran/prayer/prayer_providers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers.dart';
+import '../library/reader_settings_test.dart' show io;
+
+void main() {
+  // a place where noon is noon on this machine's clock
+  final place = PrayerSettings(lat: 24.7, lng: DateTime(2026, 12, 23).timeZoneOffset.inMinutes / 4, hanafi: false);
+  final day = prayerDay(place, DateTime(2026, 12, 23));
+
+  test('the buttons on a notification: Android is told who hears them', () {
+    final m = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(m, contains('com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver'));
+  });
+
+  test('an answer tapped while the app is open is kept, and the app hears of it at once', () async {
+    SharedPreferences.setMockInitialValues({});
+    var heard = 0;
+    listenForAnswers(() => heard++);
+    await keepNotificationAnswer('check:asr:2026-12-23', 'prayed');
+    IsolateNameServer.lookupPortByName('auraaq_notification_answers')!.send(null);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(heard, 1);
+    expect(await takeNotificationAnswers(), [('prayed', 'check:asr:2026-12-23')]);
+    expect(await takeNotificationAnswers(), isEmpty);
+  });
+
+  test('the sun: low at sunrise, highest between sunrise and sunset, under the horizon at night', () {
+    final rise = day.times[Prayer.sunrise]!, set = day.times[Prayer.maghrib]!;
+    double h(DateTime t) => arcHeight(arcAcross(t, day));
+    expect(h(rise).abs() < .01 && h(set).abs() < .01, isTrue);
+    expect(h(rise.add(set.difference(rise) ~/ 2)), closeTo(1, .001));
+    expect(h(rise.add(const Duration(minutes: 40))), inExclusiveRange(0, .6));
+    expect(h(day.times[Prayer.isha]!), lessThan(-.5));
+    var last = -1.0;
+    for (var m = 0; m < 1440; m += 10) {
+      final x = arcAcross(day.date.add(Duration(minutes: m)), day);
+      expect(x, greaterThan(last));
+      last = x;
+    }
+    expect(clockLeft(const Duration(hours: 1, minutes: 2, seconds: 3)), '1:02:03');
+    expect(clockLeft(const Duration(minutes: 5, seconds: 9), urdu: true), '۰:۰۵:۰۹');
+  });
+
+  testWidgets('counts down by the second; the prayer stays lit until its time ends, then the next', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 1500);
+    addTearDown(t.view.reset);
+    final env = await TestEnv.create();
+    addTearDown(env.db.close);
+    var now = day.times[Prayer.maghrib]!.subtract(const Duration(hours: 1, seconds: 2));
+    await t.pumpWidget(env.app);
+    await io(t);
+    final at = t.element(find.byType(Scaffold).first);
+    ProviderScope.containerOf(at, listen: false).read(prayerSettingsProvider.notifier).set(place);
+    Navigator.of(at).push(MaterialPageRoute<void>(builder: (_) => PrayerPage(now: () => now)));
+    await io(t);
+    await io(t);
+    String text(String key) => t.widget<Text>(find.byKey(Key(key))).data!;
+    Finder spent(Prayer p) => find.descendant(of: find.byKey(Key('prayer-row-${p.name}')), matching: find.byKey(const Key('prayer-spent')));
+    expect(text('prayer-next'), 'Asr now');
+    expect((text('left-h'), text('left-m'), text('left-s')), ('01', '00', '02'));
+    expect(text('prayer-then'), startsWith('left, then Maghrib at'));
+    expect(spent(Prayer.asr), findsOneWidget);
+    now = now.add(const Duration(seconds: 3));
+    await t.pump(const Duration(seconds: 1));
+    expect((text('left-h'), text('left-m'), text('left-s')), ('00', '59', '59'));
+    expect(spent(Prayer.asr), findsOneWidget);
+    now = day.times[Prayer.maghrib]!;
+    await t.pump(const Duration(seconds: 1));
+    await t.pump();
+    expect(text('prayer-next'), 'Maghrib now', reason: 'at once, without waiting for the page');
+    expect(spent(Prayer.maghrib), findsOneWidget);
+    expect(spent(Prayer.asr), findsNothing);
+    now = day.times[Prayer.sunrise]!.add(const Duration(hours: 1));
+    await t.pump(const Duration(seconds: 31));
+    await t.pump();
+    expect(text('prayer-next'), 'Dhuhr is next', reason: "between sunrise and noon it is no prayer's time");
+    expect(find.byKey(const Key('prayer-spent')), findsNothing);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
+  });
+}

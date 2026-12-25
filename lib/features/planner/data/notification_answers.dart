@@ -1,4 +1,5 @@
-import 'dart:ui' show DartPluginRegistrant;
+import 'dart:isolate';
+import 'dart:ui' show DartPluginRegistrant, IsolateNameServer;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,6 +7,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Answers given with a notification's buttons (e.g. "Prayed" on "Did you pray?") are kept here until the app reads
 /// them, because a button may be tapped while the app is closed (then only a small background task runs).
 const _key = 'auraaq_notification_answers';
+
+const _port = 'auraaq_notification_answers';
+
+/// Calls [heard] when a button is tapped while the app runs: the tap itself is handled in the background task.
+void listenForAnswers(void Function() heard) {
+  IsolateNameServer.removePortNameMapping(_port); // left by an earlier run of the app in this process
+  final p = ReceivePort()..listen((_) => heard());
+  IsolateNameServer.registerPortWithName(p.sendPort, _port);
+}
 
 /// Keeps one answer: the notification's payload and the button's id.
 Future<void> keepNotificationAnswer(String? payload, String? action) async {
@@ -35,4 +45,5 @@ Future<List<(String, String)>> takeNotificationAnswers() async {
 Future<void> auraaqNotificationBackground(NotificationResponse r) async {
   DartPluginRegistrant.ensureInitialized();
   await keepNotificationAnswer(r.payload, r.actionId);
+  IsolateNameServer.lookupPortByName(_port)?.send(null); // the app is open: it can write it down at once
 }
