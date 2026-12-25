@@ -10,6 +10,7 @@ class Reminder {
     required this.payload,
     this.tone = 'notification',
     this.insistent = false,
+    this.times = 1,
     this.speech,
     this.sound,
   });
@@ -26,6 +27,9 @@ class Reminder {
 
   /// Keep ringing until the notification is opened or swiped away.
   final bool insistent;
+
+  /// How often the sound of a prayer reminder plays, unless [insistent].
+  final int times;
 
   /// Stable 31-bit notification id derived from what is being reminded.
   final int id;

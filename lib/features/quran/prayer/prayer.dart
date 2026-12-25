@@ -60,6 +60,16 @@ enum PrayerTone {
   bool get rings => asset != null || this == spoken || this == voice || this == own;
 }
 
+/// How often a reminder's sound plays.
+enum Ring {
+  once('Once'),
+  twice('Twice'),
+  untilStopped('Until I stop it');
+
+  const Ring(this.label);
+  final String label;
+}
+
 /// The sound until another is chosen: a phrase for the qanun in maqam Hijaz.
 const qanunSound = 'assets/sounds/qanun_hijaz.mp3';
 
@@ -121,14 +131,14 @@ class PrayerSettings {
     this.alerts = const {},
     this.tones = const {},
     this.sounds = const {},
-    this.firstKeepRinging = false,
+    this.firstRing = Ring.once,
     this.texts = true,
     this.iqamahOn = false,
     this.iqamahBefore = 5,
     this.iqamah = const {},
     this.iqamahOff = const {},
     this.secondTone = PrayerTone.same,
-    this.secondKeepRinging = true,
+    this.secondRing = Ring.untilStopped,
     this.secondWords = defaultGetUpWords,
     this.secondSound,
     this.offsets = const {},
@@ -141,8 +151,8 @@ class PrayerSettings {
   /// The user's own sound for each prayer ([PrayerTone.own]): a file in the app's documents folder.
   final Map<Prayer, String> sounds;
 
-  /// The reminder at the time keeps sounding until "I'm up" (spoken / own sound).
-  final bool firstKeepRinging;
+  /// How often the reminder at the adhan sounds.
+  final Ring firstRing;
 
   /// A short ayah or hadith about prayer comes with the reminder at the adhan.
   final bool texts;
@@ -173,8 +183,8 @@ class PrayerSettings {
   bool get hasReminders => hasLocation && (alerts.isNotEmpty || (iqamahOn && Prayer.values.any((p) => p.isPrayer && !iqamahOff.contains(p))));
   final PrayerTone secondTone;
 
-  /// The second reminder keeps ringing until you open it.
-  final bool secondKeepRinging;
+  /// How often the second reminder sounds.
+  final Ring secondRing;
 
   final double? lat, lng;
 
@@ -203,14 +213,14 @@ class PrayerSettings {
     Set<Prayer>? alerts,
     Map<Prayer, PrayerTone>? tones,
     Map<Prayer, String>? sounds,
-    bool? firstKeepRinging,
+    Ring? firstRing,
     bool? texts,
     bool? iqamahOn,
     int? iqamahBefore,
     Map<Prayer, int>? iqamah,
     Set<Prayer>? iqamahOff,
     PrayerTone? secondTone,
-    bool? secondKeepRinging,
+    Ring? secondRing,
     String? secondWords,
     String? secondSound,
     Map<Prayer, int>? offsets,
@@ -224,14 +234,14 @@ class PrayerSettings {
     alerts: alerts ?? this.alerts,
     tones: tones ?? this.tones,
     sounds: sounds ?? this.sounds,
-    firstKeepRinging: firstKeepRinging ?? this.firstKeepRinging,
+    firstRing: firstRing ?? this.firstRing,
     texts: texts ?? this.texts,
     iqamahOn: iqamahOn ?? this.iqamahOn,
     iqamahBefore: iqamahBefore ?? this.iqamahBefore,
     iqamah: iqamah ?? this.iqamah,
     iqamahOff: iqamahOff ?? this.iqamahOff,
     secondTone: secondTone ?? this.secondTone,
-    secondKeepRinging: secondKeepRinging ?? this.secondKeepRinging,
+    secondRing: secondRing ?? this.secondRing,
     secondWords: secondWords ?? this.secondWords,
     secondSound: secondSound ?? this.secondSound,
     offsets: offsets ?? this.offsets,
@@ -258,14 +268,14 @@ class PrayerSettings {
     'alerts': [for (final p in alerts) p.name],
     'tones': {for (final e in tones.entries) e.key.name: e.value.name},
     'sounds': {for (final e in sounds.entries) e.key.name: e.value},
-    'firstLoop': firstKeepRinging,
+    'firstRing': firstRing.name,
     'texts': texts,
     'iqamahOn': iqamahOn,
     'before': iqamahBefore,
     'iqamah': {for (final e in iqamah.entries) e.key.name: e.value},
     'iqamahOff': [for (final p in iqamahOff) p.name],
     'secondTone': secondTone.name,
-    'insistent': secondKeepRinging,
+    'secondRing': secondRing.name,
     'words': secondWords,
     'secondSound': secondSound,
     'offsets': {for (final e in offsets.entries) e.key.name: e.value},
@@ -303,14 +313,14 @@ class PrayerSettings {
         alerts: alerts,
         tones: tones,
         sounds: _byPrayer(j['sounds'], (v) => v is String && v.isNotEmpty ? v : null),
-        firstKeepRinging: j['firstLoop'] as bool? ?? false,
+        firstRing: Ring.values.asNameMap()[j['firstRing']] ?? (j['firstLoop'] == true ? Ring.untilStopped : Ring.once),
         texts: j['texts'] as bool? ?? true,
         iqamahOn: iqamahOn,
         iqamahBefore: ((j['before'] as num?) ?? 5).toInt().clamp(1, 60),
         iqamah: iqamah,
         iqamahOff: iqamahOff,
         secondTone: secondTone,
-        secondKeepRinging: j['insistent'] as bool? ?? true,
+        secondRing: Ring.values.asNameMap()[j['secondRing']] ?? (j['insistent'] == false ? Ring.once : Ring.untilStopped),
         secondWords: (j['words'] as String?) ?? defaultGetUpWords,
         secondSound: j['secondSound'] as String?,
         offsets: _byPrayer(j['offsets'], (v) => v is num ? v.toInt().clamp(-60, 60) : null),
@@ -379,7 +389,8 @@ Reminder adhanReminder(PrayerSettings s, Prayer p, DateTime at, {required int id
     body: 'It is time for $name.${text == null ? '' : '\n${line(text.english)} (${text.source})'} · $nameUrdu کا وقت ہو گیا ہے۔${text == null ? '' : '\n${line(text.urdu)}'}',
     payload: payload ?? 'prayer:${p.name}',
     tone: tone.name,
-    insistent: tone.rings && s.firstKeepRinging,
+    insistent: s.firstRing == Ring.untilStopped,
+    times: s.firstRing == Ring.twice ? 2 : 1,
     speech: tone == PrayerTone.spoken ? spokenName(p, at) : null,
     sound: _soundOf(tone, s.sounds[p]),
   );
@@ -397,7 +408,8 @@ Reminder iqamahReminder(PrayerSettings s, Prayer p, DateTime at, {required int i
     body: 'The iqamah is near. Get up and pray. · اقامت قریب ہے، نماز کے لیے اٹھیں۔',
     payload: payload ?? 'prayer-again:${p.name}',
     tone: tone.name,
-    insistent: s.secondKeepRinging,
+    insistent: s.secondRing == Ring.untilStopped,
+    times: s.secondRing == Ring.twice ? 2 : 1,
     speech: switch (tone) {
       PrayerTone.voice => getUpSpeech(s.secondWords, p, at, minutes: left < 1 ? 1 : left),
       PrayerTone.spoken => spokenName(p, at),

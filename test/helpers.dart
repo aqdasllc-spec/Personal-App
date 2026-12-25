@@ -704,9 +704,9 @@ class FakeMasjids implements MasjidPort {
   bool on = false;
   final calls = <String>[];
   MasjidQuietState now = const MasjidQuietState();
-  MasjidQuietState _with({bool? enabled, bool? allDay, bool? silent, int? radius, bool? fine, bool? background, List<Masjid>? masjids, String? problem}) => now = MasjidQuietState(
+  MasjidQuietState _with({bool? enabled, bool? google, bool? silent, int? radius, bool? fine, bool? background, List<Masjid>? masjids, String? problem}) => now = MasjidQuietState(
     enabled: enabled ?? now.enabled,
-    allDay: allDay ?? now.allDay,
+    google: google ?? now.google,
     silent: silent ?? now.silent,
     radius: radius ?? now.radius,
     fine: fine ?? now.fine,
@@ -717,7 +717,7 @@ class FakeMasjids implements MasjidPort {
     visits: visits,
     watch: watch,
   );
-  List<Masjid> found = [for (var i = 1; i <= 8; i++) Masjid(id: 'node-$i', name: i == 2 ? '' : 'Masjid $i')];
+  List<Masjid> found = [for (var i = 1; i <= 12; i++) Masjid(id: 'node-$i', name: i == 2 ? '' : 'Masjid $i')];
   (double, double)? place;
   String watch = 'ok';
   List<dynamic> windows = const [];
@@ -736,9 +736,10 @@ class FakeMasjids implements MasjidPort {
     final p = nextProblem;
     nextProblem = null;
     return switch (method) {
-      'configure' => _with(enabled: args['enabled'] as bool, silent: args['silent'] as bool, radius: args['radius'] as int, allDay: args['allDay'] == true),
+      'configure' => _with(enabled: args['enabled'] as bool, silent: args['silent'] as bool, radius: args['radius'] as int),
       'try' => _with(problem: p),
       'find' => p != null ? _with(problem: p) : _with(masjids: found),
+      'key' => _with(google: args['key'] != '' && p == null, masjids: found, problem: p),
       'addHere' => _with(masjids: [Masjid(id: 'own-1', name: args['name'] as String, own: true), ...now.masjids]),
       'off' => _with(masjids: [for (final m in now.masjids) m.id == args['id'] ? Masjid(id: m.id, name: m.name, own: m.own, lat: m.lat, lng: m.lng, off: args['off'] as bool) : m]),
       'remove' => _with(masjids: [for (final m in now.masjids) if (m.id != args['id']) m]),

@@ -32,6 +32,9 @@ class Masjid {
   Uri? get directions => lat == null || lng == null ? null : Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=walking');
 }
 
+/// Farther masjids are not listed.
+const nearMetres = 500;
+
 /// "80 m", "1.4 km".
 String distanceText(double metres) => metres < 1000 ? '${(metres / 10).round() * 10} m' : '${(metres / 1000).toStringAsFixed(metres < 9950 ? 1 : 0)} km';
 
@@ -53,7 +56,7 @@ class MasjidVisit {
 class MasjidQuietState {
   const MasjidQuietState({
     this.enabled = false,
-    this.allDay = false,
+    this.google = false,
     this.silent = false,
     this.radius = 100,
     this.masjids = const [],
@@ -67,8 +70,9 @@ class MasjidQuietState {
     this.visits = const [],
     this.problem,
   });
-  /// Watch all day, not only from each adhan for about an hour.
-  final bool allDay;
+
+  /// The masjids come from Google Maps, with the owner's own key.
+  final bool google;
   final bool enabled, silent, fine, background, policy;
 
   /// Auraaq may show notifications.
@@ -79,10 +83,11 @@ class MasjidQuietState {
   /// Where the phone is quiet now, if it is.
   final String? quietAt;
 
-  /// "ok": Android is watching. "waits": until the next adhan. "location": it cannot, location is switched off. "error": it refused for now.
+  /// "ok": Android is watching. "waits": until the next adhan. "times": it knows no prayer times. "location": it cannot, location is switched off. "error": it refused for now.
   final String watch;
 
-  /// "place": the phone could not say where it is. "net": the map could not be reached.
+  /// "place": the phone could not say where it is. "net": the map could not be reached. "google": Google said no, so the
+  /// open map was asked instead.
   final String? problem;
 
   /// Where the phone is, if it was asked in the last minutes.
@@ -94,11 +99,20 @@ class MasjidQuietState {
   /// Nearest first, once the phone knows where it is.
   List<Masjid> get byDistance => here == null ? masjids : ([...masjids]..sort((a, b) => (a.from(here) ?? double.infinity).compareTo(b.from(here) ?? double.infinity)));
 
+  /// Those within [nearMetres], nearest first, at most ten, and always the ones added by hand.
+  List<Masjid> get around {
+    var n = 0;
+    return [
+      for (final m in byDistance)
+        if (m.own || ((m.from(here) ?? 0) <= nearMetres && n++ < 10)) m,
+    ];
+  }
+
   bool get allowed => fine && background;
 
   static MasjidQuietState fromMap(Map<String, Object?> m) => MasjidQuietState(
     enabled: m['enabled'] == true,
-    allDay: m['allDay'] == true,
+    google: m['google'] == true,
     silent: m['silent'] == true,
     radius: (m['radius'] as int?) ?? 100,
     fine: m['fine'] == true,
@@ -198,9 +212,12 @@ class MasjidQuietController extends Notifier<MasjidQuietState> {
   /// Also has Android watch again: it forgets when location is switched off.
   Future<bool> refresh() => _do('refresh');
 
-  Future<bool> set({bool? enabled, bool? silent, int? radius, bool? allDay}) =>
-      _do('configure', {'enabled': enabled ?? state.enabled, 'silent': silent ?? state.silent, 'radius': radius ?? state.radius, 'allDay': allDay ?? state.allDay});
+  Future<bool> set({bool? enabled, bool? silent, int? radius}) =>
+      _do('configure', {'enabled': enabled ?? state.enabled, 'silent': silent ?? state.silent, 'radius': radius ?? state.radius});
   Future<bool> find() => _do('find');
+
+  /// The owner's own Google Maps key; empty takes it away.
+  Future<bool> setKey(String key) => _do('key', {'key': key});
   Future<bool> where() => _do('where');
 
   /// Quiet for five seconds, to see that the phone allows it: null when it did, else "already" or "refused".

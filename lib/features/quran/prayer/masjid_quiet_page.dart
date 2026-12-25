@@ -5,6 +5,7 @@ import '../../../design_system/tokens.dart';
 import '../../library/application/read_aloud.dart' show urlOpenerProvider;
 import 'battery.dart';
 import 'masjid_quiet.dart';
+import 'prayer_place_page.dart';
 import 'prayer_ui.dart';
 
 /// "Masjid": the nearest one, the switch for a quiet phone, your visits, and which masjids are known.
@@ -17,7 +18,7 @@ class MasjidQuietPage extends ConsumerStatefulWidget {
 class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsBindingObserver {
   bool _trying = false;
   String? _tried;
-  bool _busy = false, _all = false, _allVisits = false, _placing = false;
+  bool _busy = false, _allVisits = false, _placing = false;
   String? _problem;
 
   MasjidQuietController get _n => ref.read(masjidQuietProvider.notifier);
@@ -62,8 +63,6 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
     await _n.where();
     if (!mounted) return;
     setState(() => _placing = false);
-    final s = ref.read(masjidQuietProvider), near = s.byDistance.firstOrNull?.from(s.here);
-    if (near != null && near > 3000 && !_busy) await _run(_n.find);
   }
 
   /// "Find the nearest": works without the quiet phone, so it only needs the location while the app is open.
@@ -128,6 +127,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
       _problem = switch ((ok, ref.read(masjidQuietProvider).problem)) {
         (false, _) => 'That did not work. Please try again.',
         (_, 'place') => 'The phone could not tell where it is. Switch location on and try again.',
+        (_, 'google') => 'Google did not accept your key, so the free map was used. In Google Cloud, check that Places API (New) and billing are on.',
         (_, 'net') => 'The map did not answer. Check your internet and try again in a minute, or add the masjid you are standing at.',
         _ => null,
       };
@@ -169,6 +169,16 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
     if (said == 'refused' && !ref.read(masjidQuietProvider).policy) await _n.askPolicy();
   }
 
+  Future<void> _maps() async {
+    final ok = await ref.read(urlOpenerProvider)(Uri.parse('https://www.google.com/maps/search/?api=1&query=mosque'));
+    if (!ok && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No map app or browser could be opened.')));
+  }
+
+  Future<void> _key() async {
+    final key = await showDialog<String>(context: context, builder: (_) => _KeyDialog(on: ref.read(masjidQuietProvider).google));
+    if (key != null && mounted) await _run(() => _n.setKey(key));
+  }
+
   Future<void> _addHere() async {
     final name = await showDialog<String>(context: context, builder: (_) => const _NameDialog());
     if (name != null && mounted) await _run(() => _n.addHere(name));
@@ -178,7 +188,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
   Widget build(BuildContext context) {
     final s = ref.watch(masjidQuietProvider);
     final t = Theme.of(context).textTheme, c = context.colors;
-    final sorted = s.byDistance, shown = _all ? sorted : sorted.take(6).toList();
+    final sorted = s.byDistance, shown = s.around;
     final nearest = s.here == null ? null : sorted.where((m) => m.lat != null).firstOrNull;
     final how = s.silent ? 'silent' : 'on vibrate';
     return PrayerScaffold(
@@ -192,7 +202,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
             SwitchRow(
               switchKey: const Key('masjid-switch'),
               title: 'Quiet at the masjid',
-              subtitle: s.quietAt != null ? 'Quiet now, at ${s.quietAt}' : '${s.allDay ? 'All day' : 'From each adhan for about an hour'}: your phone goes $how at a masjid, and your sound comes back when you leave.',
+              subtitle: s.quietAt != null ? 'Quiet now, at ${s.quietAt}' : 'At prayer times your phone goes $how at a masjid, and your sound comes back when you leave.',
               value: s.enabled,
               onChanged: _busy ? (_) {} : _switch,
             ),
@@ -207,6 +217,8 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
                 alert: true,
                 onTap: _n.askBackground,
               )
+            else if (s.enabled && s.watch == 'times')
+              LinkRow(key: const Key('masjid-times'), icon: Icons.schedule, title: 'Set your place', subtitle: 'It works at prayer times, and they are not known yet', alert: true, onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrayerPlacePage())))
             else if (s.enabled && (s.watch == 'location' || s.watch == 'error'))
               LinkRow(
                 key: const Key('masjid-not-watching'),
@@ -266,21 +278,6 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
           ),
         if (s.enabled) ...[
           Group(
-            title: 'When',
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(Space.s16),
-                child: SegmentedButton<bool>(
-                  key: const Key('masjid-when'),
-                  showSelectedIcon: false,
-                  segments: const [ButtonSegment(value: false, label: Text('Prayer times')), ButtonSegment(value: true, label: Text('All day'))],
-                  selected: {s.allDay},
-                  onSelectionChanged: (v) => _n.set(allDay: v.first),
-                ),
-              ),
-            ],
-          ),
-          Group(
             title: 'Your phone goes',
             children: [
               Padding(
@@ -313,8 +310,13 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
             ],
           ),
           Group(
-            title: s.masjids.isEmpty ? 'Masjids' : 'Masjids (${s.masjids.length})',
+            title: shown.isEmpty ? 'Within $nearMetres m' : 'Within $nearMetres m (${shown.length})',
             children: [
+              if (shown.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(Space.s16, Space.s16, Space.s16, 0),
+                  child: Text('The map shows none this close to you. Look in Google Maps, or add one when you are there.', key: const Key('masjid-none'), style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted)),
+                ),
               for (final m in shown)
                 SwitchListTile(
                   key: Key('masjid-${m.id}'),
@@ -334,7 +336,6 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
                   value: !m.off,
                   onChanged: (v) => _n.setOff(m.id, !v),
                 ),
-              if (s.masjids.length > shown.length) TextButton(key: const Key('masjid-all'), onPressed: () => setState(() => _all = true), child: Text('Show all ${s.masjids.length}')),
               Padding(
                 padding: const EdgeInsets.all(Space.s16),
                 child: Column(
@@ -346,17 +347,20 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
                       children: [
                         FilledButton.tonalIcon(key: const Key('masjid-find'), onPressed: _busy || !s.fine ? null : () => _run(_n.find), icon: const Icon(Icons.search, size: 18), label: Text(_busy ? 'Looking…' : 'Find masjids near me')),
                         OutlinedButton.icon(key: const Key('masjid-here'), onPressed: _busy || !s.fine ? null : _addHere, icon: const Icon(Icons.add, size: 18), label: const Text('I am at one now')),
+                        OutlinedButton.icon(key: const Key('masjid-gmaps'), onPressed: _maps, icon: const Icon(Icons.map_outlined, size: 18), label: const Text('Look in Google Maps')),
                       ],
                     ),
                     if (_problem != null) Padding(padding: const EdgeInsets.only(top: Space.s8), child: Text(_problem!, style: t.bodySmall?.copyWith(color: c.danger))),
                   ],
                 ),
               ),
+              LinkRow(key: const Key('masjid-google'), icon: Icons.key_outlined, title: 'Google Maps list', subtitle: s.google ? 'On, with your own key' : 'More complete. Needs your own key from Google', onTap: _busy ? () {} : _key),
             ],
           ),
           Text(
-            '${s.allDay ? '' : 'For about an hour from each adhan (on Friday from 11 to 2), and until you leave the masjid, it checks where you are: every 5 seconds near a masjid, once a minute when you are far. A small silent notification shows while it does. You get one message when you arrive and one when you leave. Between prayers nothing runs, and visits are not noticed.\n\n'}In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
-            'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\nMasjids: © OpenStreetMap contributors.',
+            'At each prayer time (on Friday from 11 to 2) it checks every few minutes where you are, and closely only when you come near a masjid. Android shows a small silent notification while it does. You get one message when you arrive and one when you leave, once a prayer. Between prayers nothing runs.\n\n'
+            'In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
+            'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\n${s.google ? 'Masjids: Google Maps.' : 'Masjids: © OpenStreetMap contributors.'}',
             style: t.bodySmall?.copyWith(color: c.textMuted),
           ),
         ],
@@ -479,6 +483,54 @@ class _NameDialogState extends State<_NameDialog> {
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
       FilledButton(key: const Key('masjid-add'), onPressed: () => Navigator.pop(context, _text.text.trim()), child: const Text('Add')),
+    ],
+  );
+}
+
+/// Asks for the owner's own Google key; "" takes it away.
+class _KeyDialog extends ConsumerStatefulWidget {
+  const _KeyDialog({required this.on});
+  final bool on;
+  @override
+  ConsumerState<_KeyDialog> createState() => _KeyDialogState();
+}
+
+class _KeyDialogState extends ConsumerState<_KeyDialog> {
+  final _text = TextEditingController();
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Google Maps list'),
+    content: SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Google gives its list of masjids only to apps with a key, and the key needs a payment card at Google.\n\n'
+            '1. In Google Cloud, make a project and turn on billing.\n2. Turn on Places API (New).\n3. Make an API key, limit it to Places API (New), and set a daily limit.\n4. Paste it here.\n\n'
+            'Google is then told your exact place when the list is renewed. The key stays on this phone.',
+          ),
+          TextButton(key: const Key('google-open'), onPressed: () => ref.read(urlOpenerProvider)(Uri.parse('https://console.cloud.google.com/apis/library/places.googleapis.com')), child: const Text('Open Google Cloud')),
+          TextField(key: const Key('google-key'), controller: _text, autocorrect: false, enableSuggestions: false, decoration: const InputDecoration(labelText: 'Your key')),
+        ],
+      ),
+    ),
+    actions: [
+      if (widget.on) TextButton(key: const Key('google-off'), onPressed: () => Navigator.pop(context, ''), child: const Text('Remove key')),
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(
+        key: const Key('google-save'),
+        onPressed: () {
+          final k = _text.text.trim();
+          Navigator.pop(context, k.isEmpty ? null : k);
+        },
+        child: const Text('Save'),
+      ),
     ],
   );
 }

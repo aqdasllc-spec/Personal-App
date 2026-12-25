@@ -83,7 +83,7 @@ class MasjidSearch(private val agent: String, private val metres: Int = 6000) {
 
     private fun photon(lat: Double, lng: Double): List<JSONObject> {
         val b = box(lat, lng).joinToString(",")
-        return listOf("mosque", "masjid", "مسجد").flatMap { word -> photonFor(word, lat, lng, b) }
+        return listOf("mosque", "masjid", "مسجد", "جامع", "مصلى").flatMap { word -> photonFor(word, lat, lng, b) }
     }
 
     /** Photon does not say whose place of worship it is, so only the name counts. */
@@ -113,7 +113,7 @@ class MasjidSearch(private val agent: String, private val metres: Int = 6000) {
         return out
     }
 
-    private fun saysMasjid(name: String) = Regex("mosque|masjid|musjid|masajid|مسجد", RegexOption.IGNORE_CASE).containsMatchIn(name)
+    private fun saysMasjid(name: String) = Regex("mosque|masjid|musjid|masajid|jamia?\\b|musall?a|مسجد|جامع|مصلى|مصلي", RegexOption.IGNORE_CASE).containsMatchIn(name)
 
     private fun masjid(type: String, id: Long, name: String, lat: Double, lng: Double) =
         JSONObject().put("id", "$type-$id").put("name", name).put("lat", lat).put("lng", lng)
@@ -143,6 +143,52 @@ class MasjidSearch(private val agent: String, private val metres: Int = 6000) {
             return http.inputStream.bufferedReader().use { it.readText() }
         } finally {
             http.disconnect()
+        }
+    }
+}
+
+/**
+ * The masjids around a place from Google Maps (Places API, "Nearby Search"), nearest first, at most twenty. Needs the
+ * owner's own key. Google is told the exact place, because it is asked for a few hundred metres around it.
+ * No Android in here. [app] and [cert] let the key be limited to this app.
+ */
+class GoogleMasjids(private val key: String, private val app: String, private val cert: String) {
+    fun around(lat: Double, lng: Double, metres: Int): List<JSONObject> {
+        val ask = JSONObject().put("includedTypes", JSONArray(listOf("mosque"))).put("maxResultCount", 20).put("rankPreference", "DISTANCE").put("languageCode", "en").put(
+            "locationRestriction",
+            JSONObject().put("circle", JSONObject().put("center", JSONObject().put("latitude", lat).put("longitude", lng)).put("radius", metres.toDouble())),
+        )
+        val http = URL("https://places.googleapis.com/v1/places:searchNearby").openConnection() as HttpURLConnection
+        try {
+            http.requestMethod = "POST"
+            http.doOutput = true
+            http.connectTimeout = 7000
+            http.readTimeout = 10000
+            http.setRequestProperty("Content-Type", "application/json")
+            http.setRequestProperty("X-Goog-Api-Key", key)
+            http.setRequestProperty("X-Goog-FieldMask", "places.id,places.displayName,places.location")
+            if (cert.isNotEmpty()) {
+                http.setRequestProperty("X-Android-Package", app)
+                http.setRequestProperty("X-Android-Cert", cert)
+            }
+            http.outputStream.use { it.write(ask.toString().toByteArray()) }
+            if (http.responseCode != 200) throw IllegalStateException("${http.responseCode}")
+            return read(http.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            http.disconnect()
+        }
+    }
+
+    companion object {
+        /** An answer without "places" means that there are none. */
+        fun read(answer: String): List<JSONObject> {
+            val a = JSONObject(answer).optJSONArray("places") ?: return emptyList()
+            return (0 until a.length()).mapNotNull { i ->
+                val p = a.getJSONObject(i)
+                val at = p.optJSONObject("location") ?: return@mapNotNull null
+                JSONObject().put("id", "google-${p.getString("id")}").put("name", p.optJSONObject("displayName")?.optString("text").orEmpty())
+                    .put("lat", at.getDouble("latitude")).put("lng", at.getDouble("longitude"))
+            }
         }
     }
 }

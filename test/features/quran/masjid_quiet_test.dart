@@ -69,14 +69,15 @@ void main() {
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await io(t);
-    expect(find.text('Masjids (8)'), findsOneWidget);
-    expect(find.text('Masjid 7'), findsNothing);
-    await tap(t, 'masjid-all');
-    expect(find.text('Masjid 7'), findsOneWidget);
+    expect(find.text('Within 500 m (10)'), findsOneWidget, reason: 'ten at most, of twelve');
+    await t.scrollUntilVisible(find.text('Masjid 10'), 200, scrollable: find.descendant(of: find.byKey(const Key('masjid-page')), matching: find.byType(Scrollable)).first);
+    expect(find.text('Masjid 11', skipOffstage: false), findsNothing);
     expect(find.text('Masjid (no name on the map)'), findsOneWidget);
 
     await tap(t, 'masjid-node-3');
     expect(env.masjids.now.masjids[2].off, isTrue);
+    await t.scrollUntilVisible(find.text('Silent'), -200, scrollable: find.descendant(of: find.byKey(const Key('masjid-page')), matching: find.byType(Scrollable)).first);
+    await io(t);
     await t.tap(find.text('Silent'));
     await io(t);
     expect(env.masjids.now.silent, isTrue);
@@ -152,6 +153,43 @@ void main() {
     await done(t);
   });
 
+  test('listed: within 500 m, nearest first, ten at most, and always your own', () {
+    Masjid at(String id, double metres, {bool own = false}) => Masjid(id: id, name: id, own: own, lat: 24.7 + metres / 111195, lng: 46.7);
+    final s = MasjidQuietState(here: (24.7, 46.7), masjids: [at('far', 520), at('mine', 4000, own: true), for (var i = 12; i > 0; i--) at('$i', i * 40)]);
+    expect(s.around.map((m) => m.id), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'mine']);
+  });
+
+  testWidgets('none close by: Google Maps can be opened; your own Google key; a refused key says so', (t) async {
+    final env = await open(t, scale: 2);
+    env.masjids.place = (24.7, 46.7);
+    env.masjids.now = const MasjidQuietState(enabled: true, fine: true, background: true, masjids: [Masjid(id: 'x', name: 'Far', lat: 24.71, lng: 46.7)]);
+    env.masjids.watch = 'times';
+    await tap(t, 'masjid-open');
+    expect(find.text('Set your place'), findsOneWidget);
+    await tap(t, 'masjid-gmaps');
+    expect(find.byKey(const Key('masjid-none')), findsOneWidget);
+    expect(env.opened.last.toString(), contains('google.com/maps/search'));
+    env.masjids.nextProblem = 'google';
+    await tap(t, 'masjid-google');
+    await t.ensureVisible(find.byKey(const Key('google-key')));
+    await t.enterText(find.byKey(const Key('google-key')), ' abc ');
+    await t.tap(find.byKey(const Key('google-save')));
+    await io(t);
+    expect(find.textContaining('Google did not accept your key', skipOffstage: false), findsWidgets);
+    await tap(t, 'masjid-google');
+    await t.ensureVisible(find.byKey(const Key('google-key')));
+    await t.enterText(find.byKey(const Key('google-key')), 'abc');
+    await t.tap(find.byKey(const Key('google-save')));
+    await io(t);
+    expect(env.masjids.now.google, isTrue);
+    await tap(t, 'masjid-google');
+    expect(find.byKey(const Key('google-off')), findsOneWidget);
+    await t.tap(find.text('Cancel'));
+    await io(t);
+    expect(t.takeException(), isNull);
+    await done(t);
+  });
+
   test('watched only around prayer: an hour from each adhan, longer for a late iqamah, 11 to 2 on Friday', () {
     const p = PrayerSettings(lat: 31.5204, lng: 74.3587, iqamah: {Prayer.isha: 75});
     final now = DateTime(2026, 11, 11, 12); // a Wednesday
@@ -190,10 +228,6 @@ void main() {
     expect(find.text('Not watching now'), findsNothing);
     await tap(t, 'masjid-battery');
     expect(env.battery.asked, 1);
-    await tap(t, 'masjid-when');
-    await t.tap(find.text('All day'));
-    await io(t);
-    expect(env.masjids.now.allDay, isTrue);
     await tap(t, 'masjid-try');
     expect(find.textContaining('It works'), findsOneWidget);
     env.masjids.nextProblem = 'refused';

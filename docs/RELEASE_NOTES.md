@@ -2,6 +2,14 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.7.2
+
+- Masjid: one message when you arrive and one when you leave, once a prayer. Walking past no longer counts
+- The list shows the masjids within 500 m of you, ten at most, also with Arabic names
+- "Look in Google Maps", or use Google's own list with your key
+- It looks closely only when you come near a masjid at prayer time, and rests once you have prayed
+- Adhan sound: ring once, twice, or until you stop it
+
 ## 1.7.1
 
 - Quran: the screen stays on while it recites. When you only read, it goes off as your phone is set

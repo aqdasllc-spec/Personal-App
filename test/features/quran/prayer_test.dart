@@ -129,7 +129,9 @@ void main() {
       expect((q.tone, q.sound, q.speech, q.insistent), ('qanun', qanunSound, null, false));
       expect(PrayerTone.qanun.rings, isTrue, reason: 'it sounds like an alarm, also in silent mode');
       expect(maghrib(s.withToneForAll(PrayerTone.spoken)).speech, 'Salat ul Maghrib');
-      final own = maghrib(s.withToneForAll(PrayerTone.own, sound: 'prayer_sounds/1_azan.mp3').copyWith(firstKeepRinging: true));
+      final own = maghrib(s.withToneForAll(PrayerTone.own, sound: 'prayer_sounds/1_azan.mp3').copyWith(firstRing: Ring.untilStopped));
+      final twice = maghrib(s.copyWith(firstRing: Ring.twice));
+      expect((twice.times, twice.insistent), (2, false));
       expect((own.tone, own.sound, own.insistent), ('own', 'prayer_sounds/1_azan.mp3', true));
     });
 
@@ -235,24 +237,26 @@ void main() {
         alerts: {Prayer.isha},
         tones: {Prayer.isha: PrayerTone.own, Prayer.fajr: PrayerTone.ringtone},
         sounds: {Prayer.isha: 'prayer_sounds/1_azan.mp3'},
-        firstKeepRinging: true,
+        firstRing: Ring.twice,
         iqamahOn: true,
         iqamahBefore: 7,
         iqamah: {Prayer.asr: 22},
         iqamahOff: {Prayer.dhuhr},
         secondTone: PrayerTone.vibrate,
-        secondKeepRinging: false,
+        secondRing: Ring.once,
         secondWords: 'Uth jao',
         secondSound: 'prayer_sounds/2_x.mp3',
         offsets: {Prayer.isha: 15, Prayer.fajr: -3},
       );
       final back = PrayerSettings.decode(s.encode())!;
-      expect((back.iqamahOn, back.iqamahBefore, back.iqamahAfter(Prayer.asr), back.iqamahOff.single, back.secondTone, back.secondKeepRinging), (true, 7, 22, Prayer.dhuhr, PrayerTone.vibrate, false));
-      expect((back.firstKeepRinging, back.secondWords, back.secondSound), (true, 'Uth jao', s.secondSound));
+      expect((back.iqamahOn, back.iqamahBefore, back.iqamahAfter(Prayer.asr), back.iqamahOff.single, back.secondTone, back.secondRing), (true, 7, 22, Prayer.dhuhr, PrayerTone.vibrate, Ring.once));
+      expect((back.firstRing, back.secondWords, back.secondSound), (Ring.twice, 'Uth jao', s.secondSound));
       expect(back.tones, s.tones);
       expect(back.sounds, s.sounds);
       expect(back.offsets, s.offsets);
       expect(back.toneOf(Prayer.asr), PrayerTone.qanun, reason: 'not chosen: the qanun');
+      final before = PrayerSettings.decode('{"firstLoop":true,"insistent":false}')!;
+      expect((before.firstRing, before.secondRing), (Ring.untilStopped, Ring.once), reason: 'as chosen in an older version');
       final old = PrayerSettings.decode('{"lat":1,"lng":2,"tone":"alarm","secondTone":"alarm"}')!;
       expect((old.toneOf(Prayer.fajr), old.secondTone, old.secondWords), (PrayerTone.qanun, PrayerTone.same, defaultGetUpWords), reason: 'settings saved by the last version');
       expect((back.lat, back.lng, back.place, back.method, back.hanafi, back.hijriOffset), (s.lat, s.lng, s.place, s.method, s.hanafi, s.hijriOffset));
@@ -505,6 +509,11 @@ void main() {
       expect(env.ringer.tests.single.insistent, isTrue);
       expect(env.ringer.tests.single.sound, qanunSound);
       expect(env.ringer.tests.single.at.difference(DateTime.now()).inSeconds, lessThanOrEqualTo(5));
+      await to(t, 'second-ring-once');
+      await to(t, 'prayer-test-second');
+      expect((env.ringer.tests.last.insistent, env.ringer.tests.last.times), (false, 1));
+      await to(t, 'first-ring-twice');
+      expect(env.ringer.alarms.where((r) => r.payload == 'prayer:asr').every((r) => r.times == 2 && !r.insistent), isTrue);
       await t.pageBack();
       await wait(t, 6);
 

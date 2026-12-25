@@ -273,6 +273,7 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
                       ),
                     ),
                   ),
+                  _Rings(name: 'first', value: s.firstRing, twice: tone?.rings ?? true, onChanged: (v) => _set(_cur.copyWith(firstRing: v))),
                 ],
               ),
             ),
@@ -328,6 +329,7 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
                     Text('You hear: “${getUpSpeech(_words.text, Prayer.fajr, _now, minutes: s.iqamahBefore)}”', key: const Key('second-sample'), style: small),
                     Text('{prayer} and {min} are filled in for you.${isUrduScript(_words.text) ? ' Urdu letters need an Urdu voice on the phone.' : ''}', style: t.bodySmall),
                   ],
+                  _Rings(name: 'second', value: s.secondRing, twice: words || (tone?.rings ?? true), onChanged: (v) => _set(_cur.copyWith(secondRing: v))),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Wrap(
@@ -351,25 +353,6 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
                 subtitle: 'About prayer; another one each time',
                 value: s.texts,
                 onChanged: (v) => _set(_cur.copyWith(texts: v)),
-              ),
-            if (s.hasReminders)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Space.s16, Space.s12, Space.s16, Space.s12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Ring until I tap “I’m up”', style: body),
-                    const SizedBox(height: Space.s8),
-                    Wrap(
-                      spacing: Space.s8,
-                      runSpacing: Space.s8,
-                      children: [
-                        if (s.alerts.isNotEmpty) FilterChip(key: const Key('first-insistent'), label: const Text('At the adhan'), selected: s.firstKeepRinging, onSelected: (v) => _set(_cur.copyWith(firstKeepRinging: v))),
-                        if (s.iqamahOn) FilterChip(key: const Key('second-insistent'), label: const Text('Before the iqamah'), selected: s.secondKeepRinging, onSelected: (v) => _set(_cur.copyWith(secondKeepRinging: v))),
-                      ],
-                    ),
-                  ],
-                ),
               ),
           ],
         ),
@@ -510,6 +493,33 @@ class _Notice extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: c.danger)), if (action != null) Padding(padding: const EdgeInsets.only(top: Space.s8), child: action)],
+      ),
+    );
+  }
+}
+
+/// Once, twice, or until it is stopped. The phone's own sounds cannot play [twice].
+class _Rings extends StatelessWidget {
+  const _Rings({required this.name, required this.value, required this.twice, required this.onChanged});
+  final String name;
+  final Ring value;
+  final bool twice;
+  final ValueChanged<Ring> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = value == Ring.twice && !twice ? Ring.once : value;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s12),
+      child: Wrap(
+        spacing: Space.s8,
+        runSpacing: Space.s4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text('Ring', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 15)),
+          for (final r in Ring.values)
+            if (twice || r != Ring.twice) ChoiceChip(key: Key('$name-ring-${r.name}'), showCheckmark: false, label: Text(r.label), selected: r == now, onSelected: (_) => onChanged(r)),
+        ],
       ),
     );
   }

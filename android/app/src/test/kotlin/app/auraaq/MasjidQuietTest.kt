@@ -36,8 +36,21 @@ class MasjidQuietTest {
         val list = JSONArray(listOf(JSONObject("""{"id":"a","name":"A","lat":31.52,"lng":74.36}"""), JSONObject("""{"id":"b","name":"B","lat":31.53,"lng":74.36}""")))
         prefs.edit().clear().putBoolean("enabled", true).putInt("radius", 100).putString("list", list.toString()).commit()
         audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
-        MasjidQuiet::class.java.getDeclaredField("fixed").apply { isAccessible = true }.setLong(MasjidQuiet, -90_000L)
-        MasjidQuiet::class.java.getDeclaredField("outs").apply { isAccessible = true }.setInt(MasjidQuiet, 0)
+        window(-10, 50)
+        put("fixed", -90_000L)
+        put("outs", 0)
+        put("nearest", null)
+        put("still", null)
+        put("stillSince", 0L)
+    }
+
+    private fun put(field: String, v: Any?) = MasjidQuiet::class.java.getDeclaredField(field).apply { isAccessible = true }.set(MasjidQuiet, v)
+    private fun rested(minutes: Int) = put("stillSince", System.currentTimeMillis() - minutes * 60_000L)
+    /** The visit that is over took [minutes], and ended [ago] minutes ago. */
+    private fun visited(minutes: Int, ago: Int) = visits().let { a ->
+        val out = System.currentTimeMillis() - ago * 60_000L
+        a.getJSONObject(a.length() - 1).put("in", out - minutes * 60_000L).put("out", out)
+        prefs.edit().putString("visits", a.toString()).commit()
     }
 
     private val notes get() = shadowOf(c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
@@ -89,10 +102,75 @@ class MasjidQuietTest {
     @Test fun `Friday is announced once`() {
         val now = System.currentTimeMillis()
         prefs.edit().putString("windows", "[[${now - 60_000},${now + 3 * 3600_000},1]]").commit()
-        val first = MasjidQuiet.watchNote(c)
-        assertEquals("Jumu'ah Mubarak", title(first))
-        assertEquals("masjid_visit", first.channelId)
-        assertEquals("masjid_watch", MasjidQuiet.watchNote(c).channelId)
+        call("friday")
+        assertEquals("Jumu'ah Mubarak", title(notes.getNotification(0x3a51f)))
+        assertEquals("masjid_visit", notes.getNotification(0x3a51f).channelId)
+        notes.getNotification(0x3a51f).let { (c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancelAll() }
+        call("friday")
+        assertEquals(null, notes.getNotification(0x3a51f))
+    }
+
+    @Test fun `one message each way a prayer, also when the phone thinks it goes in and out`() {
+        look(31.5202)
+        look(31.525)
+        visited(3, 11) // too short for the prayer, and too long ago to be the same visit
+        look(31.5202)
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        assertEquals("masjid_watch", visitNote.channelId)
+        look(31.525)
+        assertEquals("masjid_watch", leftNote.channelId)
+        visited(3, 90)
+        window(-1, 59) // the next prayer
+        look(31.5202)
+        assertEquals("masjid_visit", visitNote.channelId)
+        look(31.525)
+        assertEquals("masjid_visit", leftNote.channelId)
+    }
+
+    @Test fun `after the prayer no other masjid counts, and soon nothing is watched until the next one`() {
+        window(-40, 20)
+        look(31.5202)
+        look(31.525)
+        visited(20, 2)
+        look(31.53) // another one on the way home
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+        MasjidQuiet.fix(c, at(31.5305))
+        assertEquals(5000L, MasjidQuiet.pace(c))
+        visited(20, 11)
+        call("finish")
+        assertEquals(null, MasjidQuiet.pace(c))
+        look(31.5202)
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+        window(-1, 59)
+        look(31.5202)
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+    }
+
+    @Test fun `I am not at a masjid gives the sound back and switches that one off`() {
+        look(31.5202)
+        MasjidQuiet.notHere(c)
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+        assertEquals(0, visits().length())
+        look(31.5202)
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+    }
+
+    @Test fun `a new area brings its own masjids, but yours and those switched off are remembered`() {
+        MasjidQuiet.setOff(c, "b", true)
+        prefs.edit().putString("list", JSONArray(prefs.getString("list", "")).put(JSONObject("""{"id":"own-1","name":"Mine","lat":31.6,"lng":74.36,"own":true}""")).toString()).commit()
+        fun m(id: String, lat: Double) = JSONObject().put("id", id).put("name", id).put("lat", lat).put("lng", 74.36)
+        fun names() = JSONArray(MasjidQuiet.state(c)["list"] as String).let { a -> List(a.length()) { a.getJSONObject(it) } }.associate { it.getString("id") to it.optBoolean("off") }
+        MasjidQuiet.keep(c, at(31.7), listOf(m("n", 31.7)))
+        assertEquals(mapOf("own-1" to false, "n" to false, "b" to true), names())
+        MasjidQuiet.keep(c, at(31.53), listOf(m("google-b", 31.5301))) // the same one, from another map
+        assertEquals(mapOf("own-1" to false, "google-b" to true), names())
+    }
+
+    @Test fun `what Google answers`() {
+        val l = GoogleMasjids.read("""{"places":[{"id":"x","location":{"latitude":24.7,"longitude":46.7},"displayName":{"text":"مسجد النور","languageCode":"ar"}},{"id":"y","location":{"latitude":24.71,"longitude":46.7}}]}""")
+        assertEquals(listOf("مسجد النور", ""), l.map { it.getString("name") })
+        assertEquals("google-x", l[0].getString("id"))
+        assertEquals(0, GoogleMasjids.read("{}").size)
     }
 
     private fun window(from: Long, to: Long) = System.currentTimeMillis().let { prefs.edit().putString("windows", "[[${it + from * 60_000},${it + to * 60_000}]]").commit() }
@@ -109,15 +187,13 @@ class MasjidQuietTest {
         assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
     }
 
-    @Test fun `the nearer a masjid the more often it looks, slower inside, and not at all between prayers`() {
-        window(-10, 50)
-        prefs.edit().putString("at", "31.52,74.36").commit()
-        MasjidQuiet.fix(c, at(31.50))
-        assertEquals(60_000L, MasjidQuiet.pace(c))
+    @Test fun `looks closely only near a masjid and while moving, slower inside, and not at all between prayers`() {
         MasjidQuiet.fix(c, at(31.515)) // 555 m
-        assertEquals(20_000L, MasjidQuiet.pace(c))
+        assertEquals(null, MasjidQuiet.pace(c))
         MasjidQuiet.fix(c, at(31.518)) // 222 m
         assertEquals(5000L, MasjidQuiet.pace(c))
+        rested(4) // sitting at home
+        assertEquals(null, MasjidQuiet.pace(c))
         look(31.5202)
         assertEquals(15_000L, MasjidQuiet.pace(c))
         MasjidQuiet.fix(c, at(31.5225)) // gone? look closely
@@ -127,7 +203,26 @@ class MasjidQuietTest {
         window(30, 90)
         assertEquals(null, MasjidQuiet.pace(c))
         prefs.edit().putStringSet("inside", setOf("a")).commit()
-        assertEquals(30_000L, MasjidQuiet.pace(c))
+        assertEquals(15_000L, MasjidQuiet.pace(c))
+    }
+
+    @Test fun `at home near a masjid it stays asleep, walking there wakes it`() {
+        fun near(lat: Double): Boolean { call("placed", at(lat)); return MasjidQuiet.approaching(c, at(lat)) }
+        assertEquals(false, near(31.5185)) // 167 m: home
+        assertEquals(false, near(31.5186))
+        assertEquals(true, near(31.5193))
+        assertEquals(true, near(31.5202))
+        assertEquals(false, near(31.51))
+    }
+
+    @Test fun `walking past for more than a minute is not a visit`() {
+        prefs.edit().putString("entered", JSONObject().put("a", System.currentTimeMillis() - 70_000L).toString()).commit()
+        MasjidQuiet.fix(c, at(31.5195))
+        MasjidQuiet.fix(c, at(31.5202))
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+        rested(2)
+        MasjidQuiet.fix(c, at(31.5202))
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
     }
 
     @Test fun `a minute inside the circle makes it quiet, passing by does not, one stray reading does not end it`() {
@@ -141,6 +236,7 @@ class MasjidQuietTest {
         MasjidQuiet.fix(c, at(31.5202))
         assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
         entered(61)
+        rested(2)
         MasjidQuiet.fix(c, at(31.5202))
         assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
         MasjidQuiet.fix(c, at(31.5225))
@@ -181,11 +277,11 @@ class MasjidQuietTest {
 
     @Test fun `a leaving that was missed does not block the next masjid, nor the same one later`() {
         prefs.edit().putStringSet("inside", setOf("a")).putString("visits", """[{"name":"A","in":${System.currentTimeMillis() - 5 * 3600_000L},"how":"vibrate"}]""").commit()
-        call("arrive", listOf("b"), null)
+        call("arrive", listOf("b"), null, false)
         assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
         look(31.525)
         prefs.edit().putStringSet("inside", setOf("a")).commit() // left over, with no visit going on
-        call("arrive", listOf("a"), null)
+        call("arrive", listOf("a"), null, false)
         assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
         assertEquals(3, visits().length())
     }
@@ -201,7 +297,7 @@ class MasjidQuietTest {
         look(31.5202)
         MasjidQuiet.undo(c)
         look(31.5202)
-        call("arrive", listOf("b"), null) // an overlapping circle
+        call("arrive", listOf("b"), null, false) // an overlapping circle
         assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
         look(31.56)
         look(31.53)

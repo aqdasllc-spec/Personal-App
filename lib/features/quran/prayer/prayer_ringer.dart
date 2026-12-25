@@ -5,11 +5,13 @@ import 'dart:io';
 import 'package:alarm/alarm.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../planner/domain/reminders.dart';
+import 'mp3.dart';
 import 'wav.dart';
 
 /// Words in Urdu (Arabic) script need an Urdu voice.
@@ -186,14 +188,17 @@ class AlarmRinger implements PrayerRinger {
   Future<(String?, String?)> _audioFor(Reminder r, Directory docs) async {
     final sound = r.sound;
     if (sound != null) {
-      if (sound.startsWith('assets/')) return (sound, null); // comes with the app
-      if (await File('${docs.path}/$sound').exists()) return (sound, null);
+      final own = File('${docs.path}/$sound'), ours = sound.startsWith('assets/'); // comes with the app
+      if (ours || await own.exists()) {
+        if (r.insistent || r.times < 2) return (sound, null);
+        final twice = await _twice(sound, docs, () async => ours ? (await rootBundle.load(sound)).buffer.asUint8List() : await own.readAsBytes());
+        return (twice ?? sound, twice == null ? 'Only MP3 and WAV files can ring twice, so your sound plays once. Choose “Until I stop it”, or an MP3 file.' : null);
+      }
       return (null, 'Your sound file is missing; the phone\'s alarm sound is used instead. Choose it again.');
     }
     final words = r.speech;
     if (words == null || words.trim().isEmpty) return (null, null);
-    final first = !r.payload.startsWith('prayer-again');
-    final times = first ? 3 : 2;
+    final times = r.insistent ? 1 : r.times;
     final name = sha1.convert(utf8.encode('v1|$times|$words')).toString().substring(0, 20);
     final rel = '$_voiceDir/$name.wav';
     final file = File('${docs.path}/$rel');
@@ -213,6 +218,26 @@ class AlarmRinger implements PrayerRinger {
       await raw.delete();
     }
     return (rel, null);
+  }
+
+  /// The alarm plays a file once or for ever: for twice, a file with the sound two times in it.
+  Future<String?> _twice(String sound, Directory docs, Future<Uint8List> Function() read) async {
+    final name = sha1.convert(utf8.encode('twice|$sound')).toString().substring(0, 20);
+    for (final ext in const ['mp3', 'wav']) {
+      if (await File('${docs.path}/$_voiceDir/$name.$ext').exists()) return '$_voiceDir/$name.$ext';
+    }
+    try {
+      final b = await read(), pcm = readWav(b), out = pcm == null ? repeatMp3(b, 2) : repeatWithGaps(pcm, times: 2);
+      if (out == null) return null;
+      final rel = '$_voiceDir/$name.${pcm == null ? 'mp3' : 'wav'}', part = File('${docs.path}/$rel.part');
+      await part.parent.create(recursive: true);
+      await part.writeAsBytes(out, flush: true);
+      await part.rename('${docs.path}/$rel');
+      return rel;
+    } catch (e) {
+      debugPrint('The sound could not be doubled: $e');
+      return null;
+    }
   }
 
   AlarmSettings _settings(Reminder r, String? audio) {
@@ -296,7 +321,7 @@ class AlarmRinger implements PrayerRinger {
     try {
       final docs = await _documents();
       final (audio, problem) = await _audioFor(r, docs);
-      await Alarm.set(alarmSettings: _settings(Reminder(id: prayerTestAlarmId, at: r.at, title: r.title, body: r.body, payload: r.payload, tone: r.tone, insistent: r.insistent, speech: r.speech, sound: r.sound), audio));
+      await Alarm.set(alarmSettings: _settings(Reminder(id: prayerTestAlarmId, at: r.at, title: r.title, body: r.body, payload: r.payload, tone: r.tone, insistent: r.insistent, times: r.times, speech: r.speech, sound: r.sound), audio));
       return RingResult(problem: problem);
     } catch (e) {
       debugPrint('Could not ring the test alarm: $e');
