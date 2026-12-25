@@ -49,9 +49,13 @@ object MasjidQuiet {
     private const val SEARCH_METRES = 6000
     private const val STAY_MS = 60_000 // passing by is not a visit
     private const val MAX = 90 // Android allows an app 100
-    private const val CHANNEL = "masjid_quiet"
-    private const val WATCH = "masjid_watch"
-    private const val NOTE = 0x3a51d
+    private const val OLD_CHANNEL = "masjid_quiet"
+    private const val VISIT = "masjid_visit" // arriving and leaving: shown at once, with a short buzz and no sound
+    private const val WATCH = "masjid_watch" // everything else: silently
+    const val NOTE = 0x3a51e // one place for watching and for the visit, shared with MasjidWatch
+    private const val NOTE_LEFT = 0x3a51d
+    private const val BACK_MS = 10 * 60_000L // back at the same masjid this soon: the same visit
+    private const val JUMUAH_MS = 30 * 60_000L // later than this the Friday note comes silently
     private const val HOLD_MS = 90 * 60_000L
     private const val VISITS = 200
     private const val FRESH_MS = 10 * 60_000L
@@ -62,11 +66,13 @@ object MasjidQuiet {
     const val STAYED = "app.auraaq.MASJID_STAYED"
     const val AGAIN = "app.auraaq.MASJID_WATCH_AGAIN"
     const val TICK = "app.auraaq.MASJID_LOOK"
+    private const val DAY_MS = 24 * 60 * 60_000L
     private const val TICK_MS = 4 * 60_000L
     private const val LONG_MS = 3 * 60 * 60_000L // no stay is longer: the leaving was missed
     private const val AGAIN_MS = 60 * 60_000L
     private const val RETRY_MS = 15 * 60_000L
     private const val MARGIN = 50f
+    private const val FIXED_MS = 90_000L
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun granted(c: Context, p: String) = c.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
@@ -93,6 +99,7 @@ object MasjidQuiet {
             "fine" to fine(c),
             "background" to background(c),
             "policy" to notes(c).isNotificationPolicyAccessGranted,
+            "notes" to (Build.VERSION.SDK_INT < 24 || notes(c).areNotificationsEnabled()),
             "quietAt" to p.getString("quietAt", null),
             "watch" to p.getString("watch", ""),
             "allDay" to p.getBoolean("allDay", false),
@@ -134,12 +141,12 @@ object MasjidQuiet {
 
     fun setOff(c: Context, id: String, off: Boolean) {
         save(c, list(c).onEach { if (it.getString("id") == id) it.put("off", off) })
-        if (off) leave(c, listOf(id))
+        if (off) leave(c, listOf(id), say = false)
         register(c)
     }
 
     fun remove(c: Context, id: String) {
-        leave(c, listOf(id))
+        leave(c, listOf(id), say = false)
         save(c, list(c).filter { it.getString("id") != id })
         register(c)
     }
@@ -211,9 +218,9 @@ object MasjidQuiet {
         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0),
     )
 
-    /** The times to watch, [start, end] pairs, soonest first. */
+    /** The times to watch, [start, end, 1 on Friday noon], soonest first. */
     private fun windows(c: Context): List<LongArray> = try {
-        JSONArray(prefs(c).getString("windows", "[]")).let { a -> List(a.length()) { i -> a.getJSONArray(i).let { longArrayOf(it.getLong(0), it.getLong(1)) } } }
+        JSONArray(prefs(c).getString("windows", "[]")).let { a -> List(a.length()) { i -> a.getJSONArray(i).let { longArrayOf(it.getLong(0), it.getLong(1), it.optLong(2)) } } }
     } catch (e: Exception) {
         emptyList()
     }.filter { it[1] > System.currentTimeMillis() }
@@ -247,9 +254,14 @@ object MasjidQuiet {
     private var searched = 0L
     private var outs = 0
 
+    /** When [fix] last ran. While it does, only it may end a visit: it asks several times, everyone else only once. */
+    private var fixed = -FIXED_MS
+    private fun fixing() = SystemClock.elapsedRealtime() - fixed < FIXED_MS
+
     /** One of the looks of [MasjidWatch]. */
     fun fix(c: Context, l: Location) {
         seen = l
+        fixed = SystemClock.elapsedRealtime()
         nearest = list(c).filter { !it.optBoolean("off") }.minOfOrNull { metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) } ?: Float.MAX_VALUE
         look(c, l, wait = true, often = true)
         val all = entered(c)
@@ -271,23 +283,76 @@ object MasjidQuiet {
         }
     }
 
-    /** What Android shows while the phone looks for a masjid. */
-    fun watchNote(c: Context): android.app.Notification {
-        if (Build.VERSION.SDK_INT >= 26) notes(c).createNotificationChannel(NotificationChannel(WATCH, "Looking for a masjid", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+    private fun channels(c: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val n = notes(c)
+        n.deleteNotificationChannel(OLD_CHANNEL)
+        n.createNotificationChannel(NotificationChannel(WATCH, "Watching for a masjid", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+        n.createNotificationChannel(NotificationChannel(VISIT, "Arriving at and leaving a masjid", NotificationManager.IMPORTANCE_HIGH).apply {
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 200)
+        })
+    }
+
+    private fun note(c: Context, loud: Boolean, title: String, text: String): android.app.Notification.Builder {
+        channels(c)
         val open = c.packageManager.getLaunchIntentForPackage(c.packageName)?.let { PendingIntent.getActivity(c, 2, it, PendingIntent.FLAG_IMMUTABLE) }
-        val end = windows(c).firstOrNull()?.takeIf { it[0] <= System.currentTimeMillis() }?.get(1)
-        val until = if (end == null) "" else " until " + android.text.format.DateFormat.getTimeFormat(c).format(java.util.Date(end))
         @Suppress("DEPRECATION")
-        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, WATCH) else android.app.Notification.Builder(c)
-        return b.setSmallIcon(R.drawable.ic_stat_auraaq).setContentTitle("Quiet at the masjid is on$until").setContentText("Your phone goes quiet when you reach a masjid.").setContentIntent(open).setOngoing(true).build()
+        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, if (loud) VISIT else WATCH)
+        else android.app.Notification.Builder(c).setPriority(if (loud) android.app.Notification.PRIORITY_HIGH else android.app.Notification.PRIORITY_LOW)
+        return b.setSmallIcon(R.drawable.ic_stat_auraaq).setContentTitle(title).setContentText(text)
+            .setStyle(android.app.Notification.BigTextStyle().bigText(text)).setContentIntent(open).setOnlyAlertOnce(!loud)
+    }
+
+    private fun going(c: Context) = visits(c).lastOrNull()?.takeIf { !it.has("out") }
+    private fun placed(name: String?) = if (name.isNullOrBlank()) "the masjid" else name
+
+    /** The one note that stays: the visit while there is one, else the watching. [loud] only when something happened. */
+    private fun standing(c: Context, loud: Boolean): android.app.Notification {
+        val visit = going(c)
+        if (inside(c).isNotEmpty() && visit != null) {
+            val how = visit.optString("how")
+            val quiet = prefs(c).getString("quietAt", null) != null
+            val text = when {
+                quiet -> "Your phone is on ${if (how == "silent") "silent" else "vibrate"}. The sound comes back by itself when you go out."
+                how == "refused" -> "Your phone is still loud: it did not let Auraaq turn the sound off. Open Prayer times, Masjid to allow it."
+                how == "already" -> "Your phone was already quiet, so nothing was changed."
+                else -> "The sound is on, as you asked, for this visit."
+            }
+            val b = note(c, loud, "You are at ${placed(visit.optString("name"))}", text).setOngoing(true)
+            if (quiet) {
+                val back = PendingIntent.getBroadcast(c, 3, Intent(c, MasjidReceiver::class.java).setAction(UNDO), PendingIntent.FLAG_IMMUTABLE)
+                @Suppress("DEPRECATION")
+                b.addAction(0, "Sound on now", back)
+            }
+            return b.build()
+        }
+        val w = windows(c).firstOrNull()?.takeIf { it[0] <= System.currentTimeMillis() }
+        val until = if (w == null) "" else " until " + android.text.format.DateFormat.getTimeFormat(c).format(java.util.Date(w[1]))
+        return if (w != null && w[2] == 1L) note(c, loud, "Jumu'ah Mubarak", "Watching for your masjid$until. Your phone goes quiet when you arrive.").setOngoing(true).build()
+        else note(c, loud, "Watching for a masjid$until", "Your phone goes quiet when you arrive.").setOngoing(true).build()
+    }
+
+    /** For [MasjidWatch], which Android lets run only with a note. On Friday it says once that the watching has begun. */
+    fun watchNote(c: Context): android.app.Notification {
+        val now = System.currentTimeMillis()
+        val friday = windows(c).firstOrNull()?.takeIf { it[2] == 1L && it[0] <= now }
+        val first = friday != null && inside(c).isEmpty() && prefs(c).getLong("friday", 0) / DAY_MS != friday[0] / DAY_MS
+        if (first) prefs(c).edit().putLong("friday", friday!![0]).apply()
+        return standing(c, loud = first && now - friday!![0] < JUMUAH_MS)
+    }
+
+    /** Brings the standing note up to date, or takes it away. */
+    private fun show(c: Context, loud: Boolean = false) {
+        if ((inside(c).isNotEmpty() && going(c) != null) || MasjidWatch.on) notes(c).notify(NOTE, standing(c, loud)) else notes(c).cancel(NOTE)
     }
 
     /** A look around prayer time, every few minutes until the hour is over and the masjid is left. */
     @SuppressLint("MissingPermission")
     fun tick(c: Context, finished: () -> Unit) {
         if (!prefs(c).getBoolean("enabled", false) || !fine(c) || !background(c)) return finished()
-        val going = visits(c).lastOrNull()?.takeIf { !it.has("out") }
-        if (inside(c).isNotEmpty() && (going == null || System.currentTimeMillis() - going.getLong("in") > LONG_MS)) leave(c, inside(c).toList())
+        if (inside(c).isNotEmpty() && going(c) == null) leave(c, inside(c).toList())
         if (!watchNow(c)) {
             register(c)
             return finished()
@@ -297,6 +362,8 @@ object MasjidQuiet {
             .addOnCompleteListener {
                 val l = if (it.isSuccessful) it.result else null
                 val at = prefs(c).getString("at", null)?.split(",")?.mapNotNull { x -> x.toDoubleOrNull() }?.takeIf { x -> x.size == 2 }
+                // so long, and no place to be had: the leaving was missed. With a place, look() knows better
+                if (l == null && (going(c)?.let { v -> System.currentTimeMillis() - v.getLong("in") > LONG_MS } == true)) leave(c, inside(c).toList())
                 if (l != null) look(c, l, wait = true)
                 if (l != null && (at == null || metres(l.latitude, l.longitude, at[0], at[1]) > AREA_METRES)) findAround(c, l) { finished() } // somewhere new
                 else {
@@ -314,7 +381,7 @@ object MasjidQuiet {
         // a masjid that is no longer watched can never report the leaving: without this the phone would believe it is
         // still there, and take no other masjid for an arrival
         val known = list(c).filter { !it.optBoolean("off") }.map { it.getString("id") }.toSet()
-        leave(c, (inside(c) - known).toList())
+        leave(c, (inside(c) - known).toList(), say = false)
         client.removeGeofences(watcher(c)).addOnCompleteListener {
             if (!p.getBoolean("enabled", false) || !fine(c) || !background(c)) {
                 p.edit().putString("watch", "").apply()
@@ -379,7 +446,7 @@ object MasjidQuiet {
         val gone = inside(c).filter { (far[it] ?: Float.MAX_VALUE) - l.accuracy > r + MARGIN }
         // one stray reading indoors must not bring the sound back in the prayer: several in a row say it
         outs = if (gone.isEmpty()) 0 else outs + 1
-        if (!often || outs >= 4) {
+        if (!(often || (fixing() && !here)) || outs >= 4) {
             leave(c, gone)
             outs = 0
         }
@@ -442,7 +509,7 @@ object MasjidQuiet {
                 val l = e.triggeringLocation
                 val r = prefs(c).getInt("radius", 100)
                 val still = if (l == null) emptySet() else list(c).filter { metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) + l.accuracy <= r }.map { it.getString("id") }.toSet()
-                leave(c, ids.filter { it != AREA && it !in still })
+                if (!fixing()) leave(c, ids.filter { it != AREA && it !in still }) // else MasjidWatch makes sure first
                 if (AREA in ids && l != null) return findAround(c, l) { finished() } // somewhere new: which masjids are here?
             }
         }
@@ -456,20 +523,37 @@ object MasjidQuiet {
     private fun arrive(c: Context, ids: List<String>, at: Location?) {
         if (ids.isEmpty()) return
         val p = prefs(c)
+        val all = list(c)
+        val now = System.currentTimeMillis()
         if (inside(c).isNotEmpty()) {
-            val going = visits(c).lastOrNull()?.takeIf { !it.has("out") }
-            if (going == null || System.currentTimeMillis() - going.getLong("in") > LONG_MS) leave(c, inside(c).toList())
+            // was the leaving of the last one missed?
+            val old = going(c)
+            val r = p.getInt("radius", 100)
+            val far = at != null && all.filter { it.getString("id") in inside(c) }.none { metres(at.latitude, at.longitude, it.getDouble("lat"), it.getDouble("lng")) - at.accuracy <= r + MARGIN }
+            val long = old != null && now - old.getLong("in") > LONG_MS && (ids.none { it in inside(c) } || (p.getString("quietAt", null) == null && !p.getBoolean("undone", false)))
+            if (old == null || far || long) leave(c, inside(c).toList(), say = false)
         }
         val before = inside(c)
         val waiting = entered(c).also { e -> ids.forEach { e.remove(it) } }
         p.edit().putStringSet("inside", before + ids).putString("entered", waiting.toString()).apply()
-        if (before.containsAll(ids)) return
-        // circles can overlap: one visit, as long as the phone is quiet or its owner wanted the sound
-        if (before.isNotEmpty() && (p.getBoolean("undone", false) || audio(c).ringerMode != AudioManager.RINGER_MODE_NORMAL)) return
+        if (before.isNotEmpty()) return // circles can overlap: one visit, one message, and the sound stays as its owner set it
         // circles can overlap: the nearest one is meant
-        val known = list(c).filter { it.getString("id") in ids }
+        val known = all.filter { it.getString("id") in ids }
         val named = (if (at == null) known.firstOrNull() else known.minByOrNull { metres(at.latitude, at.longitude, it.getDouble("lat"), it.getDouble("lng")) })?.optString("name").orEmpty()
-        logArrival(c, named, goQuiet(c, named.ifBlank { "the masjid" }))
+        notes(c).cancel(NOTE_LEFT)
+        val log = visits(c)
+        val last = log.lastOrNull()
+        if (last != null && last.has("out") && last.optString("name") == named && now - last.getLong("out") < BACK_MS) {
+            // out for a moment, or the phone was mistaken: the same visit goes on, without another message
+            last.remove("out")
+            p.edit().putLong("resumed", now).apply()
+            saveVisits(c, log)
+            if (!p.getBoolean("undone", false)) goQuiet(c, named)
+            return show(c)
+        }
+        p.edit().remove("undone").remove("resumed").apply()
+        logArrival(c, named, goQuiet(c, named))
+        show(c, loud = true)
     }
 
     /** Returns what was done, for the log. */
@@ -483,17 +567,11 @@ object MasjidQuiet {
         try {
             a.ringerMode = mode
         } catch (e: SecurityException) {
-            return refused(c, name)
+            return "refused"
         }
-        if (a.ringerMode == AudioManager.RINGER_MODE_NORMAL) return refused(c, name) // some phones just ignore it
-        p.edit().putString("quietAt", name).putInt("mode", mode).apply()
-        tell(c, if (silent) "Phone is silent" else "Phone is on vibrate", "At $name. Your sound comes back when you leave.")
+        if (a.ringerMode == AudioManager.RINGER_MODE_NORMAL) return "refused" // some phones just ignore it
+        p.edit().putString("quietAt", placed(name)).putInt("mode", mode).apply()
         return if (silent) "silent" else "vibrate"
-    }
-
-    private fun refused(c: Context, name: String): String {
-        tell(c, "Your phone is still loud", "It did not let Auraaq turn the sound off at $name. Open Auraaq, Prayer times, Masjid to allow it.", undo = false)
-        return "refused"
     }
 
     /** "Try it now": quiet for five seconds. [done] gets null, "already" quiet, or "refused". */
@@ -523,7 +601,8 @@ object MasjidQuiet {
         soundBack(c)
     }
 
-    private fun leave(c: Context, ids: List<String>) {
+    /** [say]: tell that the sound is back. Not when its owner did it in the app, or is at the next masjid already. */
+    private fun leave(c: Context, ids: List<String>, say: Boolean = true) {
         val waiting = entered(c)
         if (ids.any { waiting.has(it) }) {
             ids.forEach { waiting.remove(it) }
@@ -534,10 +613,26 @@ object MasjidQuiet {
         val now = before - ids.toSet()
         prefs(c).edit().putStringSet("inside", now).apply()
         if (now.isEmpty()) {
-            prefs(c).edit().remove("undone").apply()
+            val visit = going(c)
+            val wasQuiet = prefs(c).getString("quietAt", null) != null
             saveVisits(c, closed(c))
             soundBack(c)
+            if (say && visit != null) sayLeft(c, visit, wasQuiet)
         }
+    }
+
+    private fun sayLeft(c: Context, visit: JSONObject, wasQuiet: Boolean) {
+        val loudNow = audio(c).ringerMode == AudioManager.RINGER_MODE_NORMAL
+        val text = when {
+            wasQuiet && loudNow -> "Your phone's sound is back to normal. May Allah accept your prayer."
+            !loudNow -> "Your phone is still quiet, as you had set it yourself."
+            else -> return // it was loud all the time: nothing to tell
+        }
+        // going in and out: the first message was enough
+        val again = System.currentTimeMillis() - prefs(c).getLong("resumed", 0) < BACK_MS
+        val b = note(c, !again, "You have left ${placed(visit.optString("name"))}", text).setAutoCancel(true)
+        if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(60 * 60_000L)
+        notes(c).notify(NOTE_LEFT, b.build())
     }
 
     /** Gives the sound back, unless someone changed it since. */
@@ -551,7 +646,7 @@ object MasjidQuiet {
             }
             p.edit().remove("quietAt").remove("mode").apply()
         }
-        notes(c).cancel(NOTE)
+        show(c)
         adhanBack(c)
     }
 
@@ -594,17 +689,6 @@ object MasjidQuiet {
         }
         Unit
     } catch (_: Exception) {
-    }
-
-    private fun tell(c: Context, title: String, text: String, undo: Boolean = true) {
-        val n = notes(c)
-        if (Build.VERSION.SDK_INT >= 26) n.createNotificationChannel(NotificationChannel(CHANNEL, "Quiet at the masjid", NotificationManager.IMPORTANCE_LOW))
-        val open = c.packageManager.getLaunchIntentForPackage(c.packageName)?.let { PendingIntent.getActivity(c, 2, it, PendingIntent.FLAG_IMMUTABLE) }
-        val back = PendingIntent.getBroadcast(c, 3, Intent(c, MasjidReceiver::class.java).setAction(UNDO), PendingIntent.FLAG_IMMUTABLE)
-        @Suppress("DEPRECATION")
-        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, CHANNEL) else android.app.Notification.Builder(c)
-        @Suppress("DEPRECATION")
-        n.notify(NOTE, b.setSmallIcon(R.drawable.ic_stat_auraaq).setContentTitle(title).setContentText(text).setStyle(android.app.Notification.BigTextStyle().bigText(text)).setContentIntent(open).apply { if (undo) addAction(0, "Sound on now", back) }.build())
     }
 }
 

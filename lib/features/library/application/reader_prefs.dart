@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -225,11 +226,25 @@ final readerPrefsProvider =
 /// Keeps the screen on while reading. Overridden in tests.
 final screenAwakeProvider = Provider<void Function(bool on)>(
   (ref) => (on) {
-    try {
-      on ? WakelockPlus.enable() : WakelockPlus.disable();
-    } catch (_) {}
+    // a phone that refuses is no reason to stop reading or reciting
+    unawaited((on ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((Object _) {}));
   },
 );
+
+/// Several things can want the screen on (an open book, a recitation, self-scrolling): it may go off once none does.
+class ScreenHold {
+  ScreenHold(this._set);
+  final void Function(bool on) _set;
+  final _who = <String>{};
+
+  void call(String who, bool on) {
+    final had = _who.isNotEmpty;
+    on ? _who.add(who) : _who.remove(who);
+    if (_who.isNotEmpty != had) _set(_who.isNotEmpty);
+  }
+}
+
+final screenHoldProvider = Provider<ScreenHold>((ref) => ScreenHold(ref.watch(screenAwakeProvider)));
 
 /// Locks the screen orientation / hides the system bars while reading. Overridden in tests.
 abstract class ReaderSystem {

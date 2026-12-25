@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart' as ja;
 
 import '../../library/application/read_aloud.dart' show mediaControlsProvider;
+import '../../library/application/reader_prefs.dart' show screenHoldProvider;
 import '../data/quran_data.dart';
 import 'quran_downloads.dart';
 import 'quran_providers.dart';
@@ -20,6 +21,9 @@ abstract class AyahPlayer {
   Future<void> stop();
   Future<void> seekToIndex(int i);
   Stream<int?> get index;
+
+  /// How far the current file has played, 0 to 1.
+  double get progress;
   Stream<PlayerPhase> get phase;
   Future<void> dispose();
 }
@@ -61,6 +65,12 @@ class JustAudioAyahPlayer implements AyahPlayer {
   Future<void> stop() => _p.stop();
   @override
   Future<void> seekToIndex(int i) => _p.seek(Duration.zero, index: i);
+  @override
+  double get progress {
+    final d = _p.duration?.inMilliseconds ?? 0;
+    return d == 0 ? 0 : (_p.position.inMilliseconds / d).clamp(0, 1).toDouble();
+  }
+
   @override
   Stream<int?> get index => _p.currentIndexStream;
   @override
@@ -170,7 +180,13 @@ class QuranAudio extends Notifier<QuranAudioState> {
 
   @override
   QuranAudioState build() {
-    ref.onDispose(_release);
+    // while it recites the screen stays on; paused or finished, the phone's own time applies again
+    final hold = ref.read(screenHoldProvider);
+    listenSelf((_, s) => hold('recitation', s.surah != null && s.playing));
+    ref.onDispose(() {
+      hold('recitation', false);
+      _release();
+    });
     return const QuranAudioState();
   }
 
@@ -288,6 +304,9 @@ class QuranAudio extends Notifier<QuranAudioState> {
 
   /// Position (in the whole Quran) of the ayah being recited, or null.
   int? get position => _queue.isEmpty || _index >= _queue.length ? null : _queue[_index].pos;
+
+  /// How far the reciter is in the current ayah, 0 to 1 (1 while its translation is spoken).
+  double get progress => _queue.isEmpty || _index >= _queue.length ? 0 : (_queue[_index].translation || _queue[_index].silence ? 1 : _player?.progress ?? 0);
 
   Future<void> pause() async => _player?.pause();
   Future<void> resume() async => _player?.play();

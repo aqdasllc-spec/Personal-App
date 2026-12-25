@@ -218,6 +218,17 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
               ),
             if (s.enabled && !s.policy && s.visits.firstOrNull?.how == 'refused' && !s.silent)
               LinkRow(key: const Key('masjid-policy-refused'), icon: Icons.do_not_disturb_on_outlined, title: 'Allow Do Not Disturb access', subtitle: 'Your phone did not let Auraaq turn the sound off', alert: true, onTap: _n.askPolicy),
+            if (s.enabled && !s.notes)
+              LinkRow(
+                key: const Key('masjid-notes'),
+                icon: Icons.notifications_off_outlined,
+                title: 'Allow notifications',
+                subtitle: 'Without them you get no message on arriving and leaving',
+                alert: true,
+                onTap: () async {
+                  await ref.read(batteryPortProvider).openAppSettings();
+                },
+              ),
             if (s.enabled && ref.watch(batteryUnrestrictedProvider).value == false)
               LinkRow(
                 key: const Key('masjid-battery'),
@@ -344,7 +355,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
             ],
           ),
           Text(
-            '${s.allDay ? '' : 'For about an hour from each adhan (on Friday around the khutbah), and until you leave the masjid, it checks where you are: every 5 seconds near a masjid, once a minute when you are far. A small notification shows while it does. Between prayers nothing runs, and visits are not noticed.\n\n'}In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
+            '${s.allDay ? '' : 'For about an hour from each adhan (on Friday from 11 to 2), and until you leave the masjid, it checks where you are: every 5 seconds near a masjid, once a minute when you are far. A small silent notification shows while it does. You get one message when you arrive and one when you leave. Between prayers nothing runs, and visits are not noticed.\n\n'}In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
             'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\nMasjids: © OpenStreetMap contributors.',
             style: t.bodySmall?.copyWith(color: c.textMuted),
           ),

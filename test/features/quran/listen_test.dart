@@ -110,4 +110,79 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('Tilawat opened during a recitation goes to that ayah; dragging frees the page; the screen stays on only while it plays', (t) async {
+    t.view.physicalSize = const Size(411, 890);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final env = await TestEnv.create();
+    addTearDown(env.db.close);
+    await t.pumpWidget(env.app);
+    await wait(t, 14);
+    await t.ensureVisible(find.byKey(const Key('quran-open')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('quran-open')));
+    await wait(t, 10);
+    await t.tap(find.byKey(const Key('surah-2')));
+    await wait(t, 8);
+    await t.tap(find.byKey(const Key('surah-listen')));
+    await wait(t, 4);
+    expect(env.awake.last, isTrue, reason: 'reciting');
+    for (var i = 0; i < 29; i++) {
+      env.ayahPlayer.finishCurrent();
+    }
+    await wait(t, 6);
+    final queue = env.ayahPlayer.queue;
+    await t.tap(find.byKey(const Key('tilawat-open')));
+    await wait(t, 14);
+    expect(env.ayahPlayer.queue, same(queue), reason: 'the recitation goes on');
+    final q = (await t.runAsync(loadQuranAsset))!.view(script: QuranScript.indopak);
+    final lit = find.byWidgetPredicate((w) {
+      if (w is! RichText) return false;
+      var found = false;
+      w.text.visitChildren((s) {
+        if (s is TextSpan && s.style?.backgroundColor != null && s.text == q.arabic[q.indexOf(2, 30)]) found = true;
+        return !found;
+      });
+      return found;
+    });
+    expect(lit, findsOneWidget);
+    // the controls went away; a tap brings them back
+    Future<void> controls() async {
+      if (find.byKey(const Key('tilawat-listen')).hitTestable().evaluate().isEmpty) {
+        await t.tapAt(const Offset(200, 450));
+        await wait(t, 4);
+      }
+    }
+
+    await controls();
+    expect(find.byKey(const Key('tilawat-with-reciter')), findsOneWidget);
+    await t.dragFrom(const Offset(200, 500), const Offset(0, -200));
+    await wait(t, 4);
+    expect(find.byKey(const Key('tilawat-rejoin')), findsOneWidget);
+    expect(env.ayahPlayer.playing, isTrue);
+    await t.tap(find.byKey(const Key('tilawat-rejoin')));
+    await wait(t, 8);
+    expect(find.byKey(const Key('tilawat-rejoin')), findsNothing);
+
+    // own speed: the recitation goes on, the page has its own pace
+    await controls();
+    await t.tap(find.byKey(const Key('tilawat-play')));
+    await wait(t, 4);
+    expect(find.byKey(const Key('tilawat-speed')), findsOneWidget);
+    expect(env.ayahPlayer.playing, isTrue);
+    await controls();
+    await t.tap(find.byKey(const Key('tilawat-play')));
+    await wait(t, 4);
+    expect(env.awake.last, isTrue, reason: 'still reciting');
+    await t.tap(find.byKey(const Key('tilawat-listen'))); // back to the reciter
+    await wait(t, 4);
+    await controls();
+    await t.tap(find.byKey(const Key('tilawat-listen')));
+    await wait(t, 2);
+    expect(env.ayahPlayer.playing, isFalse);
+    expect(env.awake.last, isFalse, reason: 'only reading: the phone may switch the screen off');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  });
 }

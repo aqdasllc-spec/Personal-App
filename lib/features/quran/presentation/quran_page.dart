@@ -502,7 +502,7 @@ class _SurahPageState extends ConsumerState<SurahPage> {
                 key: const Key('tilawat-open'),
                 tooltip: 'Tilawat mode: full screen, scrolls by itself',
                 icon: const Icon(Icons.chrome_reader_mode_outlined),
-                onPressed: () => context.push('${Routes.quran}/${s.number}/tilawat?ayah=${_firstVisibleAyah() ?? 1}'),
+                onPressed: () => context.push('${Routes.quran}/${s.number}/tilawat?ayah=${(mine ? audio.ayah : null) ?? _firstVisibleAyah() ?? 1}'),
               ),
               PopupMenuButton<String>(
                 key: const Key('surah-more'),

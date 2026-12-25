@@ -36,6 +36,63 @@ class MasjidQuietTest {
         val list = JSONArray(listOf(JSONObject("""{"id":"a","name":"A","lat":31.52,"lng":74.36}"""), JSONObject("""{"id":"b","name":"B","lat":31.53,"lng":74.36}""")))
         prefs.edit().clear().putBoolean("enabled", true).putInt("radius", 100).putString("list", list.toString()).commit()
         audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+        MasjidQuiet::class.java.getDeclaredField("fixed").apply { isAccessible = true }.setLong(MasjidQuiet, -90_000L)
+        MasjidQuiet::class.java.getDeclaredField("outs").apply { isAccessible = true }.setInt(MasjidQuiet, 0)
+    }
+
+    private val notes get() = shadowOf(c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
+    private fun title(n: android.app.Notification?) = n?.extras?.getString("android.title")
+    private val visitNote get() = notes.getNotification(0x3a51e)
+    private val leftNote get() = notes.getNotification(0x3a51d)
+
+    @Test fun `one message on arriving and one on leaving`() {
+        look(31.5202)
+        assertEquals("You are at A", title(visitNote))
+        assertEquals("masjid_visit", visitNote.channelId)
+        look(31.5202)
+        look(31.525)
+        assertEquals(null, visitNote)
+        assertEquals("You have left A", title(leftNote))
+        assertEquals("masjid_visit", leftNote.channelId)
+    }
+
+    @Test fun `out for a moment is the same visit, without another loud message`() {
+        look(31.5202)
+        look(31.525)
+        look(31.5202)
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        assertEquals("masjid_watch", visitNote.channelId)
+        assertEquals(null, leftNote)
+        assertEquals(1, visits().length())
+        look(31.525)
+        assertEquals("masjid_watch", leftNote.channelId)
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+    }
+
+    @Test fun `sound on now also holds after a moment outside`() {
+        look(31.5202)
+        MasjidQuiet.undo(c)
+        look(31.525)
+        look(31.5202)
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+    }
+
+    @Test fun `while the phone watches closely, a single look elsewhere does not end the visit`() {
+        window(-10, 50)
+        look(31.5202)
+        MasjidQuiet.fix(c, at(31.5202))
+        look(31.5225)
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        assertEquals(null, leftNote)
+    }
+
+    @Test fun `Friday is announced once`() {
+        val now = System.currentTimeMillis()
+        prefs.edit().putString("windows", "[[${now - 60_000},${now + 3 * 3600_000},1]]").commit()
+        val first = MasjidQuiet.watchNote(c)
+        assertEquals("Jumu'ah Mubarak", title(first))
+        assertEquals("masjid_visit", first.channelId)
+        assertEquals("masjid_watch", MasjidQuiet.watchNote(c).channelId)
     }
 
     private fun window(from: Long, to: Long) = System.currentTimeMillis().let { prefs.edit().putString("windows", "[[${it + from * 60_000},${it + to * 60_000}]]").commit() }

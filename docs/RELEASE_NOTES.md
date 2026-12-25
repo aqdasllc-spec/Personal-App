@@ -2,6 +2,13 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.7.1
+
+- Quran: the screen stays on while it recites. When you only read, it goes off as your phone is set
+- Tilawat opens at the ayah being recited, lit up, and moves with the reciter. Drag to read elsewhere, or scroll at your own speed
+- Masjid: one message when you arrive and one when you leave, and no more repeats
+- On Friday it watches for your masjid from 11 to 2, and tells you once at 11
+
 ## 1.7.0
 
 - New Library: a desk. The book you are reading lies open at its page, your next books are in line, and finished ones stand on a shelf

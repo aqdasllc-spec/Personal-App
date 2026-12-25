@@ -5,7 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../library/application/reader_prefs.dart' show ReaderOrientation, ReaderSystem, readerSystemProvider, screenAwakeProvider;
+import '../../library/application/reader_prefs.dart' show ReaderOrientation, ReaderSystem, ScreenHold, readerSystemProvider, screenHoldProvider;
 import '../../settings/rotation.dart' show OrientationLock, RotationMode, orientationLockProvider, rotationProvider;
 import '../application/quran_audio.dart';
 import '../application/quran_providers.dart';
@@ -93,11 +93,23 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
   bool _following = false;
   int? _followedPos;
 
+  /// Goes back to the ayah being recited, and goes on following it.
+  void _rejoin(QuranData q) {
+    final pos = ref.read(quranAudioProvider.notifier).position;
+    if (_playing) _setPlaying(false); // the recitation sets the pace now
+    setState(() => _following = true);
+    if (pos == null) return;
+    _followedPos = pos;
+    _follow(q, pos);
+    _hideSoon();
+  }
+
   /// Starts (or pauses / resumes) the recitation from the page on screen to the end of its para.
   Future<void> _listen(QuranData q) async {
     final audio = ref.read(quranAudioProvider);
     final ctl = ref.read(quranAudioProvider.notifier);
-    if (_following && audio.active) {
+    if (audio.active) {
+      if (!_following) return _rejoin(q);
       await ctl.toggle();
       return;
     }
@@ -106,6 +118,7 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
     final (_, to) = q.paraRange(q.juzOf(s, a));
     if (_playing) _setPlaying(false); // the recitation sets the pace now
     setState(() => _following = true);
+    _hideSoon();
     await ctl.playRange(q, from, to);
   }
 
@@ -125,13 +138,16 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
     }
     final first = q.firstOnPage(page);
     final last = page == QuranData.pageCount ? q.ayahCount - 1 : q.firstOnPage(page + 1) - 1;
-    var before = 0, all = 0;
+    var before = 0.0;
+    var all = 0;
     for (var i = first; i <= last; i++) {
       if (i < pos) before += q.arabic[i].length;
+      // within a long ayah the page moves on with the reciter
+      if (i == pos) before += q.arabic[i].length * ref.read(quranAudioProvider.notifier).progress;
       all += q.arabic[i].length;
     }
     final top = box.localToGlobal(Offset.zero).dy;
-    final y = top + box.size.height * (all == 0 ? 0 : before / all); // where the ayah begins, about
+    final y = top + box.size.height * (all == 0 ? 0 : before / all); // where the reciter is, about
     final want = view * .3;
     if ((y - want).abs() < view * .2) return; // already well placed
     _scroll.animateTo(
@@ -143,7 +159,7 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
 
   // read while the page is alive: providers may not be read in dispose()
   late final ReaderSystem _sys;
-  late final void Function(bool) _awake;
+  late final ScreenHold _hold;
   late final OrientationLock _lock;
   late final RotationMode _appRotation;
   late final void Function((int, int)?) _setLastRead;
@@ -154,15 +170,24 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
   void initState() {
     super.initState();
     _sys = ref.read(readerSystemProvider);
-    _awake = ref.read(screenAwakeProvider);
+    _hold = ref.read(screenHoldProvider);
     _lock = ref.read(orientationLockProvider);
     _appRotation = ref.read(rotationProvider);
     _setLastRead = ref.read(quranLastReadProvider.notifier).set;
     _sawPage = ref.read(quranTodayProvider.notifier).saw;
     _sys.setImmersive(true);
     _sys.setOrientation(ref.read(tilawatProvider).orientation);
-    _awake(true);
-    _where = Timer.periodic(const Duration(milliseconds: 700), (_) => _findVisiblePage());
+    // opened while this surah is being recited: go on from there
+    final audio = ref.read(quranAudioProvider);
+    _following = audio.active && audio.surah == widget.surah;
+    if (_following) {
+      _hideSoon();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _keepUp());
+    }
+    _where = Timer.periodic(const Duration(milliseconds: 700), (_) {
+      _findVisiblePage();
+      _keepUp();
+    });
   }
 
   @override
@@ -172,10 +197,20 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
     _where?.cancel();
     _saveLastRead();
     _sys.setImmersive(false);
-    _awake(false);
+    _hold('tilawat', false);
     unawaited(_lock.apply(_appRotation)); // back to the app's own rotation choice
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// While following: the page keeps up with the reciter, also inside a long ayah.
+  void _keepUp() {
+    final q = _quran;
+    if (!mounted || !_following || _holding || q == null) return;
+    final pos = ref.read(quranAudioProvider.notifier).position;
+    if (pos == null || (pos == _followedPos && !ref.read(quranAudioProvider).playing)) return;
+    _followedPos = pos;
+    _follow(q, pos);
   }
 
   void _tick(Duration now) {
@@ -194,8 +229,13 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
     _scroll.jumpTo((p.pixels + step).clamp(p.minScrollExtent, p.maxScrollExtent));
   }
 
+  /// Scrolling at one's own speed. The screen stays on while it scrolls; reading by hand, the phone may switch it off.
   void _setPlaying(bool on) {
-    setState(() => _playing = on);
+    _hold('tilawat', on);
+    setState(() {
+      _playing = on;
+      if (on) _following = false; // one's own pace: a recitation goes on, but does not move the page
+    });
     if (on) {
       _last = Duration.zero;
       if (!_ticker.isActive) _ticker.start();
@@ -207,16 +247,19 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
     }
   }
 
+  /// The page moves by itself: at its own speed, or with the reciter.
+  bool get _moving => _playing || (_following && ref.read(quranAudioProvider).playing);
+
   void _hideSoon() {
     _hide?.cancel();
     _hide = Timer(const Duration(seconds: 3), () {
-      if (mounted && _playing) setState(() => _controls = false);
+      if (mounted && _moving) setState(() => _controls = false);
     });
   }
 
   void _toggleControls() {
     setState(() => _controls = !_controls);
-    if (_controls && _playing) _hideSoon();
+    if (_controls && _moving) _hideSoon();
   }
 
   /// The Mushaf page at the top of the screen.
@@ -257,7 +300,8 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
     final night = set.night;
     final audio = ref.watch(quranAudioProvider);
     final reciting = audio.active && !audio.translationTurn ? ref.read(quranAudioProvider.notifier).position : null;
-    ref.listen(quranAudioProvider, (_, a) {
+    ref.listen(quranAudioProvider, (was, a) {
+      if (_following && (was?.playing ?? false) && !a.playing && !_controls) setState(() => _controls = true);
       final q = ref.read(quranDataProvider).value;
       final pos = ref.read(quranAudioProvider.notifier).position;
       if (!_following || q == null || pos == null || pos == _followedPos) return;
@@ -286,7 +330,7 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
             soft: soft,
             translation: set.translation,
             urdu: ref.watch(translationModeProvider) != TranslationMode.english,
-            reciting: _following ? reciting : null,
+            reciting: reciting,
           );
           return Stack(
             children: [
@@ -295,6 +339,16 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                 onPointerDown: (e) {
                   _holding = true;
                   _down = (e.position, DateTime.now());
+                },
+                onPointerMove: (e) {
+                  final d = _down;
+                  // dragged away to read elsewhere: the recitation goes on, the page stays with the reader
+                  if (_following && d != null && (e.position - d.$1).distance > 24) {
+                    setState(() {
+                      _following = false;
+                      _controls = true;
+                    });
+                  }
                 },
                 onPointerUp: (e) {
                   _holding = false;
@@ -349,11 +403,15 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                           children: [
                             Text(
                               'Tilawat · تلاوت',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(color: QuranColors.goldLight, fontWeight: FontWeight.w700),
                             ),
                             Text(
                               _whereText(q),
                               key: const Key('tilawat-where'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(color: QuranColors.creamMuted, fontSize: 12),
                             ),
                           ],
@@ -400,6 +458,22 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                   ),
                 ),
               ),
+              if (audio.active && !_following)
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 220),
+                  bottom: MediaQuery.paddingOf(context).bottom + (_controls ? 76 : 16),
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: FilledButton.icon(
+                      key: const Key('tilawat-rejoin'),
+                      style: FilledButton.styleFrom(backgroundColor: QuranColors.gold, foregroundColor: QuranColors.velvetDeep),
+                      icon: const Icon(Icons.my_location, size: 18),
+                      label: Text('Back to ${audio.surah}:${audio.ayah}'),
+                      onPressed: () => _rejoin(q),
+                    ),
+                  ),
+                ),
               // bottom bar: play / pause and speed
               AnimatedPositioned(
                 duration: const Duration(milliseconds: 220),
@@ -421,11 +495,34 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                       IconButton.filled(
                         key: const Key('tilawat-play'),
                         style: IconButton.styleFrom(backgroundColor: QuranColors.gold, foregroundColor: QuranColors.velvetDeep),
-                        tooltip: _playing ? 'Pause' : 'Scroll by itself',
+                        tooltip: _playing ? 'Pause' : (_following && audio.active ? 'Scroll at my own speed' : 'Scroll by itself'),
                         iconSize: 30,
                         icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
                         onPressed: () => _setPlaying(!_playing),
                       ),
+                      if (_following && audio.active) ...[
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'With the reciter',
+                                  key: const Key('tilawat-with-reciter'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: QuranColors.goldLight, fontWeight: FontWeight.w600),
+                                ),
+                                Text('${q.surah(audio.surah!).name} ${audio.surah}:${audio.ayah}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: QuranColors.creamMuted, fontSize: 12)),
+                              ],
+                            ),
+                          ),
+                        ),
+                        IconButton(color: QuranColors.goldLight, tooltip: 'Previous ayah', icon: const Icon(Icons.skip_previous), onPressed: ref.read(quranAudioProvider.notifier).previous),
+                        IconButton(color: QuranColors.goldLight, tooltip: 'Next ayah', icon: const Icon(Icons.skip_next), onPressed: ref.read(quranAudioProvider.notifier).next),
+                        IconButton(key: const Key('tilawat-stop'), color: QuranColors.goldLight, tooltip: 'Stop the recitation', icon: const Icon(Icons.stop), onPressed: ref.read(quranAudioProvider.notifier).stop),
+                      ] else ...[
                       IconButton(
                         key: const Key('tilawat-slower'),
                         color: QuranColors.goldLight,
@@ -466,6 +563,7 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                           style: TextStyle(color: QuranColors.goldLight, fontSize: 12),
                         ),
                       ),
+                      ],
                     ],
                   ),
                 ),

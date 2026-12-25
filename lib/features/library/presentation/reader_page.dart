@@ -51,7 +51,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   bool _immersive = false;
   late final ProviderContainer _container;
   late final _system = ref.read(readerSystemProvider);
-  late final _awake = ref.read(screenAwakeProvider);
+  late final _hold = ref.read(screenHoldProvider);
   late final _ocr = OcrRunner(
     _repo,
     ref.read(pageRecognizerProvider),
@@ -138,7 +138,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
   /// Orientation lock and screen-on follow the reading settings.
   void _applySystem(ReaderPrefs p) {
     _system.setOrientation(p.orientation);
-    _awake(p.keepAwake);
+    _hold('book', p.keepAwake);
   }
 
   void _setImmersive(bool on) {
@@ -871,7 +871,7 @@ class _ReaderPageState extends ConsumerState<ReaderPage> {
     final p = _page;
     if (p != null) _repo.saveProgress(widget.bookId, p);
     // give the phone back to the app's own settings
-    _awake(false);
+    _hold('book', false);
     _system.setImmersive(false);
     _container
         .read(orientationLockProvider)

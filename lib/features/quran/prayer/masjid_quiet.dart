@@ -60,6 +60,7 @@ class MasjidQuietState {
     this.fine = false,
     this.background = false,
     this.policy = false,
+    this.notes = true,
     this.quietAt,
     this.watch = '',
     this.here,
@@ -69,6 +70,9 @@ class MasjidQuietState {
   /// Watch all day, not only from each adhan for about an hour.
   final bool allDay;
   final bool enabled, silent, fine, background, policy;
+
+  /// Auraaq may show notifications.
+  final bool notes;
   final int radius;
   final List<Masjid> masjids;
 
@@ -100,6 +104,7 @@ class MasjidQuietState {
     fine: m['fine'] == true,
     background: m['background'] == true,
     policy: m['policy'] == true,
+    notes: m['notes'] != false,
     quietAt: m['quietAt'] as String?,
     watch: (m['watch'] as String?) ?? '',
     problem: m['problem'] as String?,
@@ -148,20 +153,24 @@ class AndroidMasjidPort implements MasjidPort {
 }
 
 /// When to watch for arriving at a masjid, as [start, end] pairs: from each adhan for an hour, longer where the user's
-/// iqamah is later, and on Friday around the khutbah.
+/// iqamah is later. On Friday from 11 to 2 instead of Dhuhr (longer if the khutbah is later), marked with a third number, 1.
 List<List<int>> masjidWindows(PrayerSettings p, IslamicSettings s, DateTime now, {int days = 45}) {
   if (!p.hasLocation) return const [];
   final out = <List<int>>[];
   for (var d = -1; d < days; d++) {
     final day = DateTime(now.year, now.month, now.day + d), t = prayerDay(p, day).times;
     for (final pr in Prayer.values.where((x) => x.isPrayer)) {
+      final friday = pr == Prayer.dhuhr && day.weekday == DateTime.friday;
       var from = t[pr]!, to = from.add(Duration(minutes: math.max(60, p.iqamahAfter(pr) + 30)));
-      if (pr == Prayer.dhuhr && day.weekday == DateTime.friday) {
+      if (friday) {
         final k = DateTime(day.year, day.month, day.day, s.khutbahAt.hour, s.khutbahAt.minute), a = k.subtract(const Duration(minutes: 30)), b = k.add(const Duration(minutes: 60));
         if (a.isBefore(from)) from = a;
         if (b.isAfter(to)) to = b;
+        final eleven = DateTime(day.year, day.month, day.day, 11), two = DateTime(day.year, day.month, day.day, 14);
+        if (eleven.isBefore(from)) from = eleven;
+        if (two.isAfter(to)) to = two;
       }
-      if (to.isAfter(now)) out.add([from.millisecondsSinceEpoch, to.millisecondsSinceEpoch]);
+      if (to.isAfter(now)) out.add([from.millisecondsSinceEpoch, to.millisecondsSinceEpoch, if (friday) 1]);
     }
   }
   return out..sort((a, b) => a[0].compareTo(b[0]));

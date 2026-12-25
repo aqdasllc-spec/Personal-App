@@ -40,7 +40,7 @@ void main() {
     await wait(t, 10);
     expect(find.byKey(const Key('tilawat-page')), findsOneWidget);
     expect(env.readerSystem.immersive.last, isTrue);
-    expect(env.awake.last, isTrue);
+    expect(env.awake.lastOrNull ?? false, isFalse, reason: 'only reading: the phone may switch the screen off');
     expect(find.byKey(const Key('tilawat-page-2')), findsOneWidget, reason: 'Al-Baqarah begins on page 2');
     expect(t.widget<Text>(find.byKey(const Key('tilawat-where'))).data, 'Para 1 · Al-Baqara · Ruku 1', reason: 'Indo-Pak: para and ruku');
 
@@ -48,6 +48,7 @@ void main() {
     double offset() => scroll.controller!.offset;
     final before = offset();
     await t.tap(find.byKey(const Key('tilawat-play')));
+    expect(env.awake.last, isTrue, reason: 'it scrolls by itself');
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }

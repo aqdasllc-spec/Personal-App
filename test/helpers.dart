@@ -254,6 +254,8 @@ class FakeAyahPlayer implements AyahPlayer {
   List<Uri> queue = const [];
   int current = 0;
   bool playing = false;
+  @override
+  double progress = 0;
   final _index = StreamController<int?>.broadcast();
   final _phase = StreamController<PlayerPhase>.broadcast();
 

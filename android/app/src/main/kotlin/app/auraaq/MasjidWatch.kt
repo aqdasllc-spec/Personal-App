@@ -37,8 +37,9 @@ class MasjidWatch : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         try {
+            on = true
             val n = MasjidQuiet.watchNote(this)
-            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(NOTE, n)
+            if (Build.VERSION.SDK_INT >= 29) startForeground(MasjidQuiet.NOTE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) else startForeground(MasjidQuiet.NOTE, n)
             val ms = MasjidQuiet.pace(this)
             if (ms == null) stopSelf() else if (ms != every) listen(ms)
         } catch (e: Exception) {
@@ -57,11 +58,14 @@ class MasjidWatch : Service() {
 
     override fun onDestroy() {
         LocationServices.getFusedLocationProviderClient(this).removeLocationUpdates(places)
+        on = false
         super.onDestroy()
     }
 
     companion object {
-        private const val NOTE = 0x3a51e
+        /** Running: its note is on the screen. */
+        @Volatile var on = false
+            private set
 
         fun start(c: Context) = try {
             val i = Intent(c, MasjidWatch::class.java)
