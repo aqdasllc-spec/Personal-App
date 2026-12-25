@@ -51,10 +51,10 @@ class _PrayerStripState extends ConsumerState<PrayerStrip> {
     final s = ref.watch(prayerSettingsProvider);
     final urdu = widget.urdu;
     final now = (widget.now ?? DateTime.now)();
-    final muted = urdu ? urduText(13, color: QuranColors.creamMuted).copyWith(height: 1.8) : TextStyle(color: QuranColors.creamMuted, fontSize: 14, height: 1.4);
+    final muted = urdu ? urduText(13, color: QuranColors.creamMuted).copyWith(height: 1.8) : prayerText(15, QuranColors.creamMuted);
     final big = urdu
         ? urduText(22, color: QuranColors.cream, weight: FontWeight.w700).copyWith(height: 1.9)
-        : TextStyle(fontFamily: 'Fraunces', color: QuranColors.cream, fontSize: 26, fontWeight: FontWeight.w600, height: 1.2);
+        : prayerText(24, QuranColors.cream, weight: FontWeight.w500);
 
     final Widget head;
     if (!s.hasLocation) {
@@ -158,7 +158,7 @@ class _PrayerTicks extends ConsumerWidget {
     final color = next ? QuranColors.goldLight : QuranColors.cream;
     final style = urdu
         ? urduText(12, color: color, weight: next ? FontWeight.w700 : null).copyWith(height: 1.8)
-        : TextStyle(color: color, fontSize: 13, height: 1.35, fontWeight: next ? FontWeight.w700 : FontWeight.w400);
+        : prayerText(13, color, weight: next ? FontWeight.w600 : FontWeight.w400);
     Widget fit(Text t) => Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: FittedBox(fit: BoxFit.scaleDown, child: t));
     return Semantics(
       button: true,

@@ -23,6 +23,18 @@ String leftText(Duration left, bool urdu) {
   return [if (h > 0) '$h h', if (m > 0 || h == 0) '$m min'].join(' ');
 }
 
+/// The one typeface of the prayer times: round, open, with digits of equal width for the clock.
+const prayerFont = 'Outfit';
+const _tabular = [FontFeature.tabularFigures()];
+
+TextStyle prayerText(double size, Color color, {FontWeight weight = FontWeight.w400}) => TextStyle(fontFamily: prayerFont, fontSize: size, color: color, fontWeight: weight, height: 1.3, letterSpacing: 0, fontFeatures: _tabular);
+
+/// [hm] in two parts, "5:19" and "AM" (empty on a 24-hour clock), so the hours line up under each other.
+(String, String) hmParts(BuildContext context, DateTime t) {
+  final s = hm(context, t), m = RegExp(r'^([\d:.]+)[\s\u00A0\u202F]+(\D+)$').firstMatch(s);
+  return m == null ? (s, '') : (m[1]!, m[2]!);
+}
+
 /// A page of the prayer corner: plain, one column, never wider than reads well.
 class PrayerScaffold extends StatelessWidget {
   const PrayerScaffold({super.key, required this.title, required this.children, this.actions, this.listKey});

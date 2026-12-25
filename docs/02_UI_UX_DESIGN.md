@@ -27,7 +27,7 @@ Option palette for select/status (10 hues × light/dark pairs, all ≥ 4.5:1 tex
 Contrast: body text ≥ 7:1, UI text ≥ 4.5:1, borders/graphics ≥ 3:1 — checked in CI via golden + contrast test.
 
 ### Typography
-Display/titles: **Fraunces** (variable serif, OFL) — 32/40, 24/32, 20/28. UI/body: **Inter** (OFL) — 16/24 body, 14/20 UI, 12/16 caption, tabular numerals in tables. Mono (formulas): **JetBrains Mono**. Fonts are bundled in the app (no runtime download), respect OS text scaling up to 200 %.
+Prayer times: **Outfit** (OFL), even-width digits, one family for the whole section. Display/titles: **Fraunces** (variable serif, OFL) — 32/40, 24/32, 20/28. UI/body: **Inter** (OFL) — 16/24 body, 14/20 UI, 12/16 caption, tabular numerals in tables. Mono (formulas): **JetBrains Mono**. Fonts are bundled in the app (no runtime download), respect OS text scaling up to 200 %.
 
 ### Spacing, shape, motion, elevation
 Spacing scale (dp): 2 · 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64. Radius: 6 (inputs/cells) · 10 (cards) · 16 (sheets) · 999 (pills). Elevation: e0 hairline, e1 `0 1 2 /6%`, e2 `0 6 20 /12%` (menus), e3 `0 14 40 /20%` (dialogs, lifted book). Motion: 120 ms (hover/press), 200 ms (panels, menus), 320 ms (page/shelf transitions); easing `cubic-bezier(.2,.8,.2,1)`; **Reduce-motion** replaces transforms with fades.

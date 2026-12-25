@@ -65,15 +65,9 @@ class BigClock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final digits = TextStyle(fontFamily: 'Inter', color: QuranColors.cream, fontSize: 46, height: 1.1, fontWeight: FontWeight.w700, letterSpacing: -1, fontFeatures: const [FontFeature.tabularFigures()]);
-    Widget part(String key, int n, String name, Color color) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(_two(n), key: Key(key), style: digits.copyWith(color: color)),
-        Text(name, style: TextStyle(color: QuranColors.creamMuted, fontSize: 13, height: 1.3)),
-      ],
-    );
-    final colon = Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(':', style: digits.copyWith(color: QuranColors.creamMuted.withValues(alpha: .6), fontWeight: FontWeight.w400)));
+    final digits = prayerText(56, QuranColors.cream, weight: FontWeight.w300).copyWith(height: 1.1, letterSpacing: -1);
+    final unit = prayerText(18, QuranColors.creamMuted);
+    List<Widget> part(String key, String n, String name) => [Text(n, key: Key(key), style: digits), const SizedBox(width: 3), Text(name, style: unit)];
     return Semantics(
       label: '${leftText(left, false)} left',
       excludeSemantics: true,
@@ -82,13 +76,13 @@ class BigClock extends StatelessWidget {
         alignment: AlignmentDirectional.centerStart,
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            part('left-h', left.inHours, 'hr', QuranColors.cream),
-            colon,
-            part('left-m', left.inMinutes % 60, 'min', QuranColors.cream),
-            colon,
-            part('left-s', left.inSeconds % 60, 'sec', QuranColors.goldLight),
+            if (left.inHours > 0) ...[...part('left-h', '${left.inHours}', 'hr'), const SizedBox(width: 12)],
+            ...part('left-m', _two(left.inMinutes % 60), 'min'),
+            const SizedBox(width: 12),
+            ...part('left-s', _two(left.inSeconds % 60), 'sec'),
           ],
         ),
       ),

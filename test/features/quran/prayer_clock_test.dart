@@ -70,24 +70,30 @@ void main() {
     await io(t);
     String text(String key) => t.widget<Text>(find.byKey(Key(key))).data!;
     Finder spent(Prayer p) => find.descendant(of: find.byKey(Key('prayer-row-${p.name}')), matching: find.byKey(const Key('prayer-spent')));
-    expect(text('prayer-next'), 'Asr now');
-    expect((text('left-h'), text('left-m'), text('left-s')), ('01', '00', '02'));
-    expect(text('prayer-then'), startsWith('left, then Maghrib at'));
+    expect(text('prayer-next'), 'Asr ends in');
+    expect((text('left-h'), text('left-m'), text('left-s')), ('1', '00', '02'));
+    expect(text('prayer-then'), startsWith('Maghrib at'));
     expect(spent(Prayer.asr), findsOneWidget);
+    // every time ends on one line, sunrise too
+    double right(Prayer p) => t.getTopRight(find.byKey(Key('prayer-time-${p.name}'))).dx;
+    for (final p in Prayer.values) {
+      expect(right(p), closeTo(right(Prayer.fajr), 1.5), reason: p.name);
+    }
     now = now.add(const Duration(seconds: 3));
     await t.pump(const Duration(seconds: 1));
-    expect((text('left-h'), text('left-m'), text('left-s')), ('00', '59', '59'));
+    expect((text('left-m'), text('left-s')), ('59', '59'));
+    expect(find.byKey(const Key('left-h')), findsNothing, reason: 'no hours left to show');
     expect(spent(Prayer.asr), findsOneWidget);
     now = day.times[Prayer.maghrib]!;
     await t.pump(const Duration(seconds: 1));
     await t.pump();
-    expect(text('prayer-next'), 'Maghrib now', reason: 'at once, without waiting for the page');
+    expect(text('prayer-next'), 'Maghrib ends in', reason: 'at once, without waiting for the page');
     expect(spent(Prayer.maghrib), findsOneWidget);
     expect(spent(Prayer.asr), findsNothing);
     now = day.times[Prayer.sunrise]!.add(const Duration(hours: 1));
     await t.pump(const Duration(seconds: 31));
     await t.pump();
-    expect(text('prayer-next'), 'Dhuhr is next', reason: "between sunrise and noon it is no prayer's time");
+    expect(text('prayer-next'), 'Until Dhuhr', reason: "between sunrise and noon it is no prayer's time");
     expect(find.byKey(const Key('prayer-spent')), findsNothing);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());

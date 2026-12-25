@@ -11,6 +11,7 @@ void registerQuranLicenses() {
       ('Fraunces font', 'assets/fonts/OFL-fraunces.txt'),
       ('Inter font', 'assets/fonts/OFL-inter.txt'),
       ('Newsreader font', 'assets/fonts/OFL-newsreader.txt'),
+      ('Outfit font', 'assets/fonts/OFL-outfit.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([pkg], await rootBundle.loadString(file));
     }
