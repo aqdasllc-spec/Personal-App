@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/appearance.dart';
 import '../../app/book_show.dart';
 import '../../design_system/tokens.dart';
+import '../quran/application/quran_providers.dart' show DailyLang, dailyLangProvider, homeLangProvider;
 
 /// The colour scheme, shown as small pictures of a screen, and light or dark.
 class AppearanceTiles extends ConsumerWidget {
@@ -47,12 +48,36 @@ class AppearanceTiles extends ConsumerWidget {
             selected: {a.mode},
             onSelectionChanged: (v) => set(mode: v.first),
           ),
+          const SizedBox(height: Space.s24),
+          Text('Language of the ayah and hadith', style: t.bodyLarge),
+          const SizedBox(height: Space.s12),
+          _Lang(key: const Key('lang-daily'), value: ref.watch(dailyLangProvider), onChanged: ref.read(dailyLangProvider.notifier).set),
+          const SizedBox(height: Space.s24),
+          Text('Language of the greeting and prayer card on Home', style: t.bodyLarge),
+          const SizedBox(height: Space.s12),
+          _Lang(key: const Key('lang-home'), value: ref.watch(homeLangProvider), onChanged: ref.read(homeLangProvider.notifier).set),
           const SizedBox(height: Space.s16),
           const _BookSwitch(),
         ],
       ),
     );
   }
+}
+
+class _Lang extends StatelessWidget {
+  const _Lang({super.key, required this.value, required this.onChanged});
+  final DailyLang value;
+  final ValueChanged<DailyLang> onChanged;
+  @override
+  Widget build(BuildContext context) => SegmentedButton<DailyLang>(
+    showSelectedIcon: false,
+    segments: const [
+      ButtonSegment(value: DailyLang.english, label: Text('English')),
+      ButtonSegment(value: DailyLang.urdu, label: Text('Urdu')),
+    ],
+    selected: {value},
+    onSelectionChanged: (v) => onChanged(v.first),
+  );
 }
 
 class _BookSwitch extends ConsumerStatefulWidget {

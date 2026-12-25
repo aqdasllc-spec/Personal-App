@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' show IsolateNameServer;
 
 import 'package:auraaq/features/planner/data/notification_answers.dart';
+import 'package:auraaq/features/quran/application/quran_providers.dart';
 import 'package:auraaq/features/quran/prayer/countdown.dart';
 import 'package:auraaq/features/quran/prayer/day_arc.dart';
 import 'package:auraaq/features/quran/prayer/prayer.dart';
@@ -52,6 +53,42 @@ void main() {
     }
     expect(clockLeft(const Duration(hours: 1, minutes: 2, seconds: 3)), '1:02:03');
     expect(clockLeft(const Duration(minutes: 5, seconds: 9), urdu: true), '۰:۰۵:۰۹');
+  });
+
+  testWidgets('the language of the ayah leaves the greeting and prayer card alone; those have their own in Settings', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 2400);
+    addTearDown(t.view.reset);
+    final env = await TestEnv.create();
+    addTearDown(env.db.close);
+    await t.pumpWidget(env.app);
+    await io(t);
+    final box = ProviderScope.containerOf(t.element(find.byType(Scaffold).first), listen: false);
+    box.read(prayerSettingsProvider.notifier).set(place);
+    await io(t);
+    String text(String key) => t.widget<Text>(find.byKey(Key(key))).data!;
+    final latin = RegExp('^[A-Za-z]');
+    await t.tap(find.byKey(const Key('daily-lang-english')));
+    await io(t);
+    expect(box.read(dailyLangProvider), DailyLang.english);
+    await t.tap(find.byKey(const Key('daily-lang-urdu')));
+    await io(t);
+    expect(box.read(dailyLangProvider), DailyLang.urdu);
+    expect(text('home-greeting'), matches(latin));
+    expect(text('prayer-strip-now'), matches(latin));
+
+    await t.tap(find.text('Settings').last);
+    await io(t);
+    await t.tap(find.text('Appearance and language'));
+    await io(t);
+    await t.tap(find.descendant(of: find.byKey(const Key('lang-home')), matching: find.text('Urdu')));
+    await t.tap(find.descendant(of: find.byKey(const Key('lang-daily')), matching: find.text('English')));
+    await io(t);
+    expect((box.read(homeLangProvider), box.read(dailyLangProvider)), (DailyLang.urdu, DailyLang.english));
+    expect(await t.runAsync(() => env.store.state('home_lang')), 'ur');
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
   });
 
   testWidgets('counts down by the second; the prayer stays lit until its time ends, then the next', (t) async {

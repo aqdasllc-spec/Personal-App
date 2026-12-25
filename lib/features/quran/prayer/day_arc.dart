@@ -9,22 +9,25 @@ import 'prayer_ui.dart';
 /// The day as light: dark before Fajr, a first glow at sunrise, full light at noon, fading to sunset and night. The
 /// sun (by night a moon) stands where the day is now, and the five prayers are marked on its way.
 class DayArc extends StatelessWidget {
-  const DayArc({super.key, required this.day, required this.now, this.mark});
+  const DayArc({super.key, required this.day, required this.now, this.mark, this.mini = false});
   final PrayerDay day;
   final DateTime now;
 
   /// The prayer to point out: the one whose time it is, or else the next.
   final Prayer? mark;
 
+  /// Only the line, the light and the sun, for a small place.
+  final bool mini;
+
   @override
   Widget build(BuildContext context) {
     final labels = {for (final p in Prayer.values) p: p.isPrayer ? p.shownOn(now) : p.english};
     final scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
     final colors = AppColorsKey.of();
-    Widget at(double shown) => CustomPaint(painter: _ArcPainter(day, now, mark, colors, labels, scale, shown));
+    Widget at(double shown) => CustomPaint(painter: _ArcPainter(day, now, mark, colors, labels, scale, shown, mini));
     return ExcludeSemantics(
       child: SizedBox(
-        height: 212,
+        height: mini ? 64 : 212,
         width: double.infinity,
         child: RepaintBoundary(
           // the sun rises to its place when the page opens
@@ -72,13 +75,15 @@ double arcHeight(double x) {
 }
 
 class _ArcPainter extends CustomPainter {
-  _ArcPainter(this.day, this.now, this.mark, this.k, this.labels, this.scale, this.shown);
+  _ArcPainter(this.day, this.now, this.mark, this.k, this.labels, this.scale, this.shown, this.mini);
   final PrayerDay day;
   final DateTime now;
   final Prayer? mark;
   final AppColorsKey k;
   final Map<Prayer, String> labels;
   final TextScaler scale;
+
+  final bool mini;
 
   /// 0 to 1 while the picture opens.
   final double shown;
@@ -89,10 +94,10 @@ class _ArcPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, horizon = size.height - 58, up = horizon - _head;
+    final w = size.width, head = mini ? 14.0 : _head, horizon = size.height - (mini ? 16 : 58), up = horizon - head;
     Offset at(double x) {
       final h = arcHeight(x);
-      return Offset(w * x, horizon - (h > 0 ? up : 26) * h);
+      return Offset(w * x, horizon - (h > 0 ? up : (mini ? 7 : 26)) * h);
     }
 
     Path path(double a, double b) {
@@ -108,7 +113,7 @@ class _ArcPainter extends CustomPainter {
     Shader light(double alpha) => LinearGradient(colors: [for (final c in _light) c.withValues(alpha: alpha)], stops: _stops).createShader(box);
 
     // stars, at night
-    for (final (x, y) in high > 0 ? const <(double, double)>[] : _stars) {
+    for (final (x, y) in high > 0 || mini ? const <(double, double)>[] : _stars) {
       canvas.drawCircle(Offset(w * x, horizon * y), x * 10 % 1 > .5 ? 1.4 : 1, Paint()..color = k.dot.withValues(alpha: .7));
     }
 
@@ -122,7 +127,7 @@ class _ArcPainter extends CustomPainter {
       canvas.drawPath(hill, Paint()..shader = light(alpha));
       canvas.drawRect(box, Paint()
         ..blendMode = BlendMode.dstIn
-        ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: const [Color(0xFF000000), Color(0x1A000000)], stops: [_head / size.height, horizon / size.height]).createShader(box));
+        ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: const [Color(0xFF000000), Color(0x1A000000)], stops: [head / size.height, horizon / size.height]).createShader(box));
       canvas.restore();
       canvas.restore();
     }
@@ -144,18 +149,19 @@ class _ArcPainter extends CustomPainter {
 
     // the sun shines more the higher it stands
     if (high >= 0) {
-      final r = 32 + 26 * high;
+      final r = mini ? 14 + 6 * high : 32 + 26 * high;
       canvas.drawCircle(o, r, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFF3C4).withValues(alpha: .55 + .35 * high), const Color(0x00FFD27A)]).createShader(Rect.fromCircle(center: o, radius: r)));
     } else {
-      canvas.drawCircle(o, 26, Paint()..shader = RadialGradient(colors: [k.dot.withValues(alpha: .35), k.dot.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: o, radius: 26)));
+      if (!mini) canvas.drawCircle(o, 26, Paint()..shader = RadialGradient(colors: [k.dot.withValues(alpha: .35), k.dot.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: o, radius: 26)));
     }
 
     // the prayers, and when the sun rises and sets
     for (final p in Prayer.values.where((p) => p.isPrayer)) {
       final x = arcAcross(day.times[p]!, day), d = at(x), on = p == mark;
-      canvas.drawCircle(d, on ? 6.5 : 5, Paint()..color = k.under);
-      canvas.drawCircle(d, on ? 4.5 : 3, Paint()..color = on ? k.glow : k.dot);
-      final t = _text(labels[p]!, on ? k.glow : k.line, 13, on ? FontWeight.w600 : FontWeight.w400);
+      canvas.drawCircle(d, mini ? 3 : (on ? 6.5 : 5), Paint()..color = k.under);
+      canvas.drawCircle(d, mini ? 1.8 : (on ? 4.5 : 3), Paint()..color = on ? k.glow : k.dot);
+      if (mini) continue;
+      final t = _text(labels[p]!, on ? k.glow : k.line, 13, on ? FontWeight.w700 : FontWeight.w500);
       // out of the light, and clear of the sun when it stands here
       final sun = (o - d).distance < 26 ? 14 : 0;
       final Offset to = switch (p) {
@@ -166,14 +172,17 @@ class _ArcPainter extends CustomPainter {
       };
       t.paint(canvas, Offset(to.dx.clamp(4, math.max(4, w - t.width - 4)), math.max(0, to.dy)));
     }
-    final rise = at(_rise), a = _text(labels[Prayer.sunrise]!, k.line, 13, FontWeight.w400);
-    a.paint(canvas, Offset(rise.dx + ((o - rise).distance < 26 ? 16 : 6), horizon + 6));
+    if (!mini) {
+      final rise = at(_rise), a = _text(labels[Prayer.sunrise]!, k.line, 13, FontWeight.w500);
+      a.paint(canvas, Offset(rise.dx + ((o - rise).distance < 26 ? 16 : 6), horizon + 6));
+    }
+    final body = mini ? .55 : 1.0; // the sun and the moon are smaller on the small one
 
     if (high >= 0) {
-      canvas.drawCircle(o, 11, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFFDF2), Color(0xFFFFD45E)]).createShader(Rect.fromCircle(center: o, radius: 11)));
+      canvas.drawCircle(o, 11 * body, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFFDF2), Color(0xFFFFD45E)]).createShader(Rect.fromCircle(center: o, radius: 11 * body)));
     } else {
-      final moon = Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: o, radius: 10)), Path()..addOval(Rect.fromCircle(center: o + const Offset(5, -4), radius: 8.5)));
-      canvas.drawCircle(o, 12, Paint()..color = k.under);
+      final moon = Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: o, radius: 10 * body)), Path()..addOval(Rect.fromCircle(center: o + const Offset(5, -4) * body, radius: 8.5 * body)));
+      canvas.drawCircle(o, 12 * body, Paint()..color = k.under);
       canvas.drawPath(moon, Paint()..color = k.dot);
     }
   }

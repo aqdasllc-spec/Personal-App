@@ -84,11 +84,16 @@ final urduTranslationProvider = NotifierProvider<_Pref<UrduTranslation>, UrduTra
   () => _Pref('quran_urdu', urduTranslations.first, (v) => urduTranslations.where((t) => t.id == v).firstOrNull, (v) => v.id),
 );
 
-/// Which translation the Home card shows: Urdu or English.
+/// The language of the ayah and hadith of the day (and of the ayat and hadith about prayer): only of those.
 enum DailyLang { urdu, english }
 
 final dailyLangProvider = NotifierProvider<_Pref<DailyLang>, DailyLang>(
   () => _Pref('quran_daily_lang', DailyLang.urdu, (v) => v == 'en' ? DailyLang.english : DailyLang.urdu, (v) => v == DailyLang.english ? 'en' : 'ur'),
+);
+
+/// The language of Home's greeting and prayer card, chosen in Settings.
+final homeLangProvider = NotifierProvider<_Pref<DailyLang>, DailyLang>(
+  () => _Pref('home_lang', DailyLang.english, (v) => v == 'ur' ? DailyLang.urdu : DailyLang.english, (v) => v == DailyLang.english ? 'en' : 'ur'),
 );
 
 /// What the Quran reader shows under the Arabic.

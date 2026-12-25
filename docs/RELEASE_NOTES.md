@@ -11,6 +11,8 @@ Shown to users under "What's new" when they update. One `## version` per release
 - Adhan sound: ring once, twice, or until you stop it
 - Prayer times: a live countdown with hours, minutes and seconds, and a picture of the day's light from sunrise to sunset with the five prayers on it
 - Prayer times has a cleaner look: one clear font, more space, and every time on one line, sunrise too
+- Home: a new prayer card with the countdown and the sun's way through the day
+- The Urdu / English button changes only the ayah and hadith; the rest of Home has its own language in Settings, Appearance and language
 - The prayer stays highlighted until its time ends, with a bar that shows how much has gone
 - Fixed: the Prayed and Missed buttons on "Did you pray?" did nothing
 

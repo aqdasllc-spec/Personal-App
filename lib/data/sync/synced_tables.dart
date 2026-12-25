@@ -188,6 +188,7 @@ Future<void> _writeHighlight(AppDatabase db, String id, String field, Object? va
 /// (row id = the setting's key), field `value` = its text. Everything else in `sync_state` stays on this device.
 const syncedPrefKeys = {
   'quran_daily_lang',
+  'home_lang',
   'quran_translation',
   'quran_last_read',
   'quran_reciter',

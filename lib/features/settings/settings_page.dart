@@ -32,7 +32,7 @@ import 'rotation.dart';
 /// One page of Settings.
 enum SettingsPart {
   security('App password', Icons.lock_outline),
-  appearance('Appearance', Icons.palette_outlined),
+  appearance('Appearance and language', Icons.palette_outlined),
   notifications('Notifications', Icons.notifications_none),
   backup('Backup', Icons.save_alt),
   storage('Storage', Icons.sd_storage_outlined),

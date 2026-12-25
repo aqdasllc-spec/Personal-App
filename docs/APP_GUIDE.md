@@ -8,9 +8,9 @@ Everything works offline and without an account. To move to another phone, use S
 ## Home
 - **Greeting** with today's date in both calendars, and a **search** button (all your books). A sync sign shows only when something is wrong.
 - **The amber line** (only when there is something to do; it shows the most urgent and how many more): late tasks, tasks due tomorrow, vault papers that ended or end soon, an old backup. Tap it for the list: *Done* ticks a task; vault papers are counted but not named until you unlock.
-- **Prayer card**: the next prayer, its time and a live countdown (tap it for the Prayer times page), and the five prayers: tap a circle to mark it prayed, tap again to take it back.
+- **Prayer card**: how long the prayer lasts (or how long until the next), counting down by the second, the sun on its way through the day, and the five prayers: tap a circle to mark it prayed, tap again to take it back. Tap the top for the Prayer times page.
 - **Today**: your tasks and events, and a box to add one.
-- **Ayah or Hadith of the day**, large and centred, with the translation. Above it: Ayah / Hadith, اردو or English (remembered), **Listen**, **Share** as a picture. Tap the text to read it in full. **Read the Quran** below it shows where you stopped or today's khatm pages.
+- **Ayah or Hadith of the day**, large and centred, with the translation. Above it: Ayah / Hadith, اردو or English (remembered; it changes only the ayah and hadith; the greeting and prayer card have their own choice in *Settings → Appearance and language*), **Listen**, **Share** as a picture. Tap the text to read it in full. **Read the Quran** below it shows where you stopped or today's khatm pages.
 - **Prayer times page:** both dates, the prayer whose time it is with a countdown in hours, minutes and seconds until it ends, and a picture of the day's light: dark at Fajr, a first glow at sunrise, full light at noon, fading to sunset. The sun (a moon at night) stands where the day is now, with the five prayers on its way. In the list the prayer stays highlighted until its time ends, with a bar for how much has gone; between sunrise and Dhuhr the next one is highlighted. Under it two tabs:
   - **Prayers**: tap a circle once for prayed, twice for missed; the bell is the reminder at that adhan.
   - **More times**: Tahajjud, Ishraq and Chasht, the times when it is better not to pray, and in Ramadan the end of Sehri and Iftar.
@@ -125,8 +125,8 @@ Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. 
 A short list; each row opens its own page.
 
 - **App password**: a password for the whole app, with your fingerprint if you like. After 5 wrong tries it makes you wait. Forgot it? The phone's own screen lock lets you set a new one.
-- **Appearance**: four colour schemes (Emerald, the default; Plum, Midnight, Ink), and Auto, Light or Dark. Auto follows the phone. **Book animation**: when the app opens, and when you open or finish a book; tap to skip it, or switch it off here.
-- **Rotation** is under Appearance.
+- **Appearance and language**: the language of the ayah and hadith, and separately of the greeting and prayer card on Home; four colour schemes (Emerald, the default; Plum, Midnight, Ink), and Auto, Light or Dark. Auto follows the phone. **Book animation**: when the app opens, and when you open or finish a book; tap to skip it, or switch it off here.
+- **Rotation** is under Appearance and language.
 - **Storage**: space used, recently removed books.
 - **Account and sync** (only in builds made with a cloud address; the published app has none, so nothing leaves the phone): with an account, tasks and events sync as before, and now also your **highlights, bookmarks, drawings, tag colours and saved views** (the PDFs themselves only when you press Sync on a book).
 - **Backup**: save everything (books, your desk, notes, highlights, drawings, tag colours, scanned-page text) to a file; restore it later. **Moving from Folio or Auraq:** make a backup in the old app, then restore that file in Auraaq; the vault has its own backup in Vault settings.

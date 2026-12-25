@@ -60,13 +60,14 @@ String clockLeft(Duration d, {bool urdu = false}) {
 
 /// Hours, minutes and seconds, big.
 class BigClock extends StatelessWidget {
-  const BigClock({super.key, required this.left});
+  const BigClock({super.key, required this.left, this.size = 54});
   final Duration left;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final digits = prayerText(56, QuranColors.cream, weight: FontWeight.w300).copyWith(height: 1.1, letterSpacing: -1);
-    final unit = prayerText(18, QuranColors.creamMuted);
+    final digits = prayerText(size, QuranColors.cream, weight: FontWeight.w600).copyWith(height: 1.1, letterSpacing: -size / 56);
+    final unit = prayerText(size < 50 ? 15 : 18, QuranColors.creamMuted);
     List<Widget> part(String key, String n, String name) => [Text(n, key: Key(key), style: digits), const SizedBox(width: 3), Text(name, style: unit)];
     return Semantics(
       label: '${leftText(left, false)} left',
@@ -79,9 +80,9 @@ class BigClock extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            if (left.inHours > 0) ...[...part('left-h', '${left.inHours}', 'hr'), const SizedBox(width: 12)],
+            if (left.inHours > 0) ...[...part('left-h', '${left.inHours}', 'hr'), SizedBox(width: size / 5)],
             ...part('left-m', _two(left.inMinutes % 60), 'min'),
-            const SizedBox(width: 12),
+            SizedBox(width: size / 5),
             ...part('left-s', _two(left.inSeconds % 60), 'sec'),
           ],
         ),

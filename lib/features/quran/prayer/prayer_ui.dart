@@ -27,7 +27,7 @@ String leftText(Duration left, bool urdu) {
 const prayerFont = 'Outfit';
 const _tabular = [FontFeature.tabularFigures()];
 
-TextStyle prayerText(double size, Color color, {FontWeight weight = FontWeight.w400}) => TextStyle(fontFamily: prayerFont, fontSize: size, color: color, fontWeight: weight, height: 1.3, letterSpacing: 0, fontFeatures: _tabular);
+TextStyle prayerText(double size, Color color, {FontWeight weight = FontWeight.w500}) => TextStyle(fontFamily: prayerFont, fontSize: size, color: color, fontWeight: weight, height: 1.3, letterSpacing: 0, fontFeatures: _tabular);
 
 /// [hm] in two parts, "5:19" and "AM" (empty on a 24-hour clock), so the hours line up under each other.
 (String, String) hmParts(BuildContext context, DateTime t) {

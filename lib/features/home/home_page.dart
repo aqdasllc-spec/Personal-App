@@ -16,7 +16,7 @@ import '../planner/application/planner_controller.dart';
 import '../planner/domain/agenda.dart';
 import '../planner/presentation/format.dart';
 import '../planner/presentation/planner_widgets.dart';
-import '../quran/application/quran_providers.dart' show DailyLang, dailyLangProvider, khatmProvider, quranTodayProvider;
+import '../quran/application/quran_providers.dart' show DailyLang, homeLangProvider, khatmProvider, quranTodayProvider;
 import '../quran/data/quran_data.dart' show QuranData;
 import '../quran/domain/khatm.dart';
 import '../quran/prayer/prayer.dart' show hijriEnglish, hijriUrdu;
@@ -118,7 +118,7 @@ class HomePage extends ConsumerWidget {
 class _Prayers extends ConsumerWidget {
   const _Prayers();
   @override
-  Widget build(BuildContext context, WidgetRef ref) => PrayerStrip(urdu: ref.watch(dailyLangProvider) == DailyLang.urdu);
+  Widget build(BuildContext context, WidgetRef ref) => PrayerStrip(urdu: ref.watch(homeLangProvider) == DailyLang.urdu);
 }
 
 String greeting(DateTime now) => now.hour < 12
@@ -131,8 +131,8 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
-    // with the Quran corner set to Urdu, the greeting is the Islamic one
-    final urdu = ref.watch(dailyLangProvider) == DailyLang.urdu;
+    // in Urdu the greeting is the Islamic one
+    final urdu = ref.watch(homeLangProvider) == DailyLang.urdu;
     final sync = ref.watch(syncControllerProvider);
     final offset = ref.watch(prayerSettingsProvider.select((s) => s.hijriOffset));
     final muted = t.bodyMedium?.copyWith(color: context.colors.textMuted);

@@ -177,13 +177,13 @@ class _Hero extends StatelessWidget {
             alignment: WrapAlignment.spaceBetween,
             spacing: Space.s12,
             children: [
-              Text(hijriEnglish(now, s.hijriOffset), key: const Key('prayer-hijri'), style: prayerText(15, QuranColors.goldLight, weight: FontWeight.w500)),
+              Text(hijriEnglish(now, s.hijriOffset), key: const Key('prayer-hijri'), style: prayerText(15, QuranColors.goldLight, weight: FontWeight.w600)),
               Text(MaterialLocalizations.of(context).formatMediumDate(now), style: muted),
             ],
           ),
           if (n != null) ...[
             const SizedBox(height: Space.s24),
-            Text(cur == null ? 'Until ${n.next.shownOn(n.nextAt)}' : '${cur.shownOn(now)} ends in', key: const Key('prayer-next'), style: prayerText(20, QuranColors.cream, weight: FontWeight.w500)),
+            Text(cur == null ? 'Until ${n.next.shownOn(n.nextAt)}' : '${cur.shownOn(now)} ends in', key: const Key('prayer-next'), style: prayerText(20, QuranColors.cream, weight: FontWeight.w600)),
             const SizedBox(height: Space.s4),
             Countdown(until: n.nextAt, now: clock, onDone: onDone, builder: (_, left) => BigClock(left: left)),
             const SizedBox(height: Space.s4),
@@ -308,7 +308,7 @@ class _TimesCardState extends ConsumerState<TimesCard> {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(vertical: Space.s8, horizontal: Space.s4),
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _more == more ? c.accent : c.border, width: _more == more ? 2 : 1))),
-            child: Text(label, textAlign: TextAlign.center, style: prayerText(15, _more == more ? c.accent : c.textMuted, weight: FontWeight.w500)),
+            child: Text(label, textAlign: TextAlign.center, style: prayerText(15, _more == more ? c.accent : c.textMuted, weight: FontWeight.w600)),
           ),
         ),
       ),
@@ -355,7 +355,7 @@ class _TimesCardState extends ConsumerState<TimesCard> {
           streak > 0 ? '$streak ${streak == 1 ? 'day' : 'days'} in a row' : 'Tap a circle: once for prayed, twice for missed',
           key: Key(streak > 0 ? 'prayer-streak' : 'prayer-hint'),
           textAlign: TextAlign.center,
-          style: prayerText(14, streak > 0 ? c.accent : c.textMuted, weight: streak > 0 ? FontWeight.w500 : FontWeight.w400),
+          style: prayerText(14, streak > 0 ? c.accent : c.textMuted, weight: streak > 0 ? FontWeight.w600 : FontWeight.w500),
         ),
       ),
     ];
@@ -364,7 +364,7 @@ class _TimesCardState extends ConsumerState<TimesCard> {
   Widget _row(BuildContext context, Prayer p, DateTime at, PrayerLog log, {required bool lit, required bool current, required DateTime until}) {
     final now = widget.now, c = context.colors;
     final v = log.on(now, p), begun = !at.isAfter(now), bell = widget.settings.alerts.contains(p);
-    final strong = prayerText(17, lit ? c.accent : c.text, weight: lit ? FontWeight.w600 : FontWeight.w500);
+    final strong = prayerText(17, lit ? c.accent : c.text, weight: lit ? FontWeight.w700 : FontWeight.w600);
     return Container(
       key: Key('prayer-row-${p.name}'),
       margin: const EdgeInsets.symmetric(horizontal: Space.s8),
@@ -465,7 +465,7 @@ class _TimesCardState extends ConsumerState<TimesCard> {
             child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               spacing: Space.s12,
-              children: [Text(name, style: prayerText(16, c.text, weight: FontWeight.w500)), Text(value, style: prayerText(16, c.textMuted))],
+              children: [Text(name, style: prayerText(16, c.text, weight: FontWeight.w600)), Text(value, style: prayerText(16, c.textMuted))],
             ),
           ),
         ],
@@ -481,7 +481,7 @@ class _TimesCardState extends ConsumerState<TimesCard> {
       row('ishraq', Icons.wb_sunny_outlined, 'Ishraq and Chasht', span(x.ishraq, x.zawalFrom)),
       Padding(
         padding: const EdgeInsets.fromLTRB(Space.s16, Space.s12, Space.s16, Space.s4),
-        child: Text('Better not to pray', style: prayerText(14, c.textMuted, weight: FontWeight.w500)),
+        child: Text('Better not to pray', style: prayerText(14, c.textMuted, weight: FontWeight.w600)),
       ),
       row('sunrise', Icons.do_not_disturb_on_outlined, 'Sunrise', span(x.sunriseFrom, x.sunriseTo), color: c.danger),
       row('zawal', Icons.do_not_disturb_on_outlined, 'Midday (zawal)', span(x.zawalFrom, x.zawalTo), color: c.danger),
