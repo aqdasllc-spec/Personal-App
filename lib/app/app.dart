@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../design_system/theme.dart';
@@ -99,7 +100,20 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
       darkTheme: buildTheme(Brightness.dark, look.palette),
       themeMode: look.mode,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => RingingOverlay(child: BookStage(child: child ?? const SizedBox())),
+      // the phone's own buttons follow the app's light or dark, not the phone's
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: _bars(Theme.of(context).brightness == Brightness.dark ? Brightness.light : Brightness.dark, Theme.of(context).scaffoldBackgroundColor),
+        child: RingingOverlay(child: BookStage(child: child ?? const SizedBox())),
+      ),
     );
   }
 }
+
+SystemUiOverlayStyle _bars(Brightness icons, Color behind) => SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: icons,
+  statusBarBrightness: icons == Brightness.light ? Brightness.dark : Brightness.light,
+  systemNavigationBarColor: behind,
+  systemNavigationBarIconBrightness: icons,
+  systemNavigationBarContrastEnforced: true,
+);

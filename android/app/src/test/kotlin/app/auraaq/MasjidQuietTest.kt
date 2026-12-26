@@ -260,6 +260,17 @@ class MasjidQuietTest {
         assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
     }
 
+    @Test fun `100 m means 100 m, at 150 m the sound is back, at the edge or on a vague reading it is not`() {
+        look(31.5202)
+        repeat(6) { MasjidQuiet.fix(c, at(31.52103)) } // 115 m
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        repeat(6) { MasjidQuiet.fix(c, at(31.52135, 60f)) } // 150 m, but perhaps 90
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        repeat(4) { MasjidQuiet.fix(c, at(31.52135)) }
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+        assertEquals("You have left A", title(leftNote))
+    }
+
     @Test fun `I am at one now counts at any time`() {
         window(30, 90)
         call("look", at(31.5202), false, true, false)

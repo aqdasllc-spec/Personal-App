@@ -75,7 +75,12 @@ object MasjidQuiet {
     private const val TICK_MS = 5 * 60_000L
     private const val NEAR_TICK_MS = 2 * 60_000L
     private const val LONG_MS = 3 * 60 * 60_000L // no stay is longer: the leaving was missed
-    private const val MARGIN = 50f
+    private const val EDGE = 20f
+
+    /** Outside for sure: beyond the circle, also if the phone is wrong by as much as it says it may be. Several looks in
+     *  a row have to say so before a visit ends, so this needs no wide belt around the circle. */
+    private fun outside(metres: Float, accuracy: Float, r: Int) = metres - accuracy > r && metres > r + EDGE
+
     private const val FIXED_MS = 90_000L
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -542,7 +547,7 @@ object MasjidQuiet {
         if (!p.getBoolean("enabled", false)) return
         val r = p.getInt("radius", 100)
         val far = list(c).associate { it.getString("id") to metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) }
-        val gone = inside(c).filter { (far[it] ?: Float.MAX_VALUE) - l.accuracy > r + MARGIN }
+        val gone = inside(c).filter { outside(far[it] ?: Float.MAX_VALUE, l.accuracy, r) }
         // one stray reading indoors must not bring the sound back in the prayer: several in a row say it
         outs = if (gone.isEmpty()) 0 else outs + 1
         if (!(often || (fixing() && !here)) || outs >= 4) {
@@ -588,7 +593,7 @@ object MasjidQuiet {
                 val r = prefs(c).getInt("radius", 100)
                 arrive(c, list(c).filter { m ->
                     m.getString("id") in due && !m.optBoolean("off") &&
-                        (l == null || metres(l.latitude, l.longitude, m.getDouble("lat"), m.getDouble("lng")) - l.accuracy <= r + MARGIN)
+                        (l == null || !outside(metres(l.latitude, l.longitude, m.getDouble("lat"), m.getDouble("lng")), l.accuracy, r))
                 }.map { m -> m.getString("id") }, l)
                 finished()
             }
@@ -610,7 +615,7 @@ object MasjidQuiet {
             }
             Geofence.GEOFENCE_TRANSITION_EXIT -> {
                 val r = prefs(c).getInt("radius", 100)
-                val still = if (l == null) emptySet() else list(c).filter { metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) - l.accuracy <= r + MARGIN }.map { it.getString("id") }.toSet()
+                val still = if (l == null) emptySet() else list(c).filter { !outside(metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")), l.accuracy, r) }.map { it.getString("id") }.toSet()
                 if (!fixing()) leave(c, ids.filter { it !in still }) // else MasjidWatch makes sure first
             }
         }
@@ -630,7 +635,7 @@ object MasjidQuiet {
             // was the leaving of the last one missed?
             val old = going(c)
             val r = p.getInt("radius", 100)
-            val far = at != null && all.filter { it.getString("id") in inside(c) }.none { metres(at.latitude, at.longitude, it.getDouble("lat"), it.getDouble("lng")) - at.accuracy <= r + MARGIN }
+            val far = at != null && all.filter { it.getString("id") in inside(c) }.all { outside(metres(at.latitude, at.longitude, it.getDouble("lat"), it.getDouble("lng")), at.accuracy, r) }
             val long = old != null && now - old.getLong("in") > LONG_MS && (ids.none { it in inside(c) } || (p.getString("quietAt", null) == null && !p.getBoolean("undone", false)))
             if (old == null || far || long) leave(c, inside(c).toList(), say = false)
         }
