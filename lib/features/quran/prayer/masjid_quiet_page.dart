@@ -368,7 +368,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
           Text(
             'At each prayer time (on Friday from 11 to 2) it checks every few minutes where you are, and closely only when you come near a masjid. Android shows a small silent notification while it does. You get one message when you arrive and one when you leave, once a prayer. Between prayers nothing runs.\n\n'
             'In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
-            'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\nMasjids: © OpenStreetMap contributors, Overture Maps and Foursquare.',
+            'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\nMasjids: © OpenStreetMap contributors, Overture Maps, Foursquare, and for Saudi Arabia the Database of the Kingdom\'s mosques (KACST and the Ministry of Islamic Affairs, through Wikidata).',
             style: t.bodySmall?.copyWith(color: c.textMuted),
           ),
         ],

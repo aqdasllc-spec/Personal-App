@@ -2,6 +2,11 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.7.6
+
+- Nearly every masjid in Saudi Arabia: the list now includes the official one of the Ministry of Islamic Affairs and KACST. About 72,000 masjids in the Kingdom (19,000 before), and 7,800 in Riyadh (3,600 before)
+- If your home or work is right beside one, tap "I am not at a masjid" on the message once: it is never quiet there again
+
 ## 1.7.5
 
 - Many more masjids: about 40,000 now (34,000 before), and in Riyadh about 3,600 instead of 2,500, most of the new ones with their names

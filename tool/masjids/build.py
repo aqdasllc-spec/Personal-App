@@ -6,10 +6,11 @@
 
 Sources: OpenStreetMap through Overpass (ODbL 1.0), and Overture Maps places (Meta and Microsoft: CDLA Permissive 2.0;
 Foursquare: Apache 2.0), and all of Foursquare's open places (Apache 2.0, the copy kept by Fused at Source Cooperative:
-Overture has only a small part of its masjids). The result is a database derived from OpenStreetMap, so it is under the ODbL too.
+Overture has only a small part of its masjids), and for Saudi Arabia the "Database of the Kingdom's mosques" by KACST and
+the Ministry of Islamic Affairs (2024), as published in Wikidata (CC0). The result is a database derived from OpenStreetMap, so it is under the ODbL too.
 Format: gzipped text sorted by place, one masjid a line: latitude and longitude times 100 000, then the name.
 """
-import collections, gzip, json, math, os, re, subprocess, sys
+import collections, csv, gzip, json, math, os, re, subprocess, sys
 
 COUNTRIES = ['SA', 'AE', 'QA', 'KW', 'BH', 'OM', 'PK']
 SERVERS = ['maps.mail.ru/osm/tools/overpass', 'overpass.private.coffee', 'overpass-api.de']
@@ -83,6 +84,29 @@ def foursquare(folder):
     return json.load(open(path))
 
 
+def wikidata(folder):
+    """The Saudi list by KACST and the ministry; the same columns as Overture's."""
+    this = '?m wdt:P31 wd:Q32815; wdt:P17 wd:Q851'
+    asks = {'sa': f'SELECT ?m ?p WHERE {{{this}; wdt:P625 ?p}}'} | {g: f'SELECT ?m ?l WHERE {{{this}; rdfs:label ?l. FILTER(LANG(?l)="{g}")}}' for g in ('ar', 'en')}
+    got = {}
+    for k, q in asks.items():
+        path = f'{folder}/wikidata_{k}.csv'
+        if not os.path.exists(path):
+            curl('-m', '60', '--fail', '-H', 'Accept: text/csv', '-o', path, '--data-urlencode', 'query=' + q, 'https://query.wikidata.org/sparql')
+        got[k] = {row['m']: row.get('p') or row.get('l') for row in csv.DictReader(open(path))}
+    if len(got['sa']) < 70000:
+        sys.exit('Wikidata gave too little')
+    points = {m: tuple(float(x) for x in re.findall(r'-?[\d.]+', p))[::-1] for m, p in got['sa'].items()}
+    shared = collections.Counter(points.values())
+    out = []
+    for m, (la, lo) in points.items():
+        name = got['ar'].get(m) or got['en'].get(m) or ''
+        name = re.sub(r'(?<=\D\D\D) ?\d+$', '', name).strip()  # numbered there to tell equal names apart
+        if shared[la, lo] < 3 and 16 < la < 32.5 and 34.4 < lo < 55.8:  # more at one point: the middle of a town, not a masjid
+            out.append(['SA', la, lo, name, .9, 'official', 'muslim_place_of_worship'])
+    return out
+
+
 def trusted(name, sure, kind):
     if kind in SURE:
         return sure >= (.3 if CALLED.search(name) else .5)
@@ -125,7 +149,7 @@ class Near:
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else '/tmp/masjids'
     os.makedirs(folder, exist_ok=True)
-    places = overture(folder) + foursquare(folder)  # Overture first: checked against more
+    places = overture(folder) + foursquare(folder) + wikidata(folder)  # Overture first: checked against more
     every = []
     for cc in COUNTRIES:
         near, mine, minarets = Near(), [], []
@@ -155,13 +179,13 @@ def main():
                 m = [la, lo, '', 'minaret']
                 near.add(m), mine.append(m)
         seen = collections.Counter(m[3] for m in mine)
-        for _, la, lo, name, sure, source, kind in sorted((p for p in places if p[0] == cc), key=lambda p: (p[5] == 'fsq', -p[4])):
+        for _, la, lo, name, sure, source, kind in sorted((p for p in places if p[0] == cc), key=lambda p: ({'official': 0, 'fsq': 2}.get(p[5], 1), -p[4])):
             name = clean(name)
             if cc != 'PK' and HARAM.search(name) and not (20.5 < la < 22.5 and 39 < lo < 41):  # people check in at the Haram from everywhere
                 continue
-            if not trusted(name, sure, kind) or EID.search(name) or (name and not WORD.search(name)):  # squares, gates and shops are filed as masjids too
+            if EID.search(name) or (source != 'official' and (not trusted(name, sure, kind) or (name and not WORD.search(name)))) or (NOT.search(name) and not WORD.search(name)):  # squares, gates and shops are filed as masjids too
                 continue
-            around = near.find(la, lo, 450)
+            around = near.find(la, lo, 200 if source == 'official' else 450)
             if any(same(name, m[2]) for _, m in around):
                 seen['known'] += 1
                 continue
@@ -174,7 +198,7 @@ def main():
             else:
                 m = [la, lo, name, source]
                 near.add(m), mine.append(m)
-                seen['fsq' if source == 'fsq' else 'overture'] += 1
+                seen[source if source in ('fsq', 'official') else 'overture'] += 1
         print(cc, len(mine), dict(seen), 'without a name', sum(not m[2] for m in mine))
         every += mine
     every.sort(key=lambda m: (round(m[0], 2), m[1]))

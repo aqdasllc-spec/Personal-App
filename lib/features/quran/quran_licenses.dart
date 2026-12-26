@@ -29,7 +29,9 @@ Contains information from OpenStreetMap, © OpenStreetMap contributors, made ava
 (openstreetmap.org/copyright, opendatacommons.org/licenses/odbl/1-0), and from Overture Maps Foundation places
 (overturemaps.org): Meta and Microsoft under CDLA Permissive 2.0, Foursquare under the Apache License 2.0;
 and from Foursquare Open Source Places (opensource.foursquare.com), Copyright 2024 Foursquare Labs, Inc., Apache License 2.0
-(apache.org/licenses/LICENSE-2.0), selected and merged.
+(apache.org/licenses/LICENSE-2.0), selected and merged;
+and from the Database of the Kingdom's mosques (King Abdulaziz City for Science and Technology and the Saudi Ministry
+of Islamic Affairs, 2024), as published in Wikidata (wikidata.org), CC0 1.0.
 The two were joined, duplicates removed and names shortened. The joined list is itself available under the Open Database
 License 1.0; how it is made is in tool/masjids of the app's public repository.''');
     yield const LicenseEntryWithLineBreaks(['Tafsir'], '''
