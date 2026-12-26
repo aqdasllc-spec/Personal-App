@@ -63,9 +63,14 @@ object AlwaysOn {
     fun state(c: Context): Map<String, Any?> = mapOf(
         "enabled" to enabled(c), "allowed" to allowed(c), "charging" to prefs(c).getBoolean("charging", false),
         "night" to prefs(c).getBoolean("night", true), "weather" to weather(c),
+        "last" to prefs(c).getString("last", null), "lastAt" to prefs(c).getLong("lastAt", 0L),
     )
 
+    /** What became of it the last time the screen went off, for the settings page: "shown", or why it did not come. */
+    internal fun note(c: Context, what: String) = prefs(c).edit().putString("last", what).putLong("lastAt", System.currentTimeMillis()).apply()
+
     fun configure(c: Context, on: Boolean, charging: Boolean, night: Boolean, weather: Boolean) {
+        if (on && !enabled(c)) prefs(c).edit().remove("last").remove("lastAt").commit()
         prefs(c).edit().putBoolean("on", on).putBoolean("charging", charging).putBoolean("night", night).putBoolean("weather", weather).commit()
         start(c)
         if (on && weather) Weather.refresh(c)
@@ -82,15 +87,19 @@ object AlwaysOn {
     }
 
     /** Whether the page may be on at [now]. */
-    fun wanted(c: Context, now: Long = System.currentTimeMillis()): Boolean {
-        if (!enabled(c) || !allowed(c)) return false
+    fun wanted(c: Context, now: Long = System.currentTimeMillis()): Boolean = refusal(c, now) == null
+
+    /** Why the page may not be on at [now], or null. */
+    internal fun refusal(c: Context, now: Long = System.currentTimeMillis()): String? {
+        if (!enabled(c) || !allowed(c)) return "off"
         val b = c.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val plugged = (b?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
         val full = b?.let { it.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / it.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1) } ?: 100
-        if (!plugged && (prefs(c).getBoolean("charging", false) || full <= LOW)) return false
+        if (!plugged && prefs(c).getBoolean("charging", false)) return "unplugged"
+        if (!plugged && full <= LOW) return "battery"
         val mode = (c.getSystemService(Context.AUDIO_SERVICE) as AudioManager).mode
-        if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_RINGTONE) return false
-        return !(prefs(c).getBoolean("night", true) && night(c, now))
+        if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_RINGTONE) return "call"
+        return if (prefs(c).getBoolean("night", true) && night(c, now)) "night" else null
     }
 
     /** From 11 PM until half an hour before Fajr. */
@@ -153,7 +162,8 @@ class AlwaysOnService : Service() {
             if (!resting) go("unlock")
             return
         }
-        if (!AlwaysOn.wanted(this)) return
+        AlwaysOn.refusal(this)?.let { return AlwaysOn.note(this, it) }
+        AlwaysOn.note(this, "waiting")
         tries = 0
         awake = (getSystemService(POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "auraaq:always-on").apply {
             setReferenceCounted(false)
@@ -167,11 +177,19 @@ class AlwaysOnService : Service() {
         override fun run() {
             val pm = getSystemService(POWER_SERVICE) as PowerManager
             val kg = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
-            if (pm.isInteractive || !AlwaysOn.wanted(this@AlwaysOnService)) return rest()
+            val no = if (pm.isInteractive) "used" else AlwaysOn.refusal(this@AlwaysOnService)
+            if (no != null) {
+                AlwaysOn.note(this@AlwaysOnService, no)
+                return rest()
+            }
             if (kg.isDeviceSecure && !kg.isKeyguardLocked) {
-                if (++tries < 40) hand.postDelayed(this, 1000) else rest()
+                if (++tries < 40) hand.postDelayed(this, 1000) else {
+                    AlwaysOn.note(this@AlwaysOnService, "unlocked")
+                    rest()
+                }
                 return
             }
+            AlwaysOn.note(this@AlwaysOnService, "refused") // until the page itself says that it is there
             go(null)
             rest()
         }
@@ -266,8 +284,15 @@ class AlwaysOnActivity : Activity(), SensorEventListener {
             hand.postDelayed({ finish() }, 500)
             return
         }
-        if (!trial && (getSystemService(POWER_SERVICE) as PowerManager).isInteractive) return finish() // taken up again meanwhile
+        // Unlocked again meanwhile? That the screen is on says nothing: Android may light it for this page before the page
+        // itself begins (KeyguardController, "handleTurnScreenOn").
+        val kg = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
+        if (!trial && kg.isDeviceSecure && !kg.isKeyguardLocked) {
+            AlwaysOn.note(this, "used")
+            return finish()
+        }
         shown = this
+        if (!trial) AlwaysOn.note(this, "shown")
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         dim(10f)
@@ -303,7 +328,16 @@ class AlwaysOnActivity : Activity(), SensorEventListener {
         window.attributes = window.attributes.apply { screenBrightness = b }
     }
 
-    override fun onSensorChanged(e: SensorEvent) = dim(e.values[0])
+    override fun onSensorChanged(e: SensorEvent) {
+        dim(e.values[0])
+        pocket(e.values[0] < 4)
+    }
+
+    /**
+     * In a pocket or face down the screen goes dark. Only where it is dark too: many phones guess what is near without a
+     * real sensor, and would black out the page on a table.
+     */
+    private fun pocket(dark: Boolean) = near?.let { if (dark && started) { if (!it.isHeld) it.acquire(24 * 3_600_000L) } else if (it.isHeld) it.release() }
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
 
     override fun onStart() {
@@ -312,13 +346,12 @@ class AlwaysOnActivity : Activity(), SensorEventListener {
         if (shown !== this) return
         hand.post(tick)
         val sm = getSystemService(SENSOR_SERVICE) as SensorManager
-        sm.getDefaultSensor(Sensor.TYPE_LIGHT)?.let { sm.registerListener(this, it, 2_000_000) }
-        // in a pocket, or face down: the screen goes dark
+        val eye = sm.getDefaultSensor(Sensor.TYPE_LIGHT)
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         if (near == null && !trial && pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
             near = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "auraaq:pocket").apply { setReferenceCounted(false) }
         }
-        near?.acquire(24 * 3_600_000L)
+        if (eye != null) sm.registerListener(this, eye, 2_000_000) else pocket(true)
     }
 
     override fun onStop() {

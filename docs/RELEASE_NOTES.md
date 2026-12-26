@@ -8,6 +8,7 @@ Shown to users under "What's new" when they update. One `## version` per release
 - The small Qibla compass now turns with your phone, on Home and on Prayer times. Turn until its red end points up and the ring is gold. Tap it for the large one
 - In safar and In meeting are behind the small bell on the card; while one is on, a line shows it, with a button to end it
 - The bar with your phone's own buttons is dark like the app, no longer grey
+- Always-on screen: on some phones it closed itself as soon as it opened, so it never showed. Fixed. Its page now also says whether it came the last time you locked your phone, or why not
 
 ## 1.7.8
 

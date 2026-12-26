@@ -157,10 +157,31 @@ class AlwaysOnTest {
         assertEquals(null, next())
     }
 
-    @Test fun `gives way when the phone is already in use`() {
+    @Test fun `stays though Android lights the screen before the page begins, gives way when the phone is unlocked`() {
         screen(true)
+        val a = open()
+        pass(5000)
+        assertEquals(false, a.get().isFinishing)
+        assertEquals("shown", AlwaysOn.state(c)["last"])
+        a.get().finish()
+        locked(secure = true, now = false)
         assertEquals(true, Robolectric.buildActivity(AlwaysOnActivity::class.java, AlwaysOn.page(c, null)).create().get().isFinishing)
+        assertEquals("used", AlwaysOn.state(c)["last"])
         assertEquals(false, open("try").get().isFinishing)
+    }
+
+    @Test fun `says why it did not come`() {
+        val s = service()
+        fun last(ms: Long = 1100): Any? { s.off(); pass(ms); return AlwaysOn.state(c)["last"] }
+        assertEquals("refused", last()) // sent for, and the page never began
+        battery(10, false)
+        assertEquals("battery", last())
+        AlwaysOn.configure(c, on = true, charging = true, night = false, weather = false)
+        assertEquals("unplugged", last())
+        AlwaysOn.configure(c, on = true, charging = false, night = false, weather = false)
+        battery(80, false)
+        locked(secure = true, now = false)
+        assertEquals("unlocked", last(42_000))
     }
 
     private fun shot(name: String, now: Long, tall: Int = 2673): AlwaysOnView {

@@ -565,6 +565,15 @@ void main() {
       await t.tap(find.byKey(const Key('always-on-try')));
       await wait(t, 2);
       expect(env.always.tried, 1);
+      env.always.now = AlwaysOnState.of({'enabled': true, 'last': 'unlocked', 'lastAt': DateTime(2026, 12, 26, 20).millisecondsSinceEpoch});
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await wait(t, 4);
+      expect(t.widget<Text>(find.byKey(const Key('always-on-last'))).data, contains('had not locked'));
+      env.always.now = AlwaysOnState.of(const {'enabled': true, 'allowed': false});
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await wait(t, 4);
       await t.pageBack();
       await wait(t, 5);
       expect(find.text('Needs your permission'), findsOneWidget);
