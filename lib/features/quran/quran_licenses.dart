@@ -24,6 +24,12 @@ Hadith: Sahih al-Bukhari in Arabic, English (Muhammad Muhsin Khan) and Urdu; for
 Jami at-Tirmidhi and Sunan an-Nasa'i.
 Collected from the open datasets github.com/fawazahmed0/quran-api and github.com/fawazahmed0/hadith-api; the texts are
 used verbatim; in the texts about prayer only the narrated words are shown and stray marks were removed. Recitation audio is streamed from cdn.islamic.network (Islamic Network).''');
+    yield const LicenseEntryWithLineBreaks(['Masjid list'], '''
+Contains information from OpenStreetMap, © OpenStreetMap contributors, made available under the Open Database License 1.0
+(openstreetmap.org/copyright, opendatacommons.org/licenses/odbl/1-0), and from Overture Maps Foundation places
+(overturemaps.org): Meta and Microsoft under CDLA Permissive 2.0, Foursquare under the Apache License 2.0.
+The two were joined, duplicates removed and names shortened. The joined list is itself available under the Open Database
+License 1.0; how it is made is in tool/masjids of the app's public repository.''');
     yield const LicenseEntryWithLineBreaks(['Tafsir'], '''
 Tafsir texts (Ibn Kathir in Urdu and English, Bayan-ul-Quran by Dr. Israr Ahmad, Ma'ariful Qur'an by Mufti Muhammad Shafi)
 are fetched from the open Tafsir API (github.com/spa5k/tafsir_api), which takes them from quran.com and the Quranic

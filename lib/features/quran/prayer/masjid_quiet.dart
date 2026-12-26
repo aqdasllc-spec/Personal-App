@@ -28,8 +28,20 @@ class Masjid {
     return 2 * 6371000 * math.asin(math.sqrt(h));
   }
 
-  /// Opens the way there in the phone's map app, on foot.
-  Uri? get directions => lat == null || lng == null ? null : Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=walking');
+  /// " · north-east": which way it is from [here]; tells those without a name apart.
+  String way((double, double)? here) {
+    final d = from(here);
+    if (d == null || d < 30) return '';
+    final a = math.atan2((lng! - here!.$2) * math.cos(here.$1 * math.pi / 180), lat! - here.$1) * 4 / math.pi;
+    return ' · ${const ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][(a.round() + 8) % 8]}';
+  }
+
+  /// Opens this place in whichever map app the phone has.
+  Uri? get onMap => lat == null || lng == null ? null : Uri.parse('geo:$lat,$lng?q=$lat,$lng(${Uri.encodeComponent(name.isEmpty ? 'Masjid' : name)})');
+
+  /// The way there on foot in the browser, for a phone without a map app.
+  Uri? directions((double, double)? here) =>
+      lat == null || lng == null ? null : Uri.parse('https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${here == null ? '' : '${here.$1},${here.$2}'};$lat,$lng');
 }
 
 /// Farther masjids are not listed.
@@ -56,7 +68,6 @@ class MasjidVisit {
 class MasjidQuietState {
   const MasjidQuietState({
     this.enabled = false,
-    this.google = false,
     this.silent = false,
     this.radius = 100,
     this.masjids = const [],
@@ -71,8 +82,6 @@ class MasjidQuietState {
     this.problem,
   });
 
-  /// The masjids come from Google Maps, with the owner's own key.
-  final bool google;
   final bool enabled, silent, fine, background, policy;
 
   /// Auraaq may show notifications.
@@ -86,8 +95,7 @@ class MasjidQuietState {
   /// "ok": Android is watching. "waits": until the next adhan. "times": it knows no prayer times. "location": it cannot, location is switched off. "error": it refused for now.
   final String watch;
 
-  /// "place": the phone could not say where it is. "net": the map could not be reached. "google": Google said no, so the
-  /// open map was asked instead.
+  /// "place": the phone could not say where it is. "net": the map could not be reached.
   final String? problem;
 
   /// Where the phone is, if it was asked in the last minutes.
@@ -112,7 +120,6 @@ class MasjidQuietState {
 
   static MasjidQuietState fromMap(Map<String, Object?> m) => MasjidQuietState(
     enabled: m['enabled'] == true,
-    google: m['google'] == true,
     silent: m['silent'] == true,
     radius: (m['radius'] as int?) ?? 100,
     fine: m['fine'] == true,
@@ -216,8 +223,6 @@ class MasjidQuietController extends Notifier<MasjidQuietState> {
       _do('configure', {'enabled': enabled ?? state.enabled, 'silent': silent ?? state.silent, 'radius': radius ?? state.radius});
   Future<bool> find() => _do('find');
 
-  /// The owner's own Google Maps key; empty takes it away.
-  Future<bool> setKey(String key) => _do('key', {'key': key});
   Future<bool> where() => _do('where');
 
   /// Quiet for five seconds, to see that the phone allows it: null when it did, else "already" or "refused".

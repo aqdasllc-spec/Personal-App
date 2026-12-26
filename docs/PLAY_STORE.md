@@ -63,10 +63,10 @@ an APK installed by hand and the Play version cannot replace each other (Android
 - **Data collected:** the published build has no account, so none. A build with a cloud address, only if the user signs in to sync: email address (account), and the user's own content
   (books, notes, tasks, settings), stored in the user's own Supabase project and used only to sync between their
   devices. Not shared with anyone, not used for ads or analytics. Encrypted in transit (HTTPS).
-- **Location:** used on the device (prayer times, Qibla, quiet at the masjid). Only if *Quiet at the masjid* is on, the place
+- **Location:** used on the device (prayer times, Qibla, quiet at the masjid). The masjids come from a list inside the app. Only where that list
+  covers nothing (outside the Gulf and Pakistan), and only if the *Masjid* page is used, the place
   rounded to about a kilometre is sent to OpenStreetMap's search (Nominatim, and Overpass as a spare) and to Photon (komoot) to look up masjids; declare this as
-  approximate location, shared, optional. If the user enters their own Google Maps key, the exact place goes to Google's
-  Places API instead: declare precise location, shared, optional.
+  approximate location, shared, optional.
 - **Users can delete their data:** yes (remove books / sign out / delete the account's data from the project).
 - **No ads, no analytics, no tracking.**
 
@@ -75,9 +75,9 @@ an APK installed by hand and the Play version cannot replace each other (Android
 > **Auraaq privacy policy.** Auraaq keeps your books, notes, tasks and settings on your phone. There is no account. Auraaq uses
 > your approximate location only on your phone, to work out prayer times and the Qibla, and only after you ask it
 > to. If you turn on Quiet at the masjid, it also
-> uses your location while the app is closed, and asks OpenStreetMap and Photon (a map search by komoot) for the masjids around your place, rounded to about
-> a kilometre. If you enter your own Google Maps key, Google is asked instead and is told your exact place. The list of your masjid visits stays on your phone. If you tap Directions, that masjid's place is opened
-> in Google Maps. Quran recitation and tafsir are downloaded from public sources (cdn.islamic.network, and the Tafsir API on
+> uses your location while the app is closed. The masjids come from a list inside the app; only in a country that list does not cover, the app
+> asks OpenStreetMap and Photon (a map search by komoot) for those around your place, rounded to about a kilometre. The list of your masjid visits stays on your phone. If you tap Directions, that masjid's place is opened
+> in your phone's map app. Quran recitation and tafsir are downloaded from public sources (cdn.islamic.network, and the Tafsir API on
 > GitHub / jsDelivr) without sending anything about you. There are no ads, no analytics and no tracking. Contact:
 > (your email).
 

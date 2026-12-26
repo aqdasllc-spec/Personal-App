@@ -162,15 +162,29 @@ class MasjidQuietTest {
         fun names() = JSONArray(MasjidQuiet.state(c)["list"] as String).let { a -> List(a.length()) { a.getJSONObject(it) } }.associate { it.getString("id") to it.optBoolean("off") }
         MasjidQuiet.keep(c, at(31.7), listOf(m("n", 31.7)))
         assertEquals(mapOf("own-1" to false, "n" to false, "b" to true), names())
-        MasjidQuiet.keep(c, at(31.53), listOf(m("google-b", 31.5301))) // the same one, from another map
-        assertEquals(mapOf("own-1" to false, "google-b" to true), names())
+        MasjidQuiet.keep(c, at(31.53), listOf(m("other-b", 31.5301))) // the same one, from another map
+        assertEquals(mapOf("own-1" to false, "other-b" to true), names())
     }
 
-    @Test fun `what Google answers`() {
-        val l = GoogleMasjids.read("""{"places":[{"id":"x","location":{"latitude":24.7,"longitude":46.7},"displayName":{"text":"مسجد النور","languageCode":"ar"}},{"id":"y","location":{"latitude":24.71,"longitude":46.7}}]}""")
-        assertEquals(listOf("مسجد النور", ""), l.map { it.getString("name") })
-        assertEquals("google-x", l[0].getString("id"))
-        assertEquals(0, GoogleMasjids.read("{}").size)
+    private val file = MasjidFile { java.io.File("src/main/assets/masjids.bin").inputStream() }
+
+    @Test fun `the list in the app knows masjids with and without a name, nearest first`() {
+        val l = file.around(24.8260, 46.6390, 500)!!
+        val d = l.map { m -> FloatArray(1).also { Location.distanceBetween(24.8260, 46.6390, m.getDouble("lat"), m.getDouble("lng"), it) }[0] }
+        assertEquals(true, l.size in 3..15)
+        assertEquals(d.sorted(), d)
+        assertEquals(true, d.all { it < 505 })
+        assertEquals(true, l.any { it.getString("name").contains("مسجد") } && l.any { it.getString("name").isEmpty() })
+        assertEquals(l.size, l.map { it.getString("id") }.toSet().size)
+    }
+
+    @Test fun `none here is not the same as a country the list does not cover`() {
+        fun f(s: String) = MasjidFile { java.io.ByteArrayInputStream(java.io.ByteArrayOutputStream().also { o -> java.util.zip.GZIPOutputStream(o).use { it.write(s.toByteArray()) } }.toByteArray()) }
+        val one = f("2470000\t4670000\tمسجد النور\n")
+        assertEquals(listOf("مسجد النور"), one.around(24.7001, 46.7, 500)!!.map { it.getString("name") })
+        assertEquals(0, one.around(24.75, 46.7, 500)!!.size)
+        assertEquals(null, one.around(51.5, 0.0, 500))
+        assertEquals(null, file.around(51.5, 0.0, 1500))
     }
 
     private fun window(from: Long, to: Long) = System.currentTimeMillis().let { prefs.edit().putString("windows", "[[${it + from * 60_000},${it + to * 60_000}]]").commit() }

@@ -106,7 +106,6 @@ object MasjidQuiet {
             "notes" to (Build.VERSION.SDK_INT < 24 || notes(c).areNotificationsEnabled()),
             "quietAt" to p.getString("quietAt", null),
             "watch" to p.getString("watch", ""),
-            "google" to !p.getString("google", null).isNullOrEmpty(),
             "visits" to JSONArray(visits(c)).toString(),
             "here" to seen?.takeIf { System.currentTimeMillis() - it.time < FRESH_MS }?.let { listOf(it.latitude, it.longitude) },
         )
@@ -179,33 +178,27 @@ object MasjidQuiet {
 
     private fun at(c: Context) = prefs(c).getString("at", null)?.split(",")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 2 }
 
-    /** The list is about another place, or old. Google is asked for just 500 m around, the open map for more. */
+    /** The list is about another place, or was made by an older app; from the internet: old. */
     private fun stale(c: Context, l: Location): Boolean {
         val at = at(c) ?: return true
-        val far = if (prefs(c).getString("google", null).isNullOrEmpty()) 700 else 200
-        return metres(l.latitude, l.longitude, at[0], at[1]) > far || System.currentTimeMillis() - prefs(c).getLong("asked", 0) > LIST_MS
-    }
-
-    /** The owner's own key for Google Maps; empty takes it away. Kept on this phone. */
-    fun setKey(c: Context, key: String, done: (String?) -> Unit) {
-        prefs(c).edit().putString("google", key.trim()).remove("asked").apply()
-        find(c, done)
+        val p = prefs(c)
+        if (metres(l.latitude, l.longitude, at[0], at[1]) > 700 || p.getInt("listOf", 0) != version(c)) return true
+        return p.getBoolean("online", true) && System.currentTimeMillis() - p.getLong("asked", 0) > LIST_MS
     }
 
     @Suppress("DEPRECATION")
-    private fun signedWith(c: Context): String = try {
-        val s = if (Build.VERSION.SDK_INT >= 28) c.packageManager.getPackageInfo(c.packageName, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo!!.apkContentsSigners[0]
-        else c.packageManager.getPackageInfo(c.packageName, PackageManager.GET_SIGNATURES).signatures!![0]
-        java.security.MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02X".format(it) }
+    private fun version(c: Context) = try {
+        c.packageManager.getPackageInfo(c.packageName, 0).versionCode
     } catch (_: Exception) {
-        ""
+        0
     }
 
     /** Saves the masjid the phone is at now. */
     fun addHere(c: Context, name: String, done: (String?) -> Unit) = here(c) { l ->
         if (l == null) return@here done("place")
         val o = JSONObject().put("id", "own-${System.currentTimeMillis()}").put("name", name).put("lat", l.latitude).put("lng", l.longitude).put("own", true)
-        save(c, list(c) + o)
+        // it may be on the list already, without its name
+        save(c, list(c).filter { it.optBoolean("own") || it.getString("id") in inside(c) || metres(it, o) >= 60 } + o)
         look(c, l, here = true) // before the watching is planned: a visit goes on until the leaving
         register(c)
         done(null)
@@ -214,33 +207,27 @@ object MasjidQuiet {
     /** Looks up the masjids around the phone. [done] gets null, or what went wrong: "place" or "net". */
     fun find(c: Context, done: (String?) -> Unit) = here(c) { l -> if (l == null) done("place") else findAround(c, l, done) }
 
-    /** [done] gets null, "net", or "google" when Google refused and the open map answered instead. */
+    /** The list that comes with the app answers, without internet. Only where it knows nothing, the open map is asked. */
     fun findAround(c: Context, l: Location, done: (String?) -> Unit) {
         val main = Handler(Looper.getMainLooper())
-        val key = prefs(c).getString("google", null).orEmpty()
         thread {
-            var problem: String? = null
-            var found: List<JSONObject>? = null
-            if (key.isNotEmpty()) {
-                try {
-                    found = GoogleMasjids(key, c.packageName, signedWith(c)).around(l.latitude, l.longitude, NEAR + 200)
-                } catch (e: Exception) {
-                    problem = "google"
-                }
+            val own = try {
+                MasjidFile { c.assets.open("masjids.bin") }.around(l.latitude, l.longitude, SEARCH_METRES)
+            } catch (e: Exception) {
+                null
             }
-            if (found == null) {
-                try {
-                    found = MasjidSearch("Auraaq", SEARCH_METRES).around(l.latitude, l.longitude)
-                } catch (e: Exception) {
-                    problem = "net"
-                }
+            val found = own ?: try {
+                MasjidSearch("Auraaq", SEARCH_METRES).around(l.latitude, l.longitude)
+            } catch (e: Exception) {
+                null
             }
             main.post {
-                if (found == null) return@post done(problem)
+                if (found == null) return@post done("net")
+                prefs(c).edit().putBoolean("online", own == null).putInt("listOf", version(c)).remove("google").apply()
                 keep(c, l, found)
                 look(c, l, wait = true)
                 register(c)
-                done(problem)
+                done(null)
             }
         }
     }

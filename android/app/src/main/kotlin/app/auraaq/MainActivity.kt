@@ -121,7 +121,6 @@ class MainActivity : AudioServiceFragmentActivity() {
                     "try" -> MasjidQuiet.tryIt(this) { done(it) }
                     "where" -> MasjidQuiet.where(this) { done(it) }
                     "clearVisits" -> { MasjidQuiet.clearVisits(this); done(null) }
-                    "key" -> MasjidQuiet.setKey(this, call.argument<String>("key") ?: "") { done(it) }
                     "find" -> MasjidQuiet.find(this) { done(it) }
                     "addHere" -> MasjidQuiet.addHere(this, call.argument<String>("name") ?: "") { done(it) }
                     "off" -> { MasjidQuiet.setOff(this, id(), call.argument<Boolean>("off")!!); done(null) }

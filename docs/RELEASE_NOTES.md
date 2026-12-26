@@ -2,6 +2,13 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.7.3
+
+- Masjids near you: a new list of about 34,000 masjids inside the app (Saudi Arabia, the Gulf and Pakistan), also those that have no name on the map
+- It works without internet, and your place stays on your phone. Google Maps is not needed any more
+- Each masjid shows how far it is and in which direction
+- "I am at one now" gives a masjid without a name the name you type
+
 ## 1.7.2
 
 - Masjid: one message when you arrive and one when you leave, once a prayer. Walking past no longer counts

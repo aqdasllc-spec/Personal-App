@@ -72,7 +72,7 @@ void main() {
     expect(find.text('Within 500 m (10)'), findsOneWidget, reason: 'ten at most, of twelve');
     await t.scrollUntilVisible(find.text('Masjid 10'), 200, scrollable: find.descendant(of: find.byKey(const Key('masjid-page')), matching: find.byType(Scrollable)).first);
     expect(find.text('Masjid 11', skipOffstage: false), findsNothing);
-    expect(find.text('Masjid (no name on the map)'), findsOneWidget);
+    expect(find.text('Masjid (name not known)'), findsOneWidget);
 
     await tap(t, 'masjid-node-3');
     expect(env.masjids.now.masjids[2].off, isTrue);
@@ -126,7 +126,7 @@ void main() {
     expect(t.widget<Text>(find.byKey(const Key('nearest-name'))).data, 'Near');
     expect(t.widget<Text>(find.byKey(const Key('nearest-far'))).data, '440 m in a straight line · about 8 min on foot');
     await tap(t, 'nearest-go');
-    expect(env.opened.last.queryParameters['destination'], '31.524,74.36');
+    expect(env.opened.last.toString(), startsWith('geo:31.524,74.36?q=31.524,74.36('));
     await done(t);
   });
 
@@ -159,35 +159,28 @@ void main() {
     expect(s.around.map((m) => m.id), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'mine']);
   });
 
-  testWidgets('none close by: Google Maps can be opened; your own Google key; a refused key says so', (t) async {
+  testWidgets('none close by says how to add one; no Google anywhere', (t) async {
     final env = await open(t, scale: 2);
     env.masjids.place = (24.7, 46.7);
     env.masjids.now = const MasjidQuietState(enabled: true, fine: true, background: true, masjids: [Masjid(id: 'x', name: 'Far', lat: 24.71, lng: 46.7)]);
     env.masjids.watch = 'times';
     await tap(t, 'masjid-open');
     expect(find.text('Set your place'), findsOneWidget);
-    await tap(t, 'masjid-gmaps');
-    expect(find.byKey(const Key('masjid-none')), findsOneWidget);
-    expect(env.opened.last.toString(), contains('google.com/maps/search'));
-    env.masjids.nextProblem = 'google';
-    await tap(t, 'masjid-google');
-    await t.ensureVisible(find.byKey(const Key('google-key')));
-    await t.enterText(find.byKey(const Key('google-key')), ' abc ');
-    await t.tap(find.byKey(const Key('google-save')));
-    await io(t);
-    expect(find.textContaining('Google did not accept your key', skipOffstage: false), findsWidgets);
-    await tap(t, 'masjid-google');
-    await t.ensureVisible(find.byKey(const Key('google-key')));
-    await t.enterText(find.byKey(const Key('google-key')), 'abc');
-    await t.tap(find.byKey(const Key('google-save')));
-    await io(t);
-    expect(env.masjids.now.google, isTrue);
-    await tap(t, 'masjid-google');
-    expect(find.byKey(const Key('google-off')), findsOneWidget);
-    await t.tap(find.text('Cancel'));
-    await io(t);
+    await t.scrollUntilVisible(find.byKey(const Key('masjid-here')), 300, scrollable: find.byType(Scrollable).last);
+    expect(find.byKey(const Key('masjid-none'), skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('Google', skipOffstage: false), findsNothing);
     expect(t.takeException(), isNull);
     await done(t);
+  });
+
+  test('which way a masjid is, and its place for any map app', () {
+    Masjid m(double a, double b, [String n = '']) => Masjid(id: 'x', name: n, lat: 24.7 + a, lng: 46.7 + b);
+    const here = (24.7, 46.7);
+    expect([m(.003, 0), m(.003, .0033), m(0, .003), m(-.003, 0), m(0, -.003), m(.003, -.0033)].map((x) => x.way(here)), [' · north', ' · north-east', ' · east', ' · south', ' · west', ' · north-west']);
+    expect(m(0, 0).way(here), '');
+    expect(m(0, 0).way(null), '');
+    expect(m(0, 0, 'مسجد (النور)').onMap.toString(), startsWith('geo:24.7,46.7?q=24.7,46.7(%D9%85'));
+    expect(m(0, 0).directions(here).toString(), contains('24.7,46.7;24.7,46.7'));
   });
 
   test('watched only around prayer: an hour from each adhan, longer for a late iqamah, 11 to 2 on Friday', () {
