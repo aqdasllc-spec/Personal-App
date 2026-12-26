@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
       - run: cp android/app/src/main/assets/masjids.bin before.bin
-      - run: pip install duckdb==2.0.1
+      - run: pip install duckdb==2.0.1 osmium==4.4.0
       - name: Build
         # the map servers are busy at times; what was fetched already is kept
         run: |

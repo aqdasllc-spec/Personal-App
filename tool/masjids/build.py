@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Builds android/app/src/main/assets/masjids.bin: the masjids of the countries below, for "Quiet at the masjid".
 
-  pip install duckdb
+  pip install duckdb osmium
   python3 tool/masjids/build.py [folder for the downloads]
 
 Each month .github/workflows/masjids.yml runs it, compares the result (check.py) and puts it where phones fetch it.
 
-Sources: OpenStreetMap through Overpass (ODbL 1.0), and Overture Maps places (Meta and Microsoft: CDLA Permissive 2.0;
+Sources: OpenStreetMap through Overpass and, for Pakistan, Geofabrik's file of the whole country (ODbL 1.0), and Overture Maps places (Meta and Microsoft: CDLA Permissive 2.0;
 Foursquare: Apache 2.0), and all of Foursquare's open places (Apache 2.0, the copy kept by Fused at Source Cooperative:
 Overture has only a small part of its masjids), and for Saudi Arabia the "Database of the Kingdom's mosques" by KACST and
 the Ministry of Islamic Affairs (2024), as published in Wikidata (CC0). The result is a database derived from OpenStreetMap, so it is under the ODbL too.
@@ -28,11 +28,48 @@ def curl(*a):
     return subprocess.run(['curl', '-sS', '-A', 'Auraaq masjid list', *a], capture_output=True, text=True).stdout
 
 
+EXTRACT = 'https://download.geofabrik.de/asia/pakistan-latest.osm.pbf'
+NAMES = ('name', 'name:en', 'name:ur', 'alt_name', 'old_name', 'loc_name', 'name:sd', 'name:ps', 'name:pnb', 'name:ar')
+
+
+def whole(pbf):
+    """Everything on the map of a country that is a masjid or calls itself one in any language, as Overpass would give it."""
+    import osmium
+    out = {}
+    for filters in ([osmium.filter.KeyFilter('religion', 'place_of_worship', 'denomination', 'amenity', 'man_made', *NAMES)], [osmium.filter.TagFilter(('building', 'mosque'), ('building', 'masjid'))]):
+        fp = osmium.FileProcessor(pbf).with_areas()
+        for f in filters:
+            fp = fp.with_filter(f)
+        for o in fp:
+            if o.is_way() or o.is_relation():
+                continue  # closed ones come as areas
+            t = dict(o.tags)
+            if not (t.get('amenity') in ('place_of_worship', 'prayer_room') or t.get('building') in ('mosque', 'masjid') or t.get('man_made') == 'minaret' or 'place_of_worship' in t or any(PAKISTANI.search(t.get(n, '')) for n in NAMES)):
+                continue
+            if o.is_node():
+                out['node', o.id] = {'type': 'node', 'id': o.id, 'lat': o.location.lat, 'lon': o.location.lon, 'tags': t}
+            else:
+                at = [(n.lat, n.lon) for ring in o.outer_rings() for n in ring]
+                if at:
+                    kind = 'way' if o.from_way() else 'relation'
+                    la, lo = ([p[k] for p in at] for k in (0, 1))
+                    out[kind, o.orig_id()] = {'type': kind, 'id': o.orig_id(), 'center': {'lat': (min(la) + max(la)) / 2, 'lon': (min(lo) + max(lo)) / 2}, 'tags': t}
+    return list(out.values())
+
+
 def osm(cc, folder):
     path = f'{folder}/osm_{cc}.json'
     # in Pakistan many are only a point with a name
     more = 'nwr["name"~"mosque|masjid|مسجد",i][!"highway"][!"shop"][!"office"][!"place"][!"public_transport"][!"boundary"][!"leisure"](area.a);' if cc == 'PK' else ''
     q = f'''[out:json][timeout:170][maxsize:1000000000];area["ISO3166-1"="{cc}"][admin_level=2]->.a;(nwr["amenity"="place_of_worship"]["religion"="muslim"](area.a);nwr["amenity"="place_of_worship"][!"religion"](area.a);nwr["building"="mosque"](area.a);nwr["amenity"="prayer_room"](area.a);nwr["man_made"="minaret"](area.a);nwr["building"]["name"~"^(مسجد|جامع|مصلى)|[Mm]osque|[Mm]asjid"](area.a);{more});out tags center qt;'''
+    if cc == 'PK' and not os.path.exists(path):
+        pbf = f'{folder}/pakistan.osm.pbf'
+        if not os.path.exists(pbf):
+            curl('-L', '--fail', '-m', '600', '-o', pbf + '.part', EXTRACT)
+            if os.path.exists(pbf + '.part'):
+                os.rename(pbf + '.part', pbf)
+        if os.path.exists(pbf):
+            json.dump({'elements': whole(pbf)}, open(path, 'w'), ensure_ascii=False)
     for s in SERVERS:
         try:
             d = json.load(open(path))
@@ -55,7 +92,7 @@ def overture(folder):
         rows = db.execute(
             r"""select addresses[1].country, bbox.ymin, bbox.xmin, names.primary, confidence, sources[1].dataset, taxonomy.primary from read_parquet($u)
             where bbox.xmin between 34 and 78 and bbox.ymin between 12 and 38 and list_contains($c, addresses[1].country) and coalesce(operating_status, 'open') = 'open'
-            and (taxonomy.primary = 'muslim_place_of_worship' or regexp_matches(names.primary, '(?i)mosque|masjid|musjid|مسجد|جامع |مصلى'))""",
+            and (taxonomy.primary = 'muslim_place_of_worship' or regexp_matches(names.primary, '(?i)mosq|mas[jz][eia]*d|musjid|fa[iy]z[ae]+n|tabl[ie]+gh|مسجد|جامع |مصلى|فیضان'))""",
             {'u': [BUCKET + k for k in keys], 'c': COUNTRIES},
         ).fetchall()
         json.dump(rows, open(path, 'w'), ensure_ascii=False)
@@ -81,7 +118,7 @@ def foursquare(folder):
         rows = db.execute(
             r"""select country, latitude, longitude, name, list_contains(fsq_category_ids, '4bf58dd8d48988d138941735') from read_parquet($u)
             where country in (select unnest($c)) and latitude is not null and date_closed is null
-            and (list_contains(fsq_category_ids, '4bf58dd8d48988d138941735') or regexp_matches(name, '(?i)mosque|masjid|musjid|مسجد|جامع |مصلى'))""",
+            and (list_contains(fsq_category_ids, '4bf58dd8d48988d138941735') or regexp_matches(name, '(?i)mosq|mas[jz][eia]*d|musjid|fa[iy]z[ae]+n|tabl[ie]+gh|مسجد|جامع |مصلى|فیضان'))""",
             {'u': [FOURSQUARE + '/' + k for k in keys], 'c': COUNTRIES},
         ).fetchall()
         json.dump([[c, la, lo, n, .7, 'fsq', 'muslim_place_of_worship' if m else None] for c, la, lo, n, m in rows], open(path, 'w'), ensure_ascii=False)
@@ -111,8 +148,18 @@ def wikidata(folder):
     return out
 
 
+def famous(folder):
+    """The few of Pakistan that Wikidata knows."""
+    path = f'{folder}/wikidata_pk.csv'
+    if not os.path.exists(path):
+        curl('-m', '60', '--fail', '-H', 'Accept: text/csv', '-o', path, '--data-urlencode', 'query=SELECT ?m ?p ?l WHERE {?m wdt:P31/wdt:P279* wd:Q32815; wdt:P17 wd:Q843; wdt:P625 ?p; rdfs:label ?l. FILTER(LANG(?l)="en") FILTER NOT EXISTS {?m wdt:P576 ?gone}}', 'https://query.wikidata.org/sparql')
+    if not os.path.exists(path):
+        return []
+    return [['PK', *[float(x) for x in re.findall(r'-?[\d.]+', row['p'])][::-1], row['l'], .9, 'wikidata', 'muslim_place_of_worship'] for row in csv.DictReader(open(path))]
+
+
 # In Pakistan there is no official list, so also those filed as a school, an office or a church that call themselves a masjid
-PAKISTANI = re.compile(r'mosque|\bmas[jz][ei]*d\b|\bmusjid\b|مسجد', re.I)
+PAKISTANI = re.compile(r'\bmosqu?e|\bmas[jz][eia]*d\b|\bmas[jz]d\b|\bmusjid\b|\bjam[ia]+[ _]ma[dsz]?ji?d|مسجد|مسیت|مسيت|\bfa[iy]z[ae]+n[ -]?(e[ -]?)?madi+na|\btabl[ie]+ghi? (markaz|center)|فیضان ?مدینہ', re.I)
 # madrasas, imambargahs, shrines, janazgahs and other faiths, filed as masjids there; one that is also called a masjid stays
 NO_MASJID = re.compile(r'imam ?-?ba+[rg]|امام ?بار|حسینیہ|azakhan|عزا ?خان|mad+a?r[aei]?s|madrs|madarr|مدرس|مدارس|dar ?-?[ue]l ?-? ?u?lo+m|uloom|دار ?العلوم|العلوم|^(al )?jamia\b|\bjamiat|^jamia ?tu?l|جامعہ|جامعۃ|الجامع[ةہ]|shrine|darbar|دربار|mazar|مزار|مقبرہ|ziarat|زیارت|khanqa|خانقاہ|jama.?at ?khan|جماعت ?خان|eid ?ga|عید ?گاہ|academy|اکیڈمی|darga|درگاہ|astana|aastana|آستانہ|jan+a+z+a?h? ?ga|jina+z|جناز|grave|qabrist|قبرست|مندر|mandir|temple|church|چرچ|gurd?u?wara|گوردوارہ|\bbaba\b|^بابا|^پیر |^pir |\broad$|\bschool|\bpark$|پارک$', re.I)
 MASJID = re.compile(r'mosque|mouque|\bmas+[jz]?[aeiu]*[dt]?\b|\bmasj|\bmsjid|\bmusj?id|\bmajid\b|مسجد|مسیت|tabli|tableeg|تبلیغ', re.I)
@@ -120,7 +167,7 @@ BESIDE = re.compile(r'\bnear\b|opposite|behind|build a|haram|nabw?[ai]|aqsa.*(pa
 
 
 def trusted(name, sure, kind, cc=''):
-    if cc == 'PK' and sure >= .3 and PAKISTANI.search(name) and not BESIDE.search(name) and not NOT.search(name):
+    if cc == 'PK' and sure >= .1 and PAKISTANI.search(name) and not BESIDE.search(name) and not NOT.search(name):
         return True
     if kind in SURE:
         return sure >= (.3 if CALLED.search(name) else .5)
@@ -163,7 +210,7 @@ class Near:
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else '/tmp/masjids'
     os.makedirs(folder, exist_ok=True)
-    places = overture(folder) + foursquare(folder) + wikidata(folder)  # Overture first: checked against more
+    places = overture(folder) + foursquare(folder) + wikidata(folder) + famous(folder)  # Overture first: checked against more
     every = []
     for cc in COUNTRIES:
         near, mine, minarets = Near(), [], []
@@ -172,15 +219,16 @@ def main():
             t, c = e.get('tags', {}), e.get('center') or e
             if any(k in t for k in ('abandoned', 'ruins', 'disused', 'demolished')) or t.get('historic') == 'ruins' or 'lat' not in c:
                 continue
-            name = clean(t.get('name:ar') or t.get('name')) if cc != 'PK' else clean(t.get('name') or t.get('name:en'))
+            name = clean(t.get('name:ar') or t.get('name')) if cc != 'PK' else clean(next((t[n] for n in NAMES if PAKISTANI.search(t.get(n, ''))), None) or t.get('name') or t.get('name:en') or t.get('name:ur'))
             if EID.search(name) or (NOT.search(name) and not WORD.search(name)) or (cc == 'PK' and NO_MASJID.search(name) and not MASJID.search(name)):
                 continue
             if t.get('man_made') == 'minaret' and 'religion' not in t and t.get('building') != 'mosque':
                 minarets.append((c['lat'], c['lon']))
                 continue
-            if cc == 'PK' and not {'building', 'religion', 'man_made'} & set(t) and t.get('amenity') not in ('place_of_worship', 'prayer_room') and (not PAKISTANI.search(name or t.get('name', '')) or BESIDE.search(name) or NOT.search(name)):
+            worship = t.get('amenity') in ('place_of_worship', 'prayer_room') or t.get('building') in ('mosque', 'masjid') or 'place_of_worship' in t
+            if cc == 'PK' and not worship and ({'highway', 'shop', 'office', 'place', 'public_transport', 'boundary', 'leisure', 'railway', 'waterway', 'natural', 'historic', 'tourism', 'craft', 'landuse', 'healthcare', 'route', 'type'} & set(t) - ({'type'} if t.get('type') == 'multipolygon' else set()) or t.get('amenity') in ('parking', 'bank', 'school', 'pharmacy', 'fuel', 'restaurant', 'toilets', 'drinking_water', 'grave_yard') or not any(PAKISTANI.search(t.get(n, '')) for n in NAMES) or BESIDE.search(name) or NOT.search(name)):
                 continue
-            if t.get('religion', 'muslim') != 'muslim' or ('religion' not in t and t.get('building') != 'mosque' and not WORD.search(name) and (name or cc != 'SA')):
+            if t.get('religion', 'muslim') != 'muslim' or ('religion' not in t and t.get('building') != 'mosque' and not WORD.search(name) and (name or cc != 'SA') and not (cc == 'PK' and worship)):
                 continue
             twin = next((m for d, m in near.find(c['lat'], c['lon'], 60) if d < 25 or not name or not m[2] or same(name, m[2])), None)
             if twin:
@@ -195,11 +243,11 @@ def main():
                 m = [la, lo, '', 'minaret']
                 near.add(m), mine.append(m)
         seen = collections.Counter(m[3] for m in mine)
-        for _, la, lo, name, sure, source, kind in sorted((p for p in places if p[0] == cc), key=lambda p: (not trusted(clean(p[3]), p[4], p[6]), {'official': 0, 'fsq': 2}.get(p[5], 1), -p[4])):
-            name = clean(name)
+        for _, la, lo, name, sure, source, kind in sorted((p for p in places if p[0] == cc), key=lambda p: (not trusted(p[3] or '', p[4], p[6]), {'official': 0, 'fsq': 2}.get(p[5], 1), -p[4])):
+            raw, name = name or '', clean(name)
             if cc != 'PK' and HARAM.search(name) and not (20.5 < la < 22.5 and 39 < lo < 41):  # people check in at the Haram from everywhere
                 continue
-            if EID.search(name) or (source != 'official' and (not trusted(name, sure, kind, cc) or (name and not WORD.search(name) and not (cc == 'PK' and PAKISTANI.search(name))))) or (NOT.search(name) and not WORD.search(name)):  # squares, gates and shops are filed as masjids too
+            if EID.search(name) or (source != 'official' and (not trusted(raw if cc == 'PK' else name, sure, kind, cc) or (name and not WORD.search(name) and not (cc == 'PK' and PAKISTANI.search(name))))) or (NOT.search(name) and not WORD.search(name)):  # squares, gates and shops are filed as masjids too
                 continue
             if cc == 'PK' and NO_MASJID.search(name) and not MASJID.search(name):
                 continue
