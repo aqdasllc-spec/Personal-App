@@ -1,18 +1,12 @@
 package app.auraaq
 
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Instant
 import java.util.Locale
 import kotlin.concurrent.thread
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -118,73 +112,6 @@ internal object Weather {
             return http.inputStream.bufferedReader().use { it.readText() }
         } finally {
             http.disconnect()
-        }
-    }
-
-    // ---- the picture, in a square of 24 ----
-    private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; strokeWidth = 1.7f }
-
-    fun draw(canvas: Canvas, w: Now, gold: Int, cream: Int) {
-        val o = Path()
-        fun sun(x: Float, y: Float, r: Float) {
-            ink.color = gold
-            ink.style = Paint.Style.FILL
-            canvas.drawCircle(x, y, r, ink)
-            ink.style = Paint.Style.STROKE
-            for (i in 0 until 8) {
-                val a = i * Math.PI / 4
-                fun p(d: Float) = floatArrayOf(x + (cos(a) * d).toFloat(), y + (sin(a) * d).toFloat())
-                val (x1, y1) = p(r + 2.4f)
-                val (x2, y2) = p(r + 4.4f)
-                canvas.drawLine(x1, y1, x2, y2, ink)
-            }
-        }
-        fun moon(x: Float, y: Float, r: Float) {
-            ink.color = cream
-            ink.style = Paint.Style.FILL
-            o.reset()
-            o.addCircle(x, y, r, Path.Direction.CW)
-            o.op(Path().apply { addCircle(x + r * .5f, y - r * .35f, r * .85f, Path.Direction.CW) }, Path.Op.DIFFERENCE)
-            canvas.drawPath(o, ink)
-        }
-        fun light(x: Float, y: Float, r: Float) = if (w.dark) moon(x, y, r * 1.45f) else sun(x, y, r)
-        fun cloud(dy: Float) {
-            o.reset()
-            o.addCircle(7.4f, 14.4f + dy, 4.3f, Path.Direction.CW)
-            o.op(Path().apply { addCircle(12.6f, 11.4f + dy, 5.4f, Path.Direction.CW) }, Path.Op.UNION)
-            o.op(Path().apply { addCircle(17.8f, 14.9f + dy, 3.8f, Path.Direction.CW) }, Path.Op.UNION)
-            o.op(Path().apply { addRect(RectF(7.4f, 13f + dy, 17.8f, 18.7f + dy), Path.Direction.CW) }, Path.Op.UNION)
-            ink.color = 0xFF000000.toInt() // a dark edge between the sun and the cloud
-            ink.style = Paint.Style.FILL_AND_STROKE
-            canvas.drawPath(o, ink)
-            ink.color = cream
-            ink.style = Paint.Style.FILL
-            canvas.drawPath(o, ink)
-        }
-        fun lines(vararg x: Float) {
-            ink.color = gold
-            ink.style = Paint.Style.STROKE
-            for (a in x) canvas.drawLine(a, 18.2f, a - 1.4f, 21.8f, ink)
-        }
-        when (w.kind) {
-            "clear" -> light(12f, 12f, 5f)
-            "partly" -> { if (w.dark) moon(16.8f, 7.4f, 6.4f) else sun(16f, 8.5f, 3.6f); cloud(1.5f) }
-            "cloud" -> cloud(-1f)
-            "rain" -> { cloud(-3.5f); lines(8.5f, 13f, 17.5f) }
-            "snow" -> { cloud(-3.5f); ink.color = gold; for (x in listOf(7.5f, 12.5f, 17.5f)) canvas.drawCircle(x, 20f, 1.3f, ink) }
-            "storm" -> {
-                cloud(-3.5f)
-                ink.color = gold
-                ink.style = Paint.Style.FILL
-                o.reset()
-                o.moveTo(13.5f, 14f); o.lineTo(9.5f, 19.4f); o.lineTo(12.2f, 19.4f); o.lineTo(11f, 23.6f); o.lineTo(15.6f, 17.6f); o.lineTo(12.8f, 17.6f); o.close()
-                canvas.drawPath(o, ink)
-            }
-            else -> {
-                ink.color = cream
-                ink.style = Paint.Style.STROKE
-                for ((i, y) in listOf(7f, 11f, 15f, 19f).withIndex()) canvas.drawLine(if (i % 2 == 0) 4f else 6f, y, if (i % 2 == 0) 18f else 20f, y, ink)
-            }
         }
     }
 }

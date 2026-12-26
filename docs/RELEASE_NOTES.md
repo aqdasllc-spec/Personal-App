@@ -2,6 +2,10 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.8.0
+
+- A new, quiet always-on screen: a large clock, the date, the sun on its thin curve (the moon at night), how long the prayer lasts and the next one, on black. The masjid your phone is quiet at, coming rain and the battery show only when there is something to say
+
 ## 1.7.9
 
 - Home: the prayer card is about half as tall. It keeps the time left, the sun on its way and the five prayers to tick

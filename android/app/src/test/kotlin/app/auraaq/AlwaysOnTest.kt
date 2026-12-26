@@ -233,30 +233,26 @@ class AlwaysOnTest {
         assertEquals(listOf("storm", "snow", "partly", "fog", "cloud", "rain"), listOf("heavyrainandthunder", "lightsleetshowers_day", "fair_night", "fog", "cloudy", "rainshowers_night").map { Weather.kind(it) })
     }
 
-    @Test fun `every sky, the battery and the next alarm`() {
+    @Test fun `every sky, and the battery only when it is low or charging`() {
         AlwaysOn.configure(c, on = false, charging = false, night = false, weather = true)
         val now = at(15, 30, 0, 21)
-        val am = c.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
-        val other = android.app.PendingIntent.getActivity(c, 0, Intent("x"), android.app.PendingIntent.FLAG_IMMUTABLE)
         for ((i, x) in listOf("clearsky_day", "partlycloudy_day", "cloudy", "rain", "snow", "rainandthunder", "fog", "clearsky_night", "fair_night").withIndex()) {
             assertEquals(1, ask(now + i * 7_200_000L) { sky(now, x) })
             val v = shot("sky-$x", now)
             assertEquals(true, v.contentDescription.contains("24°C"))
         }
-        assertEquals(true, shot("sky-low", now).contentDescription.contains("Battery 80%"))
-        // this app's own adhan is not an alarm to show
-        am.setAlarmClock(android.app.AlarmManager.AlarmClockInfo(now + 3_600_000, other), other)
-        assertEquals(false, shot("sky-own", now).contentDescription.contains("Alarm"))
-        am.setAlarmClock(android.app.AlarmManager.AlarmClockInfo(now + 1_800_000, null), other)
+        assertEquals(false, shot("sky-low", now).contentDescription.contains("80%")) // nothing to say of it
         battery(12, false)
         val v = shot("always-short", now, 1700)
-        assertEquals(true, v.contentDescription.contains("Alarm at 4:00") && v.contentDescription.contains("16 Rajab 1448 AH"))
+        assertEquals(true, v.contentDescription.contains("Battery 12%") && v.contentDescription.contains("16 Rajab 1448 AH"))
     }
 
     @Test fun `what it says`() {
         val v = shot("always-asr", at(15, 30, 0, 21))
-        assertEquals(listOf("Asr ends in", "1:41:39"), v.lines().take(2))
-        assertEquals(true, v.lines()[2].startsWith("Maghrib at 5:12"))
+        assertEquals(listOf("Asr", "1 hr 42 min"), v.lines().take(2))
+        assertEquals(true, v.lines()[2].startsWith("Maghrib 5:12"))
+        assertEquals(listOf("Dhuhr in", "53 min"), shot("always-morning", at(11, 0)).lines().take(2))
+        assertEquals("1 min", shot("always-last", at(17, 11, 0, 30)).lines()[1])
         c.getSharedPreferences("auraaq_masjid", 0).edit().putBoolean("enabled", true).putStringSet("inside", setOf("a")).putString("visits", JSONArray(listOf(JSONObject().put("name", "Masjid Alsalman").put("in", 1L))).toString()).commit()
         audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
         AlwaysOn.configure(c, on = false, charging = false, night = false, weather = true)
@@ -265,7 +261,7 @@ class AlwaysOnTest {
         c.getSharedPreferences("auraaq_masjid", 0).edit().remove("inside").commit()
         audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
         shot("always-dawn", at(6, 30)); shot("always-dusk", at(17, 0)); shot("always-late", at(3, 10))
-        assertEquals(true, shot("always-night", at(21, 5)).contentDescription.contains("Sound on"))
+        assertEquals(true, !shot("always-night", at(21, 5)).contentDescription.contains("Sound on"))
         c.getSharedPreferences("auraaq_prayer_widget", 0).edit().clear().commit()
         assertEquals("Open Auraaq once for new prayer times", shot("always-empty", at(12, 0)).lines().single())
     }
