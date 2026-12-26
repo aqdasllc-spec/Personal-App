@@ -76,8 +76,10 @@ Future<void> openHandedPdf(WidgetRef ref, String path) async {
 /// Follows PDFs handed over by other apps (the one that started the app, and later ones).
 void followOpenWith(WidgetRef ref) {
   final port = ref.read(openWithPortProvider);
-  port.initial().then((p) {
+  void ask() => port.initial().then((p) {
     if (p != null) unawaited(openHandedPdf(ref, p));
   }).catchError((Object _) {});
+  ask();
+  AppLifecycleListener(onResume: ask); // the app may have been running before it had a screen
   port.opened.listen((p) => unawaited(openHandedPdf(ref, p)));
 }

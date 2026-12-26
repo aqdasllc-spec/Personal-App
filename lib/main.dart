@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import 'features/library/application/library_controller.dart';
@@ -13,7 +16,9 @@ import 'app/app.dart';
 import 'app/appearance.dart';
 import 'app/book_show.dart';
 import 'app/providers.dart';
+import 'app/startup.dart';
 import 'app/sync_controller.dart';
+import 'data/local/app_database.dart';
 import 'data/local/database_opener.dart';
 import 'data/sync/supabase_sync_transport.dart';
 import 'data/sync/synced_store.dart';
@@ -35,9 +40,20 @@ const _supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerQuranLicenses();
+  await untilSeen();
+  await startWithCare(_start);
+}
 
-  final key = await DatabaseKeyService(SecureStorageKeyStore()).getOrCreate();
-  final db = openEncrypted(await defaultDatabaseFile(), key);
+AppDatabase? _opened;
+bool _cloudReady = false;
+
+Future<void> _start(void Function(String step) at) async {
+  at('key');
+  final file = await defaultDatabaseFile();
+  final key = await DatabaseKeyService(SecureStorageKeyStore()).getOrCreate(mayCreate: !await _holdsData(file));
+  at('database');
+  await _opened?.close(); // tried again
+  final db = _opened = openEncrypted(file, key);
   final store = await SyncedStore.open(db);
 
   final authenticator = LocalAuthAuthenticator();
@@ -46,20 +62,30 @@ Future<void> main() async {
   var lockEnabled = (await store.state('app_lock_enabled')) == '1';
   final savedPassword = await store.state('app_password');
   final password = (savedPassword ?? '').isEmpty ? null : savedPassword;
-  if (lockEnabled && password == null && !await authenticator.isAvailable()) {
+  if (lockEnabled && password == null && !await authenticator.isAvailable().timeout(const Duration(seconds: 5), onTimeout: () => true)) {
     lockEnabled = false;
     await store.setState('app_lock_enabled', '0');
   }
 
+  at('settings');
   final look = parseAppearance(await store.state(appearanceKey));
   final showBook = (await store.state(bookShowKey)) != '0';
   final rotation = await loadRotationMode(store.state);
-  await SystemOrientationLock().apply(rotation);
+  // never waited for: without a screen Android does not answer
+  unawaited(SystemOrientationLock().apply(rotation).catchError((Object _) {}));
 
   AuthRepository auth = LocalOnlyAuthRepository();
   SyncService? sync;
   if (_supabaseUrl.isNotEmpty && _supabaseKey.isNotEmpty) {
-    await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabaseKey);
+    at('cloud');
+    try {
+      if (!_cloudReady) await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabaseKey).timeout(const Duration(seconds: 8));
+      _cloudReady = true;
+    } catch (e) {
+      debugPrint('Starting without the cloud: $e'); // everything on the phone works without it
+    }
+  }
+  if (_cloudReady) {
     auth = SupabaseAuthRepository(
       Supabase.instance.client,
       startLocalOnly: (await store.state('mode')) == 'local',
@@ -68,13 +94,16 @@ Future<void> main() async {
     sync = SyncService(store, SupabaseSyncTransport(Supabase.instance.client));
   }
 
+  at('library');
   final libraryDir = await resolveLibraryDirectory();
   // Books stay in the bin (Settings -> Storage) for 30 days, then are deleted for good.
-  await LibraryRepository(
-    db,
-    directory: libraryDir,
-    inspector: PdfrxInspector(),
-  ).purge(keep: binRetention);
+  try {
+    await LibraryRepository(db, directory: libraryDir, inspector: PdfrxInspector()).purge(keep: binRetention).timeout(const Duration(seconds: 5));
+  } catch (e) {
+    debugPrint('Emptying the bin: $e'); // next time
+  }
+
+  at('screen');
 
   runApp(
     ProviderScope(
@@ -118,7 +147,7 @@ Future<void> main() async {
         reminderSchedulerProvider.overrideWithValue(createReminderScheduler()),
         libraryDirectoryProvider.overrideWithValue(libraryDir),
         cloudBooksProvider.overrideWithValue(
-          _supabaseUrl.isNotEmpty && _supabaseKey.isNotEmpty
+          _cloudReady
               ? SupabaseCloudBooks(Supabase.instance.client)
               : null,
         ),
@@ -127,3 +156,5 @@ Future<void> main() async {
     ),
   );
 }
+
+Future<bool> _holdsData(File file) async => await file.exists() && await file.length() > 0;

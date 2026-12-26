@@ -14,6 +14,8 @@ class SecureStorageKeyStore implements KeyStore {
     : _s =
           s ??
           const FlutterSecureStorage(
+            // the plugin's default deletes everything when it cannot read: the books would be locked for ever
+            aOptions: AndroidOptions(resetOnError: false),
             iOptions: IOSOptions(
               accessibility: KeychainAccessibility.first_unlock_this_device,
             ),
@@ -47,7 +49,8 @@ class DatabaseKeyService {
   final KeyStore _store;
   final Random _random;
 
-  Future<String> getOrCreate() async {
+  /// [mayCreate]: false when there is a database already, which a new key could not open.
+  Future<String> getOrCreate({bool mayCreate = true}) async {
     final existing = await _store.read(storageKey);
     if (existing != null) {
       if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(existing)) {
@@ -58,6 +61,7 @@ class DatabaseKeyService {
       }
       return existing;
     }
+    if (!mayCreate) throw StateError('The key to your data could not be read from the phone\'s secure storage.');
     final bytes = List<int>.generate(32, (_) => _random.nextInt(256));
     final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
     await _store.write(storageKey, hex);

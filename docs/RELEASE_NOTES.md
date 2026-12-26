@@ -2,6 +2,12 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.7.4
+
+- Fixed: Auraaq could stay on its logo and not open, after "Prayed" or "Missed" was tapped on a reminder while the app was closed
+- If something ever keeps the app from starting, it now says what, and offers to try again
+- Your data's key is never replaced or deleted if the phone cannot read it for a moment
+
 ## 1.7.3
 
 - Masjids near you: a new list of about 34,000 masjids inside the app (Saudi Arabia, the Gulf and Pakistan), also those that have no name on the map
