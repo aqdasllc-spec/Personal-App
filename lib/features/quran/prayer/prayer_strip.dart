@@ -16,6 +16,7 @@ import 'occasion.dart';
 import 'prayer.dart';
 import 'prayer_providers.dart';
 import 'prayer_ui.dart';
+import 'qibla_page.dart';
 
 /// Home's prayer card: how long the prayer lasts (or until the next), the sun on its way, and today's five to tick.
 class PrayerStrip extends ConsumerStatefulWidget {
@@ -63,7 +64,7 @@ class _PrayerStripState extends ConsumerState<PrayerStrip> {
               const Icon(Icons.chevron_right, color: Night.muted),
             ],
           )
-        : PrayerFace(settings: s, now: now, clock: widget.now, urdu: urdu, name: 'prayer-strip', onDone: () => setState(() {}));
+        : PrayerFace(settings: s, now: now, clock: widget.now, urdu: urdu, name: 'prayer-strip', small: true, onDone: () => setState(() {}));
     return Directionality(
       textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
       child: Container(
@@ -85,10 +86,9 @@ class _PrayerStripState extends ConsumerState<PrayerStrip> {
                 ),
               ),
               if (n != null) ...[
-                const SizedBox(height: Space.s8),
+                const SizedBox(height: Space.s4),
                 _PrayerTicks(day: prayerDay(s, now), now: now, urdu: urdu, lit: cur ?? n.next, current: cur, until: n.nextAt),
-                const SizedBox(height: Space.s8),
-                _Occasions(now: now, urdu: urdu),
+                _OccasionLine(now: now, urdu: urdu),
               ],
             ],
           ),
@@ -101,8 +101,11 @@ class _PrayerStripState extends ConsumerState<PrayerStrip> {
 /// How long the prayer lasts (or until the next), the way to the Qibla, the sun on its way, and the masjid the phone is
 /// quiet at. The same on Home and on the prayer page.
 class PrayerFace extends ConsumerWidget {
-  const PrayerFace({super.key, required this.settings, required this.now, this.clock, this.urdu = false, required this.name, this.onDone});
+  const PrayerFace({super.key, required this.settings, required this.now, this.clock, this.urdu = false, required this.name, this.small = false, this.onDone});
   final PrayerSettings settings;
+
+  /// For Home: smaller letters, a low curve without words, and the button for a journey or a meeting.
+  final bool small;
   final DateTime now;
   final DateTime Function()? clock;
   final bool urdu;
@@ -113,7 +116,7 @@ class PrayerFace extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = settings, n = prayerNow(s, now), cur = n.current, bearing = qiblaBearing(s.lat!, s.lng!);
+    final s = settings, n = prayerNow(s, now), cur = n.current;
     final masjid = ref.watch(masjidQuietProvider);
     TextStyle style(double size, Color color, [FontWeight weight = FontWeight.w500]) => urdu ? urduText(size - 2, color: color, weight: weight).copyWith(height: 1.9) : prayerText(size, color, weight: weight);
     final next = urdu ? '${_urdu(n.next, n.nextAt)} ${urduClock(n.nextAt)}' : '${n.next.shownOn(n.nextAt)} at ${hm(context, n.nextAt)}';
@@ -123,7 +126,7 @@ class PrayerFace extends ConsumerWidget {
         Text(
           urdu ? (cur == null ? '${n.next.urdu} میں باقی' : '${_urdu(cur, now)} کا وقت باقی') : (cur == null ? 'Until ${n.next.shownOn(n.nextAt)}' : '${cur.shownOn(now)} ends in'),
           key: Key('$name-now'),
-          style: style(19, Night.soft, FontWeight.w600),
+          style: style(small ? 15 : 19, small ? Night.muted : Night.soft, FontWeight.w600),
         ),
         Countdown(
           until: n.nextAt,
@@ -132,12 +135,12 @@ class PrayerFace extends ConsumerWidget {
           builder: (_, left) => urdu
               ? FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(clockLeft(left, urdu: true), key: Key('$name-left'), semanticsLabel: leftText(left, true), textDirection: TextDirection.ltr, style: urduText(34, color: Night.text, weight: FontWeight.w700).copyWith(height: 1.6)),
+                  child: Text(clockLeft(left, urdu: true), key: Key('$name-left'), semanticsLabel: leftText(left, true), textDirection: TextDirection.ltr, style: urduText(small ? 26 : 34, color: Night.text, weight: FontWeight.w700).copyWith(height: 1.6)),
                 )
-              : BigClock(key: Key('$name-left'), left: left, size: 50),
+              : BigClock(key: Key('$name-left'), left: left, size: small ? 38 : 50),
         ),
         const SizedBox(height: 2),
-        Text(cur == null || urdu ? next : 'Next: $next', key: Key('$name-next'), style: style(16, Night.gold)),
+        Text(cur == null || urdu || small ? next : 'Next: $next', key: Key('$name-next'), style: style(small ? 14 : 16, Night.gold)),
         if (masjid.enabled && masjid.quietAt != null)
           Padding(
             padding: const EdgeInsets.only(top: Space.s8),
@@ -153,37 +156,27 @@ class PrayerFace extends ConsumerWidget {
           ),
       ],
     );
-    final qibla = Semantics(
-      button: true,
-      label: 'Qibla ${bearing.round()} degrees',
-      excludeSemantics: true,
-      child: InkWell(
-        key: Key('$name-qibla'),
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => context.push(Routes.qibla),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              QiblaNeedle(bearing: bearing),
-              const SizedBox(width: Space.s8),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(urdu ? 'قبلہ' : 'Qibla', style: style(13, Night.muted)),
-                  Text(urdu ? '${urduDigits(bearing.round())}°' : '${bearing.round()}° ${windOf(bearing)}', style: style(14, Night.text, FontWeight.w600)),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    final arc = DayArc(day: prayerDay(s, now), now: now, mark: cur ?? n.next, urdu: urdu);
+    final qibla = QiblaButton(key: Key('$name-qibla'), lat: s.lat!, lng: s.lng!, urdu: urdu);
+    final arc = DayArc(day: prayerDay(s, now), now: now, mark: cur ?? n.next, urdu: urdu, words: !small, height: small ? 58 : 176);
     // big letters: the compass goes under the words
     final big = MediaQuery.textScalerOf(context).scale(10) > 13;
+    if (small) {
+      final bell = OccasionButton(now: now, urdu: urdu);
+      return LayoutBuilder(
+        builder: (_, box) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (big || box.maxWidth < 300) ...[
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: words), bell]),
+              Align(alignment: AlignmentDirectional.centerStart, child: qibla),
+            ] else
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: words), bell, qibla]),
+            const SizedBox(height: Space.s8),
+            arc,
+          ],
+        ),
+      );
+    }
     return LayoutBuilder(
       builder: (_, box) => box.maxWidth >= 560
           ? Row(
@@ -205,81 +198,180 @@ class PrayerFace extends ConsumerWidget {
   }
 }
 
-/// "In safar" and "In meeting": while either is lit, only short alerts come.
-class _Occasions extends ConsumerWidget {
-  const _Occasions({required this.now, required this.urdu});
+/// The Qibla: a small compass that turns with the phone. Gold all round when the top of the phone points to the Kaaba. A
+/// tap opens the large one. The sensors run only while it is on the screen.
+class QiblaButton extends ConsumerStatefulWidget {
+  const QiblaButton({super.key, required this.lat, required this.lng, this.urdu = false});
+  final double lat, lng;
+  final bool urdu;
+  @override
+  ConsumerState<QiblaButton> createState() => _QiblaButtonState();
+}
+
+class _QiblaButtonState extends ConsumerState<QiblaButton> {
+  /// Where the top of the phone points, from true north; null while there is no compass.
+  final _heading = ValueNotifier<double?>(null);
+  StreamSubscription<Heading>? _sub;
+  late final AppLifecycleListener _life;
+  bool _shown = true, _awake = true, _broken = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _life = AppLifecycleListener(
+      onShow: () {
+        _awake = true;
+        _run();
+      },
+      onHide: () {
+        _awake = false;
+        _run();
+      },
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _shown = TickerMode.valuesOf(context).enabled; // off on another tab and under another page
+    _run();
+  }
+
+  void _run() {
+    if (!_shown || !_awake || _broken) {
+      unawaited(_sub?.cancel());
+      _sub = null;
+      return;
+    }
+    _sub ??= ref.read(headingStreamProvider)?.listen((h) {
+      final to = (h.degrees + (ref.read(declinationProvider((widget.lat, widget.lng))).value ?? 0) + 360) % 360, was = _heading.value;
+      // smooth, going the short way round
+      _heading.value = was == null ? to : (was + (((to - was + 540) % 360) - 180) * .25 + 360) % 360;
+    }, onError: (Object _) {
+      _broken = true; // no compass in this phone: north stays up
+      _heading.value = null;
+      _run();
+    });
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    unawaited(_sub?.cancel());
+    _heading.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(declinationProvider((widget.lat, widget.lng)));
+    final bearing = qiblaBearing(widget.lat, widget.lng), urdu = widget.urdu;
+    TextStyle style(double size, Color color, [FontWeight weight = FontWeight.w500]) => urdu ? urduText(size - 2, color: color, weight: weight).copyWith(height: 1.9) : prayerText(size, color, weight: weight);
+    return Semantics(
+      button: true,
+      label: 'Qibla ${bearing.round()} degrees',
+      excludeSemantics: true,
+      onTap: () => context.push(Routes.qibla),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => context.push(Routes.qibla),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              RepaintBoundary(child: QiblaNeedle(bearing: bearing, heading: _heading)),
+              const SizedBox(width: Space.s8),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(urdu ? 'قبلہ' : 'Qibla', style: style(13, Night.muted)),
+                  Text(urdu ? '${urduDigits(bearing.round())}°' : '${bearing.round()}° ${windOf(bearing)}', style: style(14, Night.text, FontWeight.w600)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the choice of "In safar" and "In meeting": while either is on, only short alerts come.
+class OccasionButton extends ConsumerWidget {
+  const OccasionButton({super.key, required this.now, required this.urdu});
+  final DateTime now;
+  final bool urdu;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final o = ref.watch(occasionProvider), set = ref.read(occasionProvider.notifier), meeting = o.meeting(now), on = o.on(now);
+    PopupMenuItem<VoidCallback> item(String key, IconData icon, String title, String about, bool on, VoidCallback tap) => PopupMenuItem(
+      key: Key(key),
+      value: tap,
+      child: Row(
+        children: [
+          Icon(icon, color: on ? Night.gold : Night.soft),
+          const SizedBox(width: Space.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [Text(title, style: urdu ? urduText(15, color: Night.text, weight: FontWeight.w700).copyWith(height: 1.9) : prayerText(16, Night.text, weight: FontWeight.w600)), Text(about, style: urdu ? urduText(11, color: Night.muted).copyWith(height: 1.9) : prayerText(13, Night.muted))],
+            ),
+          ),
+          if (on) const Icon(Icons.check, color: Night.gold),
+        ],
+      ),
+    );
+    return PopupMenuButton<VoidCallback>(
+      key: const Key('home-occasions'),
+      tooltip: 'In safar or in a meeting',
+      icon: Icon(o.safar ? Icons.luggage_outlined : (meeting ? Icons.groups_outlined : Icons.notifications_paused_outlined), size: 23, color: on ? Night.gold : Night.muted),
+      color: Night.colors.surface2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Night.line)),
+      position: PopupMenuPosition.under,
+      constraints: const BoxConstraints(minWidth: 260, maxWidth: 320),
+      onSelected: (tap) => tap(),
+      itemBuilder: (_) => [
+        item('home-safar', Icons.luggage_outlined, urdu ? 'سفر میں' : 'In safar', urdu ? 'واپسی تک صرف مختصر آواز' : 'Only short alerts, until you are back', o.safar, () => unawaited(set.safar(!o.safar))),
+        item('home-meeting', Icons.groups_outlined, urdu ? 'میٹنگ میں' : 'In meeting', urdu ? 'دو گھنٹے صرف مختصر آواز' : 'Only short alerts, for 2 hours', meeting, () => unawaited(set.meeting(!meeting))),
+      ],
+    );
+  }
+}
+
+/// While "In safar" or "In meeting" is on: which, and a tap to end it. Otherwise nothing.
+class _OccasionLine extends ConsumerWidget {
+  const _OccasionLine({required this.now, required this.urdu});
   final DateTime now;
   final bool urdu;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final o = ref.watch(occasionProvider), set = ref.read(occasionProvider.notifier), meeting = o.meeting(now);
-    Widget pill(String key, IconData icon, String label, bool on, VoidCallback tap, {String? said}) {
-      final color = on ? Night.bottom : Night.soft;
-      return Expanded(
-        child: Semantics(
-          button: true,
-          toggled: on,
-          label: said ?? label,
-          excludeSemantics: true,
-          onTap: tap,
-          child: InkWell(
-            key: Key(key),
-            onTap: tap,
-            borderRadius: BorderRadius.circular(24),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Container(
-                height: 38,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: Space.s12),
-                decoration: BoxDecoration(
-                  color: on ? Night.gold : null,
-                  borderRadius: BorderRadius.circular(19),
-                  border: Border.all(color: on ? Night.gold : Night.line),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(icon, size: 17, color: color),
-                      const SizedBox(width: 6),
-                      Text(label, style: urdu ? urduText(13, color: color, weight: FontWeight.w700).copyWith(height: 1.7) : prayerText(14, color, weight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final until = meeting ? (urdu ? '${urduClock(o.meetingUntil!)} تک' : 'Until ${hm(context, o.meetingUntil!)}') : (urdu ? 'میٹنگ میں' : 'In meeting');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (!o.on(now)) return const SizedBox.shrink();
+    final what = [
+      if (o.safar) urdu ? 'سفر میں' : 'In safar',
+      if (meeting) urdu ? 'میٹنگ میں، ${urduClock(o.meetingUntil!)} تک' : 'In meeting until ${hm(context, o.meetingUntil!)}',
+    ].join(' · ');
+    return Row(
+      key: const Key('home-occasion'),
       children: [
-        MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.35,
-          child: Row(
-            children: [
-              pill('home-safar', Icons.luggage_outlined, urdu ? 'سفر میں' : 'In safar', o.safar, () => unawaited(set.safar(!o.safar))),
-              const SizedBox(width: Space.s8),
-              pill('home-meeting', Icons.groups_outlined, until, meeting, () => unawaited(set.meeting(!meeting)), said: '${urdu ? 'میٹنگ میں' : 'In meeting'}${meeting ? ', $until' : ''}'),
-            ],
-          ),
+        Icon(o.safar ? Icons.luggage_outlined : Icons.groups_outlined, size: 18, color: Night.gold),
+        const SizedBox(width: Space.s8),
+        Expanded(child: Text(what, style: urdu ? urduText(12, color: Night.goldLight).copyWith(height: 1.9) : prayerText(14, Night.goldLight))),
+        TextButton(
+          key: const Key('home-occasion-end'),
+          style: TextButton.styleFrom(foregroundColor: Night.gold, minimumSize: const Size(48, 48)),
+          onPressed: () {
+            if (meeting) unawaited(set.meeting(false));
+            if (o.safar) unawaited(set.safar(false));
+          },
+          child: Text(urdu ? 'ختم' : 'End', style: urdu ? urduText(12, color: Night.gold, weight: FontWeight.w700).copyWith(height: 1.9) : prayerText(14, Night.gold, weight: FontWeight.w600)),
         ),
-        if (o.on(now))
-          Padding(
-            padding: const EdgeInsets.only(top: 2, bottom: 4),
-            child: Text(
-              urdu ? 'صرف اذان پر اور اگلی نماز سے ۳۰ منٹ پہلے مختصر آواز' : 'Only a short sound at the adhan and 30 min before the next',
-              key: const Key('home-occasion'),
-              textAlign: TextAlign.center,
-              style: urdu ? urduText(12, color: Night.muted).copyWith(height: 1.9) : prayerText(13, Night.muted),
-            ),
-          ),
       ],
     );
   }
@@ -324,7 +416,7 @@ class _PrayerTicks extends ConsumerWidget {
     final color = next ? Night.goldLight : Night.text;
     final style = urdu
         ? urduText(12, color: color, weight: next ? FontWeight.w700 : null).copyWith(height: 1.8)
-        : prayerText(14, color, weight: next ? FontWeight.w700 : FontWeight.w500);
+        : prayerText(13, color, weight: next ? FontWeight.w700 : FontWeight.w500);
     Widget fit(Text t) => Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: FittedBox(fit: BoxFit.scaleDown, child: t));
     return Semantics(
       button: true,
@@ -337,29 +429,21 @@ class _PrayerTicks extends ConsumerWidget {
         key: Key('home-pray-${p.name}'),
         borderRadius: BorderRadius.circular(12),
         onTap: begun ? toggle : null,
-        child: Container(
-          decoration: next ? Night.lit(14) : null,
-          padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             children: [
-              // a line from one prayer to the next, as far as the box around this one
+              // a line from one prayer to the next
               Row(
                 children: [
-                  Expanded(child: Container(height: 1.4, color: next || p == Prayer.fajr ? null : Night.line)),
-                  PrayerDot(prayer: p, value: v, lit: next, spent: p == current ? spentOf(at, until, now) : null, size: 38),
-                  Expanded(child: Container(height: 1.4, color: next || p == Prayer.isha ? null : Night.line)),
+                  Expanded(child: Container(height: 1.4, color: p == Prayer.fajr ? null : Night.line)),
+                  PrayerDot(prayer: p, value: v, lit: next, spent: p == current ? spentOf(at, until, now) : null, size: 32),
+                  Expanded(child: Container(height: 1.4, color: p == Prayer.isha ? null : Night.line)),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               fit(Text(name, maxLines: 1, style: style)),
               fit(Text(clock, maxLines: 1, style: style.copyWith(color: next ? Night.goldLight : Night.muted, fontWeight: next ? FontWeight.w600 : FontWeight.w500))),
-              if (next)
-                Container(
-                  margin: const EdgeInsets.only(top: 4),
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                  decoration: BoxDecoration(color: Night.gold.withValues(alpha: .2), borderRadius: BorderRadius.circular(9)),
-                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(urdu ? (current == null ? 'اگلی' : 'ابھی') : (current == null ? 'Next' : 'Now'), style: urdu ? urduText(10, color: Night.goldLight).copyWith(height: 1.6) : prayerText(11.5, Night.goldLight))),
-                ),
             ],
           ),
         ),

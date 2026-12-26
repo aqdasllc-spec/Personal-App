@@ -132,39 +132,49 @@ double spentOf(DateTime at, DateTime until, DateTime now) {
 /// "WSW" for 254 degrees.
 String windOf(double bearing) => const ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][((bearing % 360) / 22.5).round() % 16];
 
-/// A small compass whose needle points to the Qibla, with north up.
+/// A small compass whose red end points to the Qibla. It turns with [heading], the way the top of the phone points;
+/// without one north is up. The ring is gold when the phone faces the Qibla.
 class QiblaNeedle extends StatelessWidget {
-  const QiblaNeedle({super.key, required this.bearing, this.size = 34});
+  const QiblaNeedle({super.key, required this.bearing, required this.heading, this.size = 34});
   final double bearing, size;
+  final ValueNotifier<double?> heading;
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _NeedlePainter(bearing));
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: NeedlePainter(bearing, heading));
 }
 
-class _NeedlePainter extends CustomPainter {
-  _NeedlePainter(this.bearing);
+class NeedlePainter extends CustomPainter {
+  NeedlePainter(this.bearing, this.heading) : super(repaint: heading);
   final double bearing;
+  final ValueNotifier<double?> heading;
+
+  /// How far the arrow is turned from straight up, 0 to 360.
+  double get turn => (bearing - (heading.value ?? 0) + 360) % 360;
+  bool get facing => heading.value != null && (turn <= 5 || turn >= 355);
+
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero), r = size.width / 2 - 1;
     final line = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..color = Night.muted.withValues(alpha: .7);
+      ..strokeWidth = facing ? 2.2 : 1.6
+      ..color = facing ? Night.gold : Night.muted.withValues(alpha: .7);
+    if (facing) canvas.drawCircle(c, r, Paint()..color = Night.gold.withValues(alpha: .2));
     canvas.drawCircle(c, r, line);
+    canvas.translate(c.dx, c.dy);
+    canvas.save();
+    canvas.rotate(-(heading.value ?? 0) * math.pi / 180);
     for (var i = 0; i < 4; i++) {
       final d = Offset.fromDirection(i * math.pi / 2);
-      canvas.drawLine(c + d * (r - 4.5), c + d * (r - 2), line);
+      canvas.drawLine(d * (r - 4.5), d * (r - 2), line);
     }
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(bearing * math.pi / 180);
+    canvas.restore();
+    canvas.rotate(turn * math.pi / 180);
     Path half(double y) => Path()..addPolygon([Offset(0, y), Offset(r * .24, 0), Offset(-r * .24, 0)], true);
     canvas.drawPath(half(-r * .72), Paint()..color = const Color(0xFFF0624D));
     canvas.drawPath(half(r * .72), Paint()..color = Night.soft);
     canvas.drawCircle(Offset.zero, 1.6, Paint()..color = Night.bottom);
-    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_NeedlePainter o) => o.bearing != bearing;
+  bool shouldRepaint(NeedlePainter o) => o.bearing != bearing || o.heading != heading;
 }

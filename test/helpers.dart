@@ -3,6 +3,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:auraaq/features/quran/prayer/qibla_page.dart' show Heading, headingStreamProvider;
 import 'package:auraaq/features/security/key_service.dart';
 import 'package:auraaq/features/vault/application/vault_controller.dart';
 import 'package:auraaq/features/vault/data/copy_maker.dart';
@@ -528,7 +529,11 @@ class TestEnv {
   /// The book animation (off in most tests, which are about what is below it).
   bool bookAnimation = false, bookAnimationAtStart = false;
 
+  /// The phone's compass; none unless a test brings one.
+  Stream<Heading>? compass;
+
   List<Override> get overrides => [
+        headingStreamProvider.overrideWithValue(compass),
         databaseProvider.overrideWithValue(db),
         syncedStoreProvider.overrideWithValue(store),
         authRepositoryProvider.overrideWithValue(auth),

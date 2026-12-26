@@ -1,6 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show IsolateNameServer;
 
+import 'package:auraaq/app/app.dart';
+import 'package:auraaq/features/quran/prayer/qibla_page.dart';
+import 'package:auraaq/features/quran/prayer/night.dart';
 import 'package:auraaq/features/planner/data/notification_answers.dart';
 import 'package:auraaq/features/quran/application/quran_providers.dart';
 import 'package:auraaq/features/quran/prayer/countdown.dart';
@@ -132,6 +136,45 @@ void main() {
     await t.pump();
     expect(text('prayer-now'), 'Until Dhuhr', reason: "between sunrise and noon it is no prayer's time");
     expect(find.byKey(const Key('prayer-spent')), findsNothing);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('Home: a small card whose Qibla turns with the phone, opens the large one, and rests when not seen', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(411, 890);
+    addTearDown(t.view.reset);
+    final env = await TestEnv.create();
+    addTearDown(env.db.close);
+    final compass = StreamController<Heading>.broadcast();
+    addTearDown(compass.close);
+    await t.pumpWidget(ProviderScope(overrides: (env..compass = compass.stream).overrides, child: const AuraaqApp()));
+    await io(t);
+    final box = ProviderScope.containerOf(t.element(find.byType(Scaffold).first), listen: false);
+    expect(compass.hasListener, isFalse, reason: 'no place yet: nothing to point at');
+    box.read(prayerSettingsProvider.notifier).set(const PrayerSettings(lat: 24.7136, lng: 46.6753));
+    await io(t);
+    expect(t.getSize(find.byType(PrayerStrip)).height, lessThan(290), reason: 'about a third of the screen');
+    NeedlePainter needle() => t.widgetList<CustomPaint>(find.byType(CustomPaint)).map((w) => w.painter).whereType<NeedlePainter>().single;
+    expect((needle().turn.round(), needle().facing), (244, false), reason: 'no compass yet: north is up');
+    compass.add((degrees: 90, field: 45, accuracy: 3));
+    await t.pump();
+    expect(needle().turn.round(), 154);
+    for (var i = 0; i < 40; i++) {
+      compass.add((degrees: 244, field: 45, accuracy: 3));
+    }
+    await t.pump();
+    expect(needle().facing, isTrue);
+    await t.tap(find.text('Settings').last);
+    await io(t);
+    expect(compass.hasListener, isFalse, reason: 'the sensors rest on another tab');
+    await t.tap(find.text('Home').last);
+    await io(t);
+    expect(compass.hasListener, isTrue);
+    await t.tap(find.byKey(const Key('prayer-strip-qibla')));
+    await io(t);
+    expect(find.byKey(const Key('qibla-page')), findsOneWidget);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));

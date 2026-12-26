@@ -2,6 +2,13 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.7.9
+
+- Home: the prayer card is about half as tall. It keeps the time left, the sun on its way and the five prayers to tick
+- The small Qibla compass now turns with your phone, on Home and on Prayer times. Turn until its red end points up and the ring is gold. Tap it for the large one
+- In safar and In meeting are behind the small bell on the card; while one is on, a line shows it, with a button to end it
+- The bar with your phone's own buttons is dark like the app, no longer grey
+
 ## 1.7.8
 
 - The whole app in a new theme, night blue and gold: Home, Library, Planner, Vault, Quran and Settings. The other colours, and light, are in Settings, Appearance

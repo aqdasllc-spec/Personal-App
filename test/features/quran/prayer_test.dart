@@ -499,13 +499,15 @@ void main() {
       await wait(t, 6);
       final r = ProviderScope.containerOf(t.element(find.byType(Scaffold).first), listen: false);
       expect(env.ringer.alarms, isNotEmpty);
+      await to(t, 'home-occasions');
       await to(t, 'home-meeting');
-      expect(find.textContaining('Until '), findsWidgets);
+      expect(find.textContaining('In meeting until '), findsOneWidget);
       expect(find.byKey(const Key('home-occasion')), findsOneWidget);
-      await to(t, 'home-meeting');
+      await to(t, 'home-occasion-end');
       expect(find.byKey(const Key('home-occasion')), findsNothing);
 
       env.safar.now = (over: false, lat: 33.6844, lng: 73.0479, allowed: true);
+      await to(t, 'home-occasions');
       await to(t, 'home-safar');
       await wait(t, 4);
       expect(env.ringer.alarms, isEmpty, reason: 'only short messages');

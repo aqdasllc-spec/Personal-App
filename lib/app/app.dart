@@ -119,5 +119,5 @@ SystemUiOverlayStyle _bars(Brightness icons, Color behind) => SystemUiOverlaySty
   statusBarBrightness: icons == Brightness.light ? Brightness.dark : Brightness.light,
   systemNavigationBarColor: behind,
   systemNavigationBarIconBrightness: icons,
-  systemNavigationBarContrastEnforced: true,
+  systemNavigationBarContrastEnforced: false, // else Android lays its own grey over the bar
 );

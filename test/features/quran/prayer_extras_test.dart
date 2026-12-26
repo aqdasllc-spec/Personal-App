@@ -61,7 +61,7 @@ void main() {
     addTearDown(env.db.close);
     await t.runAsync(() => env.store.setState('prayer_settings', lahore.encode()));
     final noon = prayerDay(lahore, DateTime(2026, 11, 10)).times[Prayer.dhuhr]!;
-    await t.pumpWidget(ProviderScope(overrides: [...env.overrides, headingStreamProvider.overrideWithValue(null)], child: MaterialApp(theme: buildTheme(Brightness.light), home: QiblaPage(now: () => noon))));
+    await t.pumpWidget(ProviderScope(overrides: (env..compass = null).overrides, child: MaterialApp(theme: buildTheme(Brightness.light), home: QiblaPage(now: () => noon))));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await t.pump();
     expect(find.text('This phone has no working compass.'), findsOneWidget);
@@ -85,7 +85,7 @@ void main() {
     final sun = sunPosition(lahore.lat!, lahore.lng!, now).azimuth;
     final headings = StreamController<Heading>.broadcast();
     Future<void> show() async {
-      await t.pumpWidget(ProviderScope(key: UniqueKey(), overrides: [...env.overrides, headingStreamProvider.overrideWithValue(headings.stream)], child: MaterialApp(theme: buildTheme(Brightness.light), home: QiblaPage(now: () => now))));
+      await t.pumpWidget(ProviderScope(key: UniqueKey(), overrides: (env..compass = headings.stream).overrides, child: MaterialApp(theme: buildTheme(Brightness.light), home: QiblaPage(now: () => now))));
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
       await t.pump();
     }
@@ -347,7 +347,7 @@ void main() {
       await t.runAsync(() => env.store.setState('prayer_settings', lahore.encode()));
       final headings = StreamController<Heading>.broadcast();
       await t.pumpWidget(ProviderScope(
-        overrides: [...env.overrides, headingStreamProvider.overrideWithValue(headings.stream)],
+        overrides: (env..compass = headings.stream).overrides,
         child: const AuraaqApp(),
       ));
       await wait(t, 12);
@@ -385,7 +385,7 @@ void main() {
       // leaving and coming back starts the compass again
       await t.pageBack();
       await wait(t, 6);
-      expect(headings.hasListener, isFalse, reason: 'the sensors rest while the page is closed');
+      expect(headings.hasListener, isTrue, reason: 'the small compass on the prayer page goes on');
       await t.tap(find.byKey(const Key('qibla-open')));
       await wait(t, 6);
       headings.add((degrees: 260.4, field: 20, accuracy: 0));
@@ -394,6 +394,7 @@ void main() {
       expect(t.widget<Text>(find.byKey(const Key('qibla-tip'))).data, contains('figure 8'));
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 1));
+      expect(headings.hasListener, isFalse, reason: 'nothing is left running');
     });
   });
 }
