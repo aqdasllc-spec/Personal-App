@@ -35,11 +35,11 @@ void main() {
     }
   });
 
-  test('the choice is read back; nonsense gives Emerald and the mode of the phone', () {
+  test('the choice is read back; nonsense gives Night and the mode of the phone', () {
     expect(parseAppearance('midnight|dark'), (palette: AppPalette.midnight, mode: ThemeMode.dark));
     expect(parseAppearance('plum|system').palette, AppPalette.plum, reason: 'a chosen scheme stays');
-    expect(parseAppearance(null), (palette: AppPalette.emerald, mode: ThemeMode.system));
-    expect(parseAppearance('red|x'), (palette: AppPalette.emerald, mode: ThemeMode.system));
+    expect(parseAppearance(null), (palette: AppPalette.midnight, mode: ThemeMode.dark), reason: 'night blue and gold until something else is chosen');
+    expect(parseAppearance('red|x'), (palette: AppPalette.midnight, mode: ThemeMode.system));
   });
 
   testWidgets('Settings: choosing Midnight and Dark changes the whole app at once and is remembered', (t) async {

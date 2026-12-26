@@ -238,7 +238,11 @@ class _Plank extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           stops: const [0, .3, .3, 1],
-          colors: dark
+          colors: AppPalette.blueWood
+              ? dark
+                    ? const [Color(0xFF3A5580), Color(0xFF2B4369), Color(0xFF213656), Color(0xFF172743)]
+                    : const [Color(0xFFB9C8E2), Color(0xFFA5B7D6), Color(0xFF8BA0C6), Color(0xFF7389B2)]
+              : dark
               ? const [Color(0xFF6A4B30), Color(0xFF5A3E27), Color(0xFF4A321E), Color(0xFF3A2616)]
               : const [Color(0xFFD9B78C), Color(0xFFC9A273), Color(0xFFAF8354), Color(0xFF966C42)],
         ),

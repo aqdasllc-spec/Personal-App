@@ -53,6 +53,21 @@ class DeepColors {
 
 /// The colour schemes to choose from in Settings. Every text colour keeps at least 4.5:1 against what it stands on.
 enum AppPalette {
+  midnight(
+    'Night',
+    'Night blue and gold',
+    light: AuraaqColors(
+      bg: Color(0xFFF3F5FA), surface: Color(0xFFFFFFFF), surface2: Color(0xFFE6EBF5), border: Color(0xFFD5DCE9), text: Color(0xFF111B2E), //
+      textMuted: Color(0xFF55617A), accent: Color(0xFF21406F), accentSoft: Color(0xFFDFE7F6), onAccent: Color(0xFFFFFFFF), brass: Color(0xFF8A5F12), //
+      danger: Color(0xFFB3402F), warn: Color(0xFF94600F), ok: Color(0xFF2F7447), info: Color(0xFF346C9C),
+    ),
+    dark: AuraaqColors(
+      bg: Color(0xFF0A1122), surface: Color(0xFF121D33), surface2: Color(0xFF1C2A45), border: Color(0xFF2C3B57), text: Color(0xFFF2F5FC), //
+      textMuted: Color(0xFFA3AFC6), accent: Color(0xFFF5B83D), accentSoft: Color(0xFF2E2F4B), onAccent: Color(0xFF0A1122), brass: Color(0xFFFFD983), //
+      danger: Color(0xFFF09A86), warn: Color(0xFFE8B25C), ok: Color(0xFF8FD3A8), info: Color(0xFF8DBBEA),
+    ),
+    deep: DeepColors(top: Color(0xFF1A2F4E), bottom: Color(0xFF0C1528), gold: Color(0xFFF5B83D), goldLight: Color(0xFFFFE0A0), goldDeep: Color(0xFF85600F), cream: Color(0xFFF6F8FF), creamMuted: Color(0xFFB9C5DB)),
+  ),
   emerald(
     'Emerald',
     'Green and gold',
@@ -83,21 +98,6 @@ enum AppPalette {
     ),
     deep: DeepColors(top: Color(0xFF3A1433), bottom: Color(0xFF220A1E), gold: Color(0xFFFFB547), goldLight: Color(0xFFFFE0AE), goldDeep: Color(0xFF8F560B), cream: Color(0xFFFFF4E3), creamMuted: Color(0xFFDCC7D3)),
   ),
-  midnight(
-    'Midnight',
-    'Deep blue and warm gold',
-    light: AuraaqColors(
-      bg: Color(0xFFF4F6FA), surface: Color(0xFFFFFFFF), surface2: Color(0xFFE8ECF4), border: Color(0xFFD9DFEA), text: Color(0xFF161C2A), //
-      textMuted: Color(0xFF58627A), accent: Color(0xFF24468F), accentSoft: Color(0xFFE0E8F8), onAccent: Color(0xFFFFFFFF), brass: Color(0xFF8A5F12), //
-      danger: Color(0xFFB3402F), warn: Color(0xFF94600F), ok: Color(0xFF2F7447), info: Color(0xFF346C9C),
-    ),
-    dark: AuraaqColors(
-      bg: Color(0xFF0E1118), surface: Color(0xFF161B26), surface2: Color(0xFF202736), border: Color(0xFF2E3749), text: Color(0xFFEBF0FA), //
-      textMuted: Color(0xFFA0ABC2), accent: Color(0xFF9DBBFF), accentSoft: Color(0xFF223458), onAccent: Color(0xFF0B1A3A), brass: Color(0xFFE9BF6C), //
-      danger: Color(0xFFE58A78), warn: Color(0xFFE0B060), ok: Color(0xFF7CC593), info: Color(0xFF7FB3E0),
-    ),
-    deep: DeepColors(top: Color(0xFF14274F), bottom: Color(0xFF0A1530), gold: Color(0xFFF0C060), goldLight: Color(0xFFFCE6B6), goldDeep: Color(0xFF85600F), cream: Color(0xFFF3F6FF), creamMuted: Color(0xFFBECAE6)),
-  ),
   ink(
     'Ink',
     'Black, white and a touch of copper',
@@ -120,7 +120,10 @@ enum AppPalette {
   final DeepColors deep;
 
   /// Until the user chooses.
-  static const standard = emerald;
+  static const standard = midnight;
+
+  /// In the night theme desk, shelves and cabinets are night blue too, not brown wood.
+  static bool get blueWood => active == midnight;
 
   /// The scheme in use. Set by the appearance controller, which then redraws everything.
   static AppPalette active = standard;

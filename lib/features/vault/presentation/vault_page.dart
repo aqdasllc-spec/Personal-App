@@ -295,7 +295,7 @@ class _VaultHomeState extends ConsumerState<_VaultHome> {
           if (open != null) KeyedSubtree(key: _trayKey, child: _tray(open, today)),
           Container(
             height: 34,
-            decoration: const BoxDecoration(color: VaultColors.woodLip, border: Border(top: BorderSide(color: Color(0xFF9A7146)))),
+            decoration: BoxDecoration(color: VaultColors.woodLip, border: Border(top: BorderSide(color: VaultColors.woodEdge))),
             alignment: Alignment.center,
             child: Container(width: 42, height: 11, decoration: const BoxDecoration(color: VaultColors.brass, borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)))),
           ),
@@ -358,7 +358,7 @@ class _VaultHomeState extends ConsumerState<_VaultHome> {
       key: Key('tray-$id'),
       margin: const EdgeInsets.symmetric(horizontal: 8),
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 14),
-      decoration: const BoxDecoration(color: VaultColors.woodDeep, borderRadius: BorderRadius.vertical(top: Radius.circular(8))),
+      decoration: BoxDecoration(color: VaultColors.woodDeep, borderRadius: const BorderRadius.vertical(top: Radius.circular(8))),
       child: LayoutBuilder(
         builder: (context, box) {
           final cols = math.max(2, (box.maxWidth / (105 * math.max(1.0, scale))).floor());

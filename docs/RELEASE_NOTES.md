@@ -4,6 +4,7 @@ Shown to users under "What's new" when they update. One `## version` per release
 
 ## 1.7.8
 
+- The whole app in a new theme, night blue and gold: Home, Library, Planner, Vault, Quran and Settings. The other colours, and light, are in Settings, Appearance
 - New always-on screen: when your phone's screen goes off, a page over the lock screen shows the time, both dates, the weather, the sun on its way, the time left of this prayer, the five prayers, your battery and your next alarm. Its sky changes with the day: gold at noon, orange towards sunset, black at night. Off until you switch it on: Prayer times, Always-on screen
 - At a masjid, the widget and the always-on screen show its name and that your phone is on vibrate or silent; outside, that the sound is on (with "Quiet at the masjid" on)
 - New: "In safar" and "In meeting", two switches on Home and in Settings. While one is on you hear only a short sound at each adhan and once more 30 minutes before the next; all other prayer reminders wait. In meeting ends by itself after 2 hours

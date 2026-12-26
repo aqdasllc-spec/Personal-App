@@ -128,7 +128,7 @@ Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. 
 A short list; each row opens its own page.
 
 - **App password**: a password for the whole app, with your fingerprint if you like. After 5 wrong tries it makes you wait. Forgot it? The phone's own screen lock lets you set a new one.
-- **Appearance and language**: the language of the ayah and hadith, and separately of the greeting and prayer card on Home; four colour schemes (Emerald, the default; Plum, Midnight, Ink), and Auto, Light or Dark. Auto follows the phone. **Book animation**: when the app opens, and when you open or finish a book; tap to skip it, or switch it off here.
+- **Appearance and language**: the language of the ayah and hadith, and separately of the greeting and prayer card on Home; four colour schemes (Night, night blue and gold, the default; Emerald, Plum, Ink), and Auto, Light or Dark (Dark until you choose). Auto follows the phone. **Book animation**: when the app opens, and when you open or finish a book; tap to skip it, or switch it off here.
 - **Rotation** is under Appearance and language.
 - **Storage**: space used, recently removed books.
 - **Account and sync** (only in builds made with a cloud address; the published app has none, so nothing leaves the phone): with an account, tasks and events sync as before, and now also your **highlights, bookmarks, drawings, tag colours and saved views** (the PDFs themselves only when you press Sync on a book).

@@ -7,13 +7,14 @@ import 'providers.dart';
 /// The colour scheme and light / dark / as the phone. Kept on this device.
 typedef Appearance = ({AppPalette palette, ThemeMode mode});
 
-const appearanceKey = 'appearance';
+/// A new name since the night theme (1.7.8): everyone sees it once, and what they choose from then on stays.
+const appearanceKey = 'appearance_night';
 
 Appearance parseAppearance(String? raw) {
   final p = (raw ?? '').split('|');
   return (
     palette: AppPalette.values.where((x) => x.name == p.first).firstOrNull ?? AppPalette.standard,
-    mode: ThemeMode.values.where((x) => p.length > 1 && x.name == p[1]).firstOrNull ?? ThemeMode.system,
+    mode: ThemeMode.values.where((x) => p.length > 1 && x.name == p[1]).firstOrNull ?? (raw == null ? ThemeMode.dark : ThemeMode.system),
   );
 }
 

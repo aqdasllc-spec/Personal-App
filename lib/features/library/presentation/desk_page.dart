@@ -13,11 +13,15 @@ import 'book_visuals.dart';
 import 'library_covers.dart';
 import 'library_page.dart' show showBookSheet;
 
-/// The desk's own colours: light oak by day, dark walnut by night, whatever the scheme.
+/// The desk's own colours: light oak by day, dark walnut by night; night blue in the night theme.
 class _Wood {
   const _Wood(this.light, this.mid, this.deep, this.ink, this.muted, this.edge);
   final Color light, mid, deep, ink, muted, edge;
-  static _Wood of(BuildContext c) => Theme.of(c).brightness == Brightness.dark
+  static _Wood of(BuildContext c) => AppPalette.blueWood
+      ? Theme.of(c).brightness == Brightness.dark
+            ? const _Wood(Color(0xFF1C3252), Color(0xFF13233E), Color(0xFF0A1122), Color(0xFFF6F8FF), Color(0xFFB9C5DB), Color(0xFF35507A))
+            : const _Wood(Color(0xFFE6EDF8), Color(0xFFD6E0F0), Color(0xFFC5D1E6), Color(0xFF111B2E), Color(0xFF3F4C66), Color(0xFF6F87B0))
+      : Theme.of(c).brightness == Brightness.dark
       ? const _Wood(Color(0xFF46311F), Color(0xFF33231A), Color(0xFF241811), Color(0xFFF6EBD8), Color(0xFFD9C6A6), Color(0xFF6A4B30))
       : const _Wood(Color(0xFFE8CDA3), Color(0xFFD9B98A), Color(0xFFC9A472), Color(0xFF1E2A22), Color(0xFF4A3820), Color(0xFF8B5A28));
 }

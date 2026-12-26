@@ -9,7 +9,10 @@ abstract final class VaultColors {
   static Color get creamMuted => AppPalette.active.deep.creamMuted;
   static Color get pill => Color.alphaBlend(const Color(0x1FFFFFFF), AppPalette.active.deep.top);
   static Color get pillEdge => Color.alphaBlend(const Color(0x66FFFFFF), AppPalette.active.deep.top);
-  static const wood = Color(0xFF654529), woodDeep = Color(0xFF3A2414), woodLip = Color(0xFF7A5533);
+  static Color get wood => AppPalette.blueWood ? const Color(0xFF1C3252) : const Color(0xFF654529);
+  static Color get woodDeep => AppPalette.blueWood ? const Color(0xFF0D182D) : const Color(0xFF3A2414);
+  static Color get woodLip => AppPalette.blueWood ? const Color(0xFF29426A) : const Color(0xFF7A5533);
+  static Color get woodEdge => AppPalette.blueWood ? const Color(0xFF45638F) : const Color(0xFF9A7146);
   static const brass = Color(0xFFD9AC4F), brassOpen = Color(0xFFE3B95F), label = Color(0xFFFBF5E4), ink = Color(0xFF1F1B16), inkMuted = Color(0xFF5F574B);
   static Color header(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? AppPalette.active.deep.bottom : AppPalette.active.deep.top;
 }

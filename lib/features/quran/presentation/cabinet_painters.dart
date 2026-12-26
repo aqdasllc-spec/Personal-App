@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../design_system/tokens.dart';
 import 'quran_style.dart';
 
 /// A faint lattice of eight-pointed stars, the classic Islamic geometric pattern, in gold on the velvet.
@@ -60,7 +61,7 @@ class NichePainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF0E4636), QuranColors.velvetDeep],
+          colors: [AppPalette.blueWood ? QuranColors.velvet : const Color(0xFF0E4636), QuranColors.velvetDeep],
         ).createShader(Offset.zero & s),
     );
     if (light > 0) {
