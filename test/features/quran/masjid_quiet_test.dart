@@ -1,5 +1,6 @@
 import 'package:auraaq/app/router.dart';
 import 'package:auraaq/features/quran/prayer/islamic.dart';
+import 'package:auraaq/features/quran/prayer/masjid_bank.dart';
 import 'package:auraaq/features/quran/prayer/masjid_quiet.dart';
 import 'package:auraaq/features/quran/prayer/masjid_quiet_page.dart';
 import 'package:auraaq/features/quran/prayer/prayer.dart';
@@ -162,10 +163,11 @@ void main() {
     await done(t);
   });
 
-  test('listed: within 500 m, nearest first, ten at most, and always your own', () {
+  test('listed: within 500 m, nearest first, ten at most, and your own', () {
     Masjid at(String id, double metres, {bool own = false}) => Masjid(id: id, name: id, own: own, lat: 24.7 + metres / 111195, lng: 46.7);
-    final s = MasjidQuietState(here: (24.7, 46.7), masjids: [at('far', 520), at('mine', 4000, own: true), for (var i = 12; i > 0; i--) at('$i', i * 40)]);
+    final s = MasjidQuietState(here: (24.7, 46.7), masjids: [at('far', 520), at('mine', 490, own: true), at('mine far away', 4000, own: true), for (var i = 12; i > 0; i--) at('$i', i * 40)]);
     expect(s.around.map((m) => m.id), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'mine']);
+    expect(s.own.map((m) => m.id), ['mine', 'mine far away']);
   });
 
   testWidgets('none close by says how to add one; no Google anywhere', (t) async {
@@ -239,6 +241,68 @@ void main() {
     expect(find.text('Your phone did not allow it'), findsOneWidget);
     expect(env.masjids.calls.last, 'askPolicy');
     expect(t.takeException(), isNull);
+    await done(t);
+  });
+
+  test('a bank file: read back, checked, and nothing else is taken for one', () {
+    const m = Masjid(id: 'own-1', name: 'مسجد النور', own: true, lat: 32.45, lng: 74.74);
+    expect(decodeBank(encodeBank([m])), [{'name': 'مسجد النور', 'lat': 32.45, 'lng': 74.74}]);
+    expect(decodeBank('{"format":"auraaq-masjids","masjids":[{"name":7,"lat":32,"lng":74.5},{"lat":99,"lng":1},{"lat":"x","lng":1},3]}'), [{'name': '', 'lat': 32.0, 'lng': 74.5}]);
+    for (final bad in ['', 'x', '[]', '{}', '{"format":"other","masjids":[]}']) {
+      expect(decodeBank(bad), isNull);
+    }
+    expect(parsePlace(' 32.45391, 74.74070 '), (32.45391, 74.7407));
+    expect(parsePlace('(-6.200, 106.816)'), (-6.2, 106.816));
+    for (final bad in ['32', 'a, b', '132.123, 74.123', '32.453 , 274.123', '32.4, 74.7']) {
+      expect(parsePlace(bad), isNull, reason: bad);
+    }
+  });
+
+  testWidgets('my masjid bank: add from afar, from a file, share, remove; the backup knows them', (t) async {
+    final env = await open(t, scale: 2);
+    env.masjids.now = const MasjidQuietState(enabled: true, fine: true, background: true);
+    await tap(t, 'masjid-open');
+    await tap(t, 'masjid-bank');
+    Future<void> go(String k) async {
+      await t.ensureVisible(find.byKey(Key(k)));
+      await io(t);
+      await t.tap(find.byKey(Key(k)));
+      await io(t);
+    }
+
+    expect(find.byKey(const Key('bank-share')), findsNothing);
+    await go('bank-place');
+    await t.enterText(find.byKey(const Key('place-field')), 'somewhere');
+    await t.pump();
+    expect(t.widget<FilledButton>(find.byKey(const Key('place-save'))).onPressed, isNull);
+    await t.enterText(find.byKey(const Key('place-field')), '32.10000, 74.20000');
+    await t.enterText(find.byKey(const Key('place-name')), 'Village masjid');
+    await t.pump();
+    expect(t.takeException(), isNull);
+    await go('place-save');
+    expect(find.text('Village masjid'), findsOneWidget);
+    env.bankFile = encodeBank(const [Masjid(id: 'a', name: 'Village masjid', lat: 32.1, lng: 74.2), Masjid(id: 'b', name: 'From family', lat: 32.2, lng: 74.3)]);
+    await go('bank-import');
+    expect(find.text('From family'), findsOneWidget);
+    expect(find.text('2 masjids'), findsOneWidget);
+    env.bankFile = 'a picture';
+    await t.pump(const Duration(seconds: 5));
+    await go('bank-import');
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('2 masjids'), findsOneWidget);
+    expect(await env.store.state('masjid_bank'), contains('From family'));
+    await go('bank-more-own-b0');
+    await t.tap(find.text('Remove'));
+    await io(t);
+    expect(find.text('Village masjid'), findsNothing);
+    expect(await env.store.state('masjid_bank'), isNot(contains('Village')));
+    expect(t.takeException(), isNull);
+    // a backup from another phone
+    await env.store.setState('masjid_bank_restored', '[{"name":"Restored","lat":32.3,"lng":74.4}]');
+    env.store.announcePrefChange('masjid_bank_restored');
+    await io(t);
+    expect(find.text('Restored'), findsOneWidget);
+    expect(await env.store.state('masjid_bank_restored'), '');
     await done(t);
   });
 

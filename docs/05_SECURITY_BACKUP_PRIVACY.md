@@ -78,3 +78,9 @@ Dependency pinning + OSV scan, `flutter analyze` with strict lints, secret scann
 | S-D3 | No certificate pinning by default | Proposed |
 | S-D4 | AI keys server-side by default | Proposed |
 | S-D5 | Backups AES-256-GCM + Argon2id | Proposed |
+
+## Masjids
+
+- The masjids you add are on the phone and in the backup file. A backup without a password can be read by whoever has it, so it also shows those places.
+- *Share my bank* writes only names and places: no visits, no dates.
+- Once a month the app fetches the list of masjids from its own GitHub releases. The request says nothing about you or your place (GitHub sees the internet address, as with app updates). The file is checked line by line before it replaces the old one.

@@ -48,6 +48,7 @@ import 'package:auraaq/data/sync/sync_service.dart';
 import 'package:auraaq/features/auth/auth_repository.dart';
 import 'package:auraaq/features/security/app_lock.dart';
 import 'package:auraaq/features/quran/application/quran_audio.dart';
+import 'package:auraaq/features/quran/prayer/masjid_bank.dart';
 import 'package:auraaq/features/quran/prayer/masjid_quiet.dart';
 import 'package:auraaq/features/quran/prayer/always_on.dart';
 import 'package:auraaq/features/quran/prayer/battery.dart';
@@ -452,6 +453,8 @@ class TestEnv {
       .._lockPassword = lockPassword == null ? null : await fastPasswordCheck.make(lockPassword);
   }
 
+  String? bankFile;
+
   bool _lockEnabled = false;
   String? _lockPassword;
 
@@ -569,6 +572,7 @@ class TestEnv {
         pdfOutlineReaderProvider.overrideWithValue((_) async => chapters),
         batteryPortProvider.overrideWithValue(battery),
         masjidPortProvider.overrideWithValue(masjids),
+        bankPickerProvider.overrideWithValue(() async => bankFile),
         prayerVoicePortProvider.overrideWithValue(voice),
         alwaysOnPortProvider.overrideWithValue(always),
         safarPortProvider.overrideWithValue(safar),
@@ -813,6 +817,11 @@ class FakeMasjids implements MasjidPort {
       'try' => _with(problem: p),
       'find' => p != null ? _with(problem: p) : _with(masjids: found),
       'addHere' => _with(masjids: [Masjid(id: 'own-1', name: args['name'] as String, own: true), ...now.masjids]),
+      'addAll' => _with(masjids: [
+        ...now.masjids,
+        for (final (i, m) in (jsonDecode(args['list']! as String) as List).cast<Map<String, dynamic>>().indexed)
+          if (!now.masjids.any((o) => o.own && o.lat == m['lat'] && o.lng == m['lng'])) Masjid(id: 'own-b$i', name: m['name'] as String, own: true, lat: m['lat'] as double, lng: m['lng'] as double),
+      ]),
       'off' => _with(masjids: [for (final m in now.masjids) m.id == args['id'] ? Masjid(id: m.id, name: m.name, own: m.own, lat: m.lat, lng: m.lng, off: args['off'] as bool) : m]),
       'ask' => _with(ask: args['on'] as bool),
       'rename' => _with(masjids: [for (final m in now.masjids) m.id == args['id'] ? Masjid(id: m.id, name: args['name'] as String, own: m.own, lat: m.lat, lng: m.lng, off: m.off) : m]),

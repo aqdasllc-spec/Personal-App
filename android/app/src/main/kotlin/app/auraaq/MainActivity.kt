@@ -115,7 +115,7 @@ class MainActivity : AudioServiceFragmentActivity() {
             try {
                 when (call.method) {
                     "state" -> done(null)
-                    "refresh" -> { MasjidQuiet.register(this); done(null) }
+                    "refresh" -> { MasjidQuiet.register(this); MasjidQuiet.renew(this); done(null) }
                     "configure" -> {
                         MasjidQuiet.configure(this, call.argument<Boolean>("enabled")!!, call.argument<Boolean>("silent")!!, call.argument<Int>("radius")!!)
                         done(null)
@@ -128,6 +128,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                     "addHere" -> MasjidQuiet.addHere(this, call.argument<String>("name") ?: "") { done(it) }
                     "off" -> { MasjidQuiet.setOff(this, id(), call.argument<Boolean>("off")!!); done(null) }
                     "ask" -> { MasjidQuiet.setAsk(this, call.argument<Boolean>("on")!!); done(null) }
+                    "addAll" -> { MasjidQuiet.addAll(this, call.argument<String>("list") ?: "[]"); done(null) }
                     "rename" -> { MasjidQuiet.rename(this, id(), call.argument<String>("name") ?: ""); done(null) }
                     "remove" -> { MasjidQuiet.remove(this, id()); done(null) }
                     // the answers arrive when the app is in front again: the page then asks for "state"

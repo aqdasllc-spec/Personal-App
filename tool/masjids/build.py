@@ -4,6 +4,8 @@
   pip install duckdb
   python3 tool/masjids/build.py [folder for the downloads]
 
+Each month .github/workflows/masjids.yml runs it, compares the result (check.py) and puts it where phones fetch it.
+
 Sources: OpenStreetMap through Overpass (ODbL 1.0), and Overture Maps places (Meta and Microsoft: CDLA Permissive 2.0;
 Foursquare: Apache 2.0), and all of Foursquare's open places (Apache 2.0, the copy kept by Fused at Source Cooperative:
 Overture has only a small part of its masjids), and for Saudi Arabia the "Database of the Kingdom's mosques" by KACST and

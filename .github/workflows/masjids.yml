@@ -1,0 +1,51 @@
+# Once a month: makes the list of masjids anew from the open maps, checks it, and puts it where Auraaq fetches it
+# (the release "masjids"; see android/.../MasjidList.kt). The app itself is not published here.
+name: masjids
+on:
+  schedule:
+    - cron: "17 2 3 * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Put the new list where phones fetch it
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: masjids
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false }
+      - run: cp android/app/src/main/assets/masjids.bin before.bin
+      - run: pip install duckdb==2.0.1
+      - name: Build
+        # the map servers are busy at times; what was fetched already is kept
+        run: |
+          for i in 1 2 3 4; do python3 tool/masjids/build.py "$RUNNER_TEMP/masjids" && exit 0; sleep 120; done; exit 1
+      - run: python3 tool/masjids/check.py before.bin android/app/src/main/assets/masjids.bin
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: masjids, path: android/app/src/main/assets/masjids.bin, retention-days: 14 }
+
+  publish:
+    needs: build
+    if: github.event_name == 'schedule' || inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to replace the file in the release
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: masjids }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view masjids --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create masjids --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --title "List of masjids" \
+            --notes "Made anew each month by GitHub for Auraaq. Not an app. © OpenStreetMap contributors (ODbL 1.0), Overture Maps, Foursquare, Wikidata (KACST and the Ministry of Islamic Affairs)."
+          gh release upload masjids masjids.bin --clobber --repo "$GITHUB_REPOSITORY"

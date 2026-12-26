@@ -144,6 +144,7 @@ class BackupService {
       'tagColors': tagColors ?? '{}',
       'desk': await _store.state('desk') ?? '',
       'prefs': prefs,
+      'masjids': await _store.state('masjid_bank') ?? '', // those its owner added
       'pageInk': [for (final t in ink) t.toJson()],
       'pageTexts': [for (final t in pageTexts) t.toJson()],
       'highlights': [for (final h in highlights) h.toJson()],
@@ -206,6 +207,14 @@ class BackupService {
       await tmp.rename(out.path);
     }
     return out;
+  }
+
+  static bool _masjids(String json) {
+    try {
+      return (jsonDecode(json) as List).every((m) => m is Map && m['lat'] is num && m['lng'] is num && m['name'] is String);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Reads and validates [path] without changing anything.
@@ -486,6 +495,11 @@ class BackupService {
     }
     // the desk: only when nothing was put on this device's desk yet
     if (data['desk'] case final String desk when desk.isNotEmpty && (await _store.state('desk') ?? '').isEmpty) await _store.setState('desk', desk);
+    // masjids its owner added: the page that knows the phone's list takes them from here
+    if (data['masjids'] case final String m when m.isNotEmpty && _masjids(m)) {
+      await _store.setState('masjid_bank_restored', m);
+      _store.announcePrefChange('masjid_bank_restored');
+    }
     // Quran and prayer settings, bookmarks, khatm, prayer log: merged with what this device already has
     final restoredPrefs = data['prefs'];
     if (restoredPrefs is Map) {

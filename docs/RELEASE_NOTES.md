@@ -6,6 +6,9 @@ Shown to users under "What's new" when they update. One `## version` per release
 
 - A new, quiet always-on screen: a large clock, the date, the sun on its thin curve (the moon at night), how long the prayer lasts and the next one, on black. The masjid your phone is quiet at, coming rain and the battery show only when there is something to say
 - Pakistan: about 280 more masjids, and some 300 madrasas, imambargahs and shrines taken out of the list. Most there are on no open map yet: at one that is missing, tap Yes when your phone asks "Are you at a masjid?"
+- My masjid bank (Prayer times, Masjid): every masjid you added in one place. Add one from afar with its coordinates, send your bank to family as a small file, and add theirs to yours
+- The masjids you added now go into your backup
+- The big list of masjids is made anew from the open maps each month, and your phone fetches it by itself
 
 ## 1.7.9
 

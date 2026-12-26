@@ -262,6 +262,31 @@ object MasjidQuiet {
         register(c)
     }
 
+    /** Masjids from a file or by their place: those its owner has already are left as they are. */
+    fun addAll(c: Context, json: String) {
+        val a = JSONArray(json)
+        val now = this.now()
+        val all = list(c).toMutableList()
+        for (i in 0 until a.length()) {
+            val m = a.getJSONObject(i)
+            val o = JSONObject().put("id", "own-$now-$i").put("name", m.optString("name")).put("lat", m.getDouble("lat")).put("lng", m.getDouble("lng")).put("own", true)
+            if (m.optBoolean("off")) o.put("off", true)
+            if (all.any { it.optBoolean("own") && metres(it, o) < 30 }) continue
+            all.removeAll { !it.optBoolean("own") && it.getString("id") !in inside(c) && metres(it, o) < 60 }
+            all += o
+        }
+        save(c, all)
+        register(c)
+    }
+
+    private fun carried(c: Context) = MasjidList(java.io.File(c.filesDir, "masjids"), version(c)) { c.assets.open("masjids.bin") }
+
+    /** Once a month the list itself is fetched anew; the masjids around are then looked up again. */
+    fun renew(c: Context) {
+        if (!prefs(c).contains("at")) return // not used so far
+        thread { if (carried(c).renew(now())) prefs(c).edit().putInt("listOf", 0).apply() }
+    }
+
     /** Names a masjid its owner added. */
     fun rename(c: Context, id: String, name: String) =
         save(c, list(c).onEach { if (it.getString("id") == id && it.optBoolean("own")) it.put("name", name) })
@@ -349,7 +374,7 @@ object MasjidQuiet {
         val main = Handler(Looper.getMainLooper())
         thread {
             val own = try {
-                MasjidFile { c.assets.open("masjids.bin") }.around(l.latitude, l.longitude, SEARCH_METRES)
+                MasjidFile { carried(c).open() }.around(l.latitude, l.longitude, SEARCH_METRES)
             } catch (e: Exception) {
                 null
             }

@@ -66,6 +66,16 @@ void main() {
     await a.lib.addHighlight(book.id, const HighlightDraft(page: 4, rects: [[1, 5, 2, 1]], text: 'kept passage'), color: 'green');
   }
 
+  test('masjids added by hand go along, and wait on the other phone to be taken in', () async {
+    const mine = '[{"name":"Village masjid","lat":32.1,"lng":74.2}]';
+    await a.env.store.setState('masjid_bank', mine);
+    final f = await a.backup.create(Directory('${work.path}/out'));
+    final b = await Device.create();
+    await b.backup.restore(f.path);
+    expect(await b.env.store.state('masjid_bank_restored'), mine);
+    await b.close();
+  });
+
   test('round trip: a new device gets the same tasks, events, shelves, books and PDFs back', () async {
     await seed();
     final file = await a.backup.create(work);

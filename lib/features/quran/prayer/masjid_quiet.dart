@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/providers.dart';
 import 'islamic.dart';
 import 'prayer.dart';
 
@@ -111,14 +112,20 @@ class MasjidQuietState {
   /// Nearest first, once the phone knows where it is.
   List<Masjid> get byDistance => here == null ? masjids : ([...masjids]..sort((a, b) => (a.from(here) ?? double.infinity).compareTo(b.from(here) ?? double.infinity)));
 
-  /// Those within [nearMetres], nearest first, at most ten, and always the ones added by hand.
+  /// Those within [nearMetres], nearest first, at most ten; more only when added by hand.
   List<Masjid> get around {
     var n = 0;
     return [
       for (final m in byDistance)
-        if (m.own || ((m.from(here) ?? 0) <= nearMetres && n++ < 10)) m,
+        if ((m.from(here) ?? 0) <= nearMetres && (m.own || n++ < 10)) m,
     ];
   }
+
+  /// The masjids its owner added, wherever they are.
+  List<Masjid> get own => [
+    for (final m in byDistance)
+      if (m.own) m,
+  ];
 
   bool get allowed => fine && background;
 
@@ -213,15 +220,46 @@ class MasjidQuietController extends Notifier<MasjidQuietState> {
 
   @override
   MasjidQuietState build() {
-    if (_port.available) refresh();
+    if (_port.available) {
+      refresh().then((_) => _restored());
+      reloadOnRemote(ref, restoredKey, _restored);
+    }
     return const MasjidQuietState();
   }
+
+  /// The bank as the backup takes it, and one that a backup brought and that is still to be added.
+  static const bankKey = 'masjid_bank', restoredKey = 'masjid_bank_restored';
+  String? _kept;
+
+  Future<void> _keep() async {
+    final own = state.own;
+    final json = own.isEmpty ? '' : jsonEncode([for (final m in own) if (m.lat != null && m.lng != null) {'name': m.name, 'lat': m.lat, 'lng': m.lng, if (m.off) 'off': true}]);
+    if (json == _kept) return;
+    _kept = json;
+    try {
+      await ref.read(syncedStoreProvider).setState(bankKey, json);
+    } catch (_) {
+      _kept = null; // tried again with the next answer
+    }
+  }
+
+  Future<void> _restored() async {
+    try {
+      final store = ref.read(syncedStoreProvider);
+      final json = await store.state(restoredKey) ?? '';
+      if (json.isEmpty || !await _do('addAll', {'list': json})) return;
+      await store.setState(restoredKey, '');
+    } catch (_) {}
+  }
+
+  Future<bool> addAll(List<Map<String, Object?>> masjids) => _do('addAll', {'list': jsonEncode(masjids)});
 
   /// False when the phone gave no answer.
   Future<bool> _do(String method, [Map<String, Object?> args = const {}]) async {
     final s = await _port.call(method, args);
     if (s == null || !ref.mounted) return false;
     state = s;
+    _keep();
     return true;
   }
 

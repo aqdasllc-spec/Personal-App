@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../design_system/tokens.dart';
 import '../../library/application/read_aloud.dart' show urlOpenerProvider;
 import 'battery.dart';
+import 'masjid_bank_page.dart';
 import 'masjid_quiet.dart';
 import 'prayer_place_page.dart';
 import 'prayer_ui.dart';
@@ -177,12 +178,12 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
   }
 
   Future<void> _addHere() async {
-    final name = await showDialog<String>(context: context, builder: (_) => const _NameDialog());
+    final name = await showDialog<String>(context: context, builder: (_) => const MasjidNameDialog());
     if (name != null && mounted) await _run(() => _n.addHere(name));
   }
 
   Future<void> _rename(Masjid m) async {
-    final name = await showDialog<String>(context: context, builder: (_) => _NameDialog(old: m.name));
+    final name = await showDialog<String>(context: context, builder: (_) => MasjidNameDialog(old: m.name));
     if (name != null && mounted) await _n.rename(m.id, name);
   }
 
@@ -365,6 +366,21 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
               ),
             ],
           ),
+          Group(
+            children: [
+              LinkRow(
+                key: const Key('masjid-bank'),
+                icon: Icons.bookmarks_outlined,
+                title: 'My masjid bank',
+                subtitle: switch (s.own.length) {
+                  0 => 'Add masjids from afar, or from family',
+                  1 => '1 masjid you added',
+                  final n => '$n masjids you added',
+                },
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const MasjidBankPage())),
+              ),
+            ],
+          ),
           Text(
             'At each prayer time (on Friday from 11 to 2) it checks every few minutes where you are, and closely only when you come near a masjid. Android shows a small silent notification while it does. You get one message when you arrive and one when you leave, once a prayer. Between prayers nothing runs.\n\n'
             'In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
@@ -470,16 +486,16 @@ class _VisitRow extends StatelessWidget {
   }
 }
 
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({this.old});
+class MasjidNameDialog extends StatefulWidget {
+  const MasjidNameDialog({super.key, this.old});
 
   /// The name it has, when it is on the list already.
   final String? old;
   @override
-  State<_NameDialog> createState() => _NameDialogState();
+  State<MasjidNameDialog> createState() => _MasjidNameDialogState();
 }
 
-class _NameDialogState extends State<_NameDialog> {
+class _MasjidNameDialogState extends State<MasjidNameDialog> {
   late final _text = TextEditingController(text: widget.old);
   @override
   void dispose() {

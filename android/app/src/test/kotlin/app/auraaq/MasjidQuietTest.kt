@@ -194,6 +194,43 @@ class MasjidQuietTest {
         assertEquals(mapOf("own-1" to false, "other-b" to true), names())
     }
 
+    @Test fun `a bank from family - each masjid once, and my own stay as they are`() {
+        MasjidQuiet.addAll(c, """[{"name":"One","lat":31.6,"lng":74.3},{"name":"Two","lat":31.7,"lng":74.3}]""")
+        MasjidQuiet.addAll(c, """[{"name":"Other name","lat":31.60001,"lng":74.3},{"name":"Three","lat":31.8,"lng":74.3}]""")
+        val own = JSONArray(MasjidQuiet.state(c)["list"] as String).let { a -> List(a.length()) { a.getJSONObject(it) } }.filter { it.optBoolean("own") }
+        assertEquals(true, own.map { it.getString("name") }.containsAll(listOf("One", "Two", "Three")))
+        assertEquals(false, own.any { it.getString("name") == "Other name" })
+        assertEquals(own.size, own.map { it.getString("id") }.toSet().size)
+    }
+
+    @Test fun `the list is fetched once a month, checked, and an app update brings its own`() {
+        val dir = java.io.File(c.cacheDir, "list-test").also { it.deleteRecursively() }
+        fun zip(s: String) = java.io.ByteArrayOutputStream().also { o -> java.util.zip.GZIPOutputStream(o).use { it.write(s.toByteArray()) } }.toByteArray()
+        fun MasjidList.text() = java.util.zip.GZIPInputStream(open()).bufferedReader().readText()
+        val old = zip("1\t2\told\n")
+        val new = zip("1\t2\tnew\n")
+        val day = MasjidList.DAY_MS
+        val t = 1000 * day
+        try {
+            MasjidList.least = 1
+            val l = MasjidList(dir, 39) { old.inputStream() }
+            assertEquals("1\t2\told\n", l.text())
+            assertEquals(false, l.renew(t) { zip("not a masjid") })
+            assertEquals(false, l.renew(t + 1) { new }) // tried today
+            assertEquals(false, l.renew(t + 2 * day) { throw java.io.IOException() })
+            assertEquals("1\t2\told\n", l.text())
+            assertEquals(true, l.renew(t + 4 * day) { new })
+            assertEquals("1\t2\tnew\n", l.text())
+            assertEquals(false, l.renew(t + 20 * day) { new })
+            assertEquals("1\t2\told\n", MasjidList(dir, 40) { old.inputStream() }.text())
+            assertEquals(true, MasjidList(dir, 40) { old.inputStream() }.renew(t + 21 * day) { new })
+        } finally {
+            MasjidList.least = 50_000
+        }
+        assertEquals(true, MasjidList.good(java.io.File("src/main/assets/masjids.bin").readBytes()))
+        assertEquals(false, MasjidList.good(java.io.File("src/main/assets/masjids.bin").readBytes().copyOf(9999)))
+    }
+
     private val file = MasjidFile { java.io.File("src/main/assets/masjids.bin").inputStream() }
 
     @Test fun `the list in the app knows masjids with and without a name, nearest first`() {
