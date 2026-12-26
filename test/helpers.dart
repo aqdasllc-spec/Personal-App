@@ -704,7 +704,7 @@ class FakeMasjids implements MasjidPort {
   bool on = false;
   final calls = <String>[];
   MasjidQuietState now = const MasjidQuietState();
-  MasjidQuietState _with({bool? enabled, bool? silent, int? radius, bool? fine, bool? background, List<Masjid>? masjids, String? problem}) => now = MasjidQuietState(
+  MasjidQuietState _with({bool? enabled, bool? silent, int? radius, bool? fine, bool? background, bool? ask, List<Masjid>? masjids, String? problem}) => now = MasjidQuietState(
     enabled: enabled ?? now.enabled,
     silent: silent ?? now.silent,
     radius: radius ?? now.radius,
@@ -715,6 +715,7 @@ class FakeMasjids implements MasjidPort {
     here: place,
     visits: visits,
     watch: watch,
+    ask: ask ?? now.ask,
   );
   List<Masjid> found = [for (var i = 1; i <= 12; i++) Masjid(id: 'node-$i', name: i == 2 ? '' : 'Masjid $i')];
   (double, double)? place;
@@ -740,6 +741,8 @@ class FakeMasjids implements MasjidPort {
       'find' => p != null ? _with(problem: p) : _with(masjids: found),
       'addHere' => _with(masjids: [Masjid(id: 'own-1', name: args['name'] as String, own: true), ...now.masjids]),
       'off' => _with(masjids: [for (final m in now.masjids) m.id == args['id'] ? Masjid(id: m.id, name: m.name, own: m.own, lat: m.lat, lng: m.lng, off: args['off'] as bool) : m]),
+      'ask' => _with(ask: args['on'] as bool),
+      'rename' => _with(masjids: [for (final m in now.masjids) m.id == args['id'] ? Masjid(id: m.id, name: args['name'] as String, own: m.own, lat: m.lat, lng: m.lng, off: m.off) : m]),
       'remove' => _with(masjids: [for (final m in now.masjids) if (m.id != args['id']) m]),
       'clearVisits' => () {
         visits = [for (final v in visits) if (v.left == null) v];

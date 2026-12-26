@@ -5,7 +5,8 @@
   python3 tool/masjids/build.py [folder for the downloads]
 
 Sources: OpenStreetMap through Overpass (ODbL 1.0), and Overture Maps places (Meta and Microsoft: CDLA Permissive 2.0;
-Foursquare: Apache 2.0). The result is a database derived from OpenStreetMap, so it is under the ODbL too.
+Foursquare: Apache 2.0), and all of Foursquare's open places (Apache 2.0, the copy kept by Fused at Source Cooperative:
+Overture has only a small part of its masjids). The result is a database derived from OpenStreetMap, so it is under the ODbL too.
 Format: gzipped text sorted by place, one masjid a line: latitude and longitude times 100 000, then the name.
 """
 import collections, gzip, json, math, os, re, subprocess, sys
@@ -13,6 +14,7 @@ import collections, gzip, json, math, os, re, subprocess, sys
 COUNTRIES = ['SA', 'AE', 'QA', 'KW', 'BH', 'OM', 'PK']
 SERVERS = ['maps.mail.ru/osm/tools/overpass', 'overpass.private.coffee', 'overpass-api.de']
 BUCKET = 'https://overturemaps-us-west-2.s3.amazonaws.com/'
+FOURSQUARE = 'https://data.source.coop/fused'
 WORD = re.compile(r'mosque|masj[ei]d|mescid|musjid|masajid|jamia? |musall?a\b|مسجد|مساجد|جامع(?!ة|ه\b)|مصلى|مصلي|مصلا', re.I)
 EID = re.compile(r'مصلى? ?(ال)?عيد|\beid\b|eidgah|eid gah|عید ?گاہ', re.I)  # open grounds, used twice a year
 NOT = re.compile(r'church|temple|gurdwara|gurudwara|mandir|cathedral|chapel|كنيسة|shrine|imam ?bargah|darbar|mazar|graveyard|cemetery|مقبرة|جامعة|university|street|شارع|hotel|restaurant|mart\b|store|pharmacy|foundation|مؤسسة|شركة|مدرسة|مدارس|school|college|company|جمعية|association|academy|office|مكتب|restaurant|مطعم|kudu|cafe|clinic|jam[ai]?[’\']?at ?khan|حسينية|عمارة|استراحة', re.I)
@@ -46,18 +48,50 @@ def overture(folder):
         db = duckdb.connect()
         db.execute('install httpfs; load httpfs; set enable_progress_bar=false')
         rows = db.execute(
-            r"""select addresses[1].country, bbox.ymin, bbox.xmin, names.primary, confidence, sources[1].dataset from read_parquet($u)
+            r"""select addresses[1].country, bbox.ymin, bbox.xmin, names.primary, confidence, sources[1].dataset, taxonomy.primary from read_parquet($u)
             where bbox.xmin between 34 and 78 and bbox.ymin between 12 and 38 and list_contains($c, addresses[1].country) and coalesce(operating_status, 'open') = 'open'
-            and (taxonomy.primary = 'muslim_place_of_worship' or (taxonomy.primary in ('place_of_worship', 'religious_organization') and regexp_matches(names.primary, '(?i)mosque|masjid|musjid|مسجد|جامع |مصلى')))""",
+            and (taxonomy.primary = 'muslim_place_of_worship' or regexp_matches(names.primary, '(?i)mosque|masjid|musjid|مسجد|جامع |مصلى'))""",
             {'u': [BUCKET + k for k in keys], 'c': COUNTRIES},
         ).fetchall()
         json.dump(rows, open(path, 'w'), ensure_ascii=False)
     return json.load(open(path))
 
 
+VAGUE = re.compile(r'اعرف|مدري|حارتنا|^مسجدنا$|بيتنا|^مسجد الحي$|جنب|my home|near my|our mosque', re.I)  # what people call it for themselves
+HARAM = re.compile(r'kaaba|ka.ba|mecca|makkah|(masj[ei]d|mosque).{0,8}har[ao]+m|المسجد الحرام|الكعبة', re.I)
+SURE = {'muslim_place_of_worship', 'place_of_worship', 'religious_organization'}
+# filed as a shop or a park by mistake: only a name that can be nothing else counts
+CALLED = re.compile(r'^(the )?(masj[ei]d|musjid)\b|\bmosque$|^(ال)?مسجد |^جامع ', re.I)
+OTHER = re.compile(r'park|garden|station|metro|gate|حديقة|محطة|مواقف|بوابة|مجمع|حلقات|سوق|حي |har[ao]+m|نبوي|الحرام|official|مسجد العيد$', re.I)
+
+
+def foursquare(folder):
+    """The masjids people checked in at; the same columns as Overture's."""
+    path = f'{folder}/foursquare.json'
+    if not os.path.exists(path):
+        import duckdb
+        keys = re.findall(r'<Key>([^<]+/places/[^<]+\.parquet)</Key>', curl(FOURSQUARE + '?list-type=2&prefix=fsq-os-places/2025-02-06/&max-keys=1000'))
+        db = duckdb.connect()
+        db.execute('install httpfs; load httpfs; set enable_progress_bar=false; set threads=16')
+        rows = db.execute(
+            r"""select country, latitude, longitude, name, list_contains(fsq_category_ids, '4bf58dd8d48988d138941735') from read_parquet($u)
+            where country in (select unnest($c)) and latitude is not null and date_closed is null
+            and (list_contains(fsq_category_ids, '4bf58dd8d48988d138941735') or regexp_matches(name, '(?i)mosque|masjid|musjid|مسجد|جامع |مصلى'))""",
+            {'u': [FOURSQUARE + '/' + k for k in keys], 'c': COUNTRIES},
+        ).fetchall()
+        json.dump([[c, la, lo, n, .7, 'fsq', 'muslim_place_of_worship' if m else None] for c, la, lo, n, m in rows], open(path, 'w'), ensure_ascii=False)
+    return json.load(open(path))
+
+
+def trusted(name, sure, kind):
+    if kind in SURE:
+        return sure >= (.3 if CALLED.search(name) else .5)
+    return sure >= .5 and bool(CALLED.search(name)) and not OTHER.search(name) and not NOT.search(name)
+
+
 def clean(name):
     n = re.sub(r'\s+', ' ', (name or '').replace('"', '').replace('\u200f', '').replace('\u200e', '')).strip(' -.,،')[:60].strip()
-    return '' if BARE.match(n) else n
+    return '' if BARE.match(n) or VAGUE.search(n) else n
 
 
 def key(name):
@@ -91,7 +125,7 @@ class Near:
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else '/tmp/masjids'
     os.makedirs(folder, exist_ok=True)
-    places = overture(folder)
+    places = overture(folder) + foursquare(folder)  # Overture first: checked against more
     every = []
     for cc in COUNTRIES:
         near, mine, minarets = Near(), [], []
@@ -121,9 +155,11 @@ def main():
                 m = [la, lo, '', 'minaret']
                 near.add(m), mine.append(m)
         seen = collections.Counter(m[3] for m in mine)
-        for _, la, lo, name, sure, _ in sorted((p for p in places if p[0] == cc), key=lambda p: -p[4]):
+        for _, la, lo, name, sure, source, kind in sorted((p for p in places if p[0] == cc), key=lambda p: (p[5] == 'fsq', -p[4])):
             name = clean(name)
-            if sure < .5 or EID.search(name) or (name and not WORD.search(name)):  # squares, gates and shops are filed as masjids too
+            if cc != 'PK' and HARAM.search(name) and not (20.5 < la < 22.5 and 39 < lo < 41):  # people check in at the Haram from everywhere
+                continue
+            if not trusted(name, sure, kind) or EID.search(name) or (name and not WORD.search(name)):  # squares, gates and shops are filed as masjids too
                 continue
             around = near.find(la, lo, 450)
             if any(same(name, m[2]) for _, m in around):
@@ -136,9 +172,9 @@ def main():
             elif around and around[0][0] < 45:
                 seen['known'] += 1
             else:
-                m = [la, lo, name, 'overture']
+                m = [la, lo, name, source]
                 near.add(m), mine.append(m)
-                seen['overture'] += 1
+                seen['fsq' if source == 'fsq' else 'overture'] += 1
         print(cc, len(mine), dict(seen), 'without a name', sum(not m[2] for m in mine))
         every += mine
     every.sort(key=lambda m: (round(m[0], 2), m[1]))

@@ -181,6 +181,11 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
     if (name != null && mounted) await _run(() => _n.addHere(name));
   }
 
+  Future<void> _rename(Masjid m) async {
+    final name = await showDialog<String>(context: context, builder: (_) => _NameDialog(old: m.name));
+    if (name != null && mounted) await _n.rename(m.id, name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(masjidQuietProvider);
@@ -287,6 +292,13 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
                   onSelectionChanged: (v) => _n.set(silent: v.first),
                 ),
               ),
+              SwitchRow(
+                switchKey: const Key('masjid-ask'),
+                title: 'Ask me at a masjid it does not know',
+                subtitle: 'At prayer time it asks once: “Are you at a masjid?” Yes makes the phone quiet and keeps the masjid.',
+                value: s.ask,
+                onChanged: _n.setAsk,
+              ),
               if (s.silent && !s.policy)
                 LinkRow(key: const Key('masjid-policy'), icon: Icons.do_not_disturb_on_outlined, title: 'Allow Do Not Disturb access', subtitle: 'Until then the phone vibrates', alert: true, onTap: _n.askPolicy),
               Padding(
@@ -312,7 +324,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
               if (shown.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Space.s16, Space.s16, Space.s16, 0),
-                  child: Text('None is known this close to you. If there is one, tap “I am at one now” when you are there, and it stays.', key: const Key('masjid-none'), style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted)),
+                  child: Text('None is known this close to you. If you pray at one, your phone asks once whether you are at a masjid, and keeps it.', key: const Key('masjid-none'), style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted)),
                 ),
               for (final m in shown)
                 SwitchListTile(
@@ -323,7 +335,8 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
                       ? Row(
                           children: [
                             if (m.from(s.here) case final d?) Text('${distanceText(d)}${m.way(s.here)}', style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted)),
-                            TextButton(onPressed: () => _n.remove(m.id), child: const Text('Remove')),
+                            Flexible(child: TextButton(key: Key('rename-${m.id}'), onPressed: () => _rename(m), child: Text(m.name.isEmpty ? 'Name it' : 'Rename'))),
+                            Flexible(child: TextButton(onPressed: () => _n.remove(m.id), child: const Text('Remove'))),
                           ],
                         )
                       : switch (m.from(s.here)) {
@@ -355,7 +368,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
           Text(
             'At each prayer time (on Friday from 11 to 2) it checks every few minutes where you are, and closely only when you come near a masjid. Android shows a small silent notification while it does. You get one message when you arrive and one when you leave, once a prayer. Between prayers nothing runs.\n\n'
             'In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
-            'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\nMasjids: © OpenStreetMap contributors, and Overture Maps.',
+            'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\nMasjids: © OpenStreetMap contributors, Overture Maps and Foursquare.',
             style: t.bodySmall?.copyWith(color: c.textMuted),
           ),
         ],
@@ -458,13 +471,16 @@ class _VisitRow extends StatelessWidget {
 }
 
 class _NameDialog extends StatefulWidget {
-  const _NameDialog();
+  const _NameDialog({this.old});
+
+  /// The name it has, when it is on the list already.
+  final String? old;
   @override
   State<_NameDialog> createState() => _NameDialogState();
 }
 
 class _NameDialogState extends State<_NameDialog> {
-  final _text = TextEditingController();
+  late final _text = TextEditingController(text: widget.old);
   @override
   void dispose() {
     _text.dispose();
@@ -473,11 +489,11 @@ class _NameDialogState extends State<_NameDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Add this masjid'),
+    title: Text(widget.old == null ? 'Add this masjid' : 'Name of this masjid'),
     content: TextField(key: const Key('masjid-name'), controller: _text, autofocus: true, decoration: const InputDecoration(labelText: 'Name'), onSubmitted: (v) => Navigator.pop(context, v.trim())),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(key: const Key('masjid-add'), onPressed: () => Navigator.pop(context, _text.text.trim()), child: const Text('Add')),
+      FilledButton(key: const Key('masjid-add'), onPressed: () => Navigator.pop(context, _text.text.trim()), child: Text(widget.old == null ? 'Add' : 'Save')),
     ],
   );
 }

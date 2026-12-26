@@ -124,6 +124,8 @@ class MainActivity : AudioServiceFragmentActivity() {
                     "find" -> MasjidQuiet.find(this) { done(it) }
                     "addHere" -> MasjidQuiet.addHere(this, call.argument<String>("name") ?: "") { done(it) }
                     "off" -> { MasjidQuiet.setOff(this, id(), call.argument<Boolean>("off")!!); done(null) }
+                    "ask" -> { MasjidQuiet.setAsk(this, call.argument<Boolean>("on")!!); done(null) }
+                    "rename" -> { MasjidQuiet.rename(this, id(), call.argument<String>("name") ?: ""); done(null) }
                     "remove" -> { MasjidQuiet.remove(this, id()); done(null) }
                     // the answers arrive when the app is in front again: the page then asks for "state"
                     "askFine" -> {

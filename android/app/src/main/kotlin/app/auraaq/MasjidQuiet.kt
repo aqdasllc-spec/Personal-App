@@ -61,6 +61,10 @@ object MasjidQuiet {
     private const val PRAYED_MS = 10 * 60_000L // a visit this long was the prayer
     private const val JUMUAH_MS = 25 * 60_000L // and this long on Friday
     private const val NOTE_FRIDAY = 0x3a51f
+    private const val NOTE_ASK = 0x3a520
+    private const val STOP_MS = 110_000L // so long at one place is a stop, a red light is not
+    private const val KNOWN_NO = 80f // metres around a place where the answer was no
+    private const val ASK_MS = 25 * 60_000L // a question nobody answers goes away
     private const val HOLD_MS = 90 * 60_000L
     private const val VISITS = 200
     private const val FRESH_MS = 10 * 60_000L
@@ -71,6 +75,8 @@ object MasjidQuiet {
     const val STAYED = "app.auraaq.MASJID_STAYED"
     const val AGAIN = "app.auraaq.MASJID_WATCH_AGAIN" // used by older versions
     const val NOT_HERE = "app.auraaq.MASJID_NOT_HERE"
+    const val YES = "app.auraaq.MASJID_YES"
+    const val NO = "app.auraaq.MASJID_NO"
     const val TICK = "app.auraaq.MASJID_LOOK"
     private const val TICK_MS = 5 * 60_000L
     private const val NEAR_TICK_MS = 2 * 60_000L
@@ -111,6 +117,7 @@ object MasjidQuiet {
             "notes" to (Build.VERSION.SDK_INT < 24 || notes(c).areNotificationsEnabled()),
             "quietAt" to p.getString("quietAt", null),
             "watch" to p.getString("watch", ""),
+            "ask" to p.getBoolean("ask", true),
             "visits" to JSONArray(visits(c)).toString(),
             "here" to seen?.takeIf { System.currentTimeMillis() - it.time < FRESH_MS }?.let { listOf(it.latitude, it.longitude) },
         )
@@ -143,6 +150,7 @@ object MasjidQuiet {
             if (inside(c).isNotEmpty()) saveVisits(c, closed(c))
             prefs(c).edit().remove("inside").remove("entered").apply()
             soundBack(c)
+            forgetQuestion(c)
         }
         register(c)
     }
@@ -201,12 +209,97 @@ object MasjidQuiet {
     /** Saves the masjid the phone is at now. */
     fun addHere(c: Context, name: String, done: (String?) -> Unit) = here(c) { l ->
         if (l == null) return@here done("place")
+        add(c, l, name)
+        done(null)
+    }
+
+    private fun add(c: Context, l: Location, name: String) {
         val o = JSONObject().put("id", "own-${System.currentTimeMillis()}").put("name", name).put("lat", l.latitude).put("lng", l.longitude).put("own", true)
         // it may be on the list already, without its name
         save(c, list(c).filter { it.optBoolean("own") || it.getString("id") in inside(c) || metres(it, o) >= 60 } + o)
+        saveAsked(c, asked(c).filter { metres(it, o) > KNOWN_NO })
+        forgetQuestion(c)
         look(c, l, here = true) // before the watching is planned: a visit goes on until the leaving
         register(c)
-        done(null)
+    }
+
+    /** Names a masjid its owner added. */
+    fun rename(c: Context, id: String, name: String) =
+        save(c, list(c).onEach { if (it.getString("id") == id && it.optBoolean("own")) it.put("name", name) })
+
+    // ---- a masjid that is on no list: ask once ----
+
+    fun setAsk(c: Context, on: Boolean) {
+        prefs(c).edit().putBoolean("ask", on).apply()
+        if (!on) forgetQuestion(c)
+    }
+
+    /** Places it asked about: [n] times without an answer, or "no". */
+    private fun asked(c: Context): List<JSONObject> = try {
+        JSONArray(prefs(c).getString("asked2", "[]")).let { a -> List(a.length()) { a.getJSONObject(it) } }
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    private fun saveAsked(c: Context, l: List<JSONObject>) = prefs(c).edit().putString("asked2", JSONArray(l.takeLast(200)).toString()).apply()
+
+    private fun three(c: Context, key: String) = prefs(c).getString(key, null)?.split(",")?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 3 }
+
+    private fun forgetQuestion(c: Context) {
+        prefs(c).edit().remove("question").apply()
+        notes(c).cancel(NOTE_ASK)
+    }
+
+    /** Whether [wonder] waits to see that the phone stays where it is. */
+    private var wondering = false
+
+    /** At prayer time the phone has stopped at a place where no masjid is known: is it one? Once a prayer at most, never
+     *  again where the answer was no, and not a third time where nobody answered. */
+    internal fun wonder(c: Context, l: Location) {
+        wondering = false
+        val p = prefs(c)
+        val now = System.currentTimeMillis()
+        val q = three(c, "question")
+        if (q != null && metres(q[0], q[1], l.latitude, l.longitude) - l.accuracy > KNOWN_NO) forgetQuestion(c) // gone from there
+        if (!p.getBoolean("ask", true) || inside(c).isNotEmpty() || l.accuracy > 60) return
+        val s = three(c, "stop")
+        if (l.speed >= 2 || s == null || now - s[2] > 3 * 60 * 60_000L || metres(s[0], s[1], l.latitude, l.longitude) > maxOf(STILL, l.accuracy)) {
+            p.edit().putString("stop", "${l.latitude},${l.longitude},$now").apply()
+            wondering = l.speed < 2
+            return
+        }
+        val w = current(c) ?: return
+        if (p.getLong("askedAt", 0) == w[0] || prayed(c, w)) return
+        val r = p.getInt("radius", 100)
+        // one that is known, or was switched off here, needs no question
+        if (list(c).any { metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) <= r }) return
+        val before = asked(c).firstOrNull { metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) <= KNOWN_NO }
+        if (before != null && (before.optBoolean("no") || before.optInt("n") >= 2)) return
+        if (now - s[2] < STOP_MS) {
+            wondering = true
+            return
+        }
+        val here = (before ?: JSONObject().put("lat", l.latitude).put("lng", l.longitude)).also { it.put("n", it.optInt("n") + 1) }
+        saveAsked(c, asked(c).filter { metres(it, here) > 0 } + here)
+        p.edit().putLong("askedAt", w[0]).putString("question", "${l.latitude},${l.longitude},$now").apply()
+        val b = note(c, true, "Are you at a masjid?", "This place is not on the list. Tap Yes: your phone goes quiet, now and every time you come here.").setAutoCancel(true)
+        for ((label, action, code) in listOf(Triple("Yes", YES, 8), Triple("No", NO, 9))) {
+            val pi = PendingIntent.getBroadcast(c, code, Intent(c, MasjidReceiver::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE)
+            @Suppress("DEPRECATION")
+            b.addAction(0, label, pi)
+        }
+        if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(ASK_MS)
+        notes(c).notify(NOTE_ASK, b.build())
+    }
+
+    /** The answer to [wonder]. The place is where it asked, not where the phone is by now. */
+    fun answer(c: Context, yes: Boolean) {
+        val q = three(c, "question")
+        forgetQuestion(c)
+        if (q == null) return
+        val l = Location("asked").apply { latitude = q[0]; longitude = q[1]; accuracy = 20f; time = System.currentTimeMillis() }
+        if (yes) add(c, l, "")
+        else saveAsked(c, asked(c).onEach { if (metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) <= KNOWN_NO) it.put("no", true) })
     }
 
     /** Looks up the masjids around the phone. [done] gets null, or what went wrong: "place" or "net". */
@@ -456,6 +549,7 @@ object MasjidQuiet {
                     if (l != null) {
                         placed(c, l)
                         if (approaching(c, l)) MasjidWatch.start(c)
+                        wonder(c, l)
                     }
                     if (ringed) plan(c) else register(c)
                     finished()
@@ -481,7 +575,7 @@ object MasjidQuiet {
             w[0] > now -> w[0] - now + 1000
             // just switched on, or opened: now
             SystemClock.elapsedRealtime() - looked >= TICK_MS -> 1000
-            else -> minOf(if ((nearest ?: Float.MAX_VALUE) <= NEAR) NEAR_TICK_MS else TICK_MS, w[1] - now + 1000)
+            else -> minOf(if (wondering || (nearest ?: Float.MAX_VALUE) <= NEAR) NEAR_TICK_MS else TICK_MS, w[1] - now + 1000)
         }
         later(c, TICK, 6, ms, wake = true)
         if (inside(c).isNotEmpty()) MasjidWatch.start(c)
@@ -652,6 +746,7 @@ object MasjidQuiet {
         val known = all.filter { it.getString("id") in ids }
         val named = (if (at == null) known.firstOrNull() else known.minByOrNull { metres(at.latitude, at.longitude, it.getDouble("lat"), it.getDouble("lng")) })?.optString("name").orEmpty()
         notes(c).cancel(NOTE_LEFT)
+        forgetQuestion(c)
         val log = visits(c)
         val latest = log.lastOrNull()
         if (latest != null && latest.has("out") && latest.optString("name") == named && now - latest.getLong("out") < BACK_MS) {
@@ -822,6 +917,8 @@ class MasjidReceiver : BroadcastReceiver() {
         val c = context.applicationContext
         when (intent.action) {
             MasjidQuiet.NOT_HERE -> MasjidQuiet.notHere(c)
+            MasjidQuiet.YES -> MasjidQuiet.answer(c, true)
+            MasjidQuiet.NO -> MasjidQuiet.answer(c, false)
             MasjidQuiet.UNDO -> MasjidQuiet.undo(c) // still "inside", so it does not go quiet again on this visit
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, MasjidQuiet.AGAIN -> MasjidQuiet.register(c)
             MasjidQuiet.TICK -> {

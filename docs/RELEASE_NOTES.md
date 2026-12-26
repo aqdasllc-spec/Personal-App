@@ -2,6 +2,13 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.7.5
+
+- Many more masjids: about 40,000 now (34,000 before), and in Riyadh about 3,600 instead of 2,500, most of the new ones with their names
+- At a masjid that is still missing your phone asks once at prayer time: "Are you at a masjid?" Tap Yes: it goes quiet, and knows that masjid from then on
+- After "No" it never asks at that place again
+- You can name or rename a masjid you added
+
 ## 1.7.4
 
 - New home-screen widget like the prayer card on Home: live time left, the sun graph and today's five prayers to tick, without opening the app

@@ -77,6 +77,7 @@ class MasjidQuietState {
     this.notes = true,
     this.quietAt,
     this.watch = '',
+    this.ask = true,
     this.here,
     this.visits = const [],
     this.problem,
@@ -100,6 +101,9 @@ class MasjidQuietState {
 
   /// Where the phone is, if it was asked in the last minutes.
   final (double, double)? here;
+
+  /// Asks "Are you at a masjid?" at a place it does not know.
+  final bool ask;
 
   /// Newest first.
   final List<MasjidVisit> visits;
@@ -128,6 +132,7 @@ class MasjidQuietState {
     notes: m['notes'] != false,
     quietAt: m['quietAt'] as String?,
     watch: (m['watch'] as String?) ?? '',
+    ask: m['ask'] != false,
     problem: m['problem'] as String?,
     here: switch (m['here']) {
       [final num a, final num b] => (a.toDouble(), b.toDouble()),
@@ -230,6 +235,8 @@ class MasjidQuietController extends Notifier<MasjidQuietState> {
   Future<bool> clearVisits() => _do('clearVisits');
   Future<bool> addHere(String name) => _do('addHere', {'name': name});
   Future<bool> setOff(String id, bool off) => _do('off', {'id': id, 'off': off});
+  Future<bool> setAsk(bool on) => _do('ask', {'on': on});
+  Future<bool> rename(String id, String name) => _do('rename', {'id': id, 'name': name});
   Future<bool> remove(String id) => _do('remove', {'id': id});
   Future<bool> askFine() => _do('askFine');
   Future<bool> askBackground() => _do('askBackground');

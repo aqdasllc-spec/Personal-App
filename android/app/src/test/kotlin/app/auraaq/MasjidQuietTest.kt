@@ -169,8 +169,8 @@ class MasjidQuietTest {
     private val file = MasjidFile { java.io.File("src/main/assets/masjids.bin").inputStream() }
 
     @Test fun `the list in the app knows masjids with and without a name, nearest first`() {
-        val l = file.around(24.8260, 46.6390, 500)!!
-        val d = l.map { m -> FloatArray(1).also { Location.distanceBetween(24.8260, 46.6390, m.getDouble("lat"), m.getDouble("lng"), it) }[0] }
+        val l = file.around(24.7136, 46.6753, 500)!!
+        val d = l.map { m -> FloatArray(1).also { Location.distanceBetween(24.7136, 46.6753, m.getDouble("lat"), m.getDouble("lng"), it) }[0] }
         assertEquals(true, l.size in 3..15)
         assertEquals(d.sorted(), d)
         assertEquals(true, d.all { it < 505 })
@@ -269,6 +269,77 @@ class MasjidQuietTest {
         repeat(4) { MasjidQuiet.fix(c, at(31.52135)) }
         assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
         assertEquals("You have left A", title(leftNote))
+    }
+
+    private val question get() = notes.getNotification(0x3a520)
+    /** Two looks at one place, [minutes] apart. */
+    private fun stopped(lat: Double, minutes: Int = 3) {
+        MasjidQuiet.wonder(c, at(lat))
+        prefs.edit().putString("stop", "$lat,74.36,${System.currentTimeMillis() - minutes * 60_000L}").commit()
+        MasjidQuiet.wonder(c, at(lat))
+    }
+
+    @Test fun `at an unknown place it asks, and yes makes it quiet and keeps the masjid`() {
+        MasjidQuiet.wonder(c, at(31.525))
+        assertEquals(null, question) // only stopped a moment ago
+        stopped(31.525)
+        assertEquals("Are you at a masjid?", title(question))
+        assertEquals(listOf("Yes", "No"), question.actions.map { it.title.toString() })
+        MasjidQuiet.answer(c, true)
+        assertEquals(null, question)
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        assertEquals("You are at the masjid", title(visitNote))
+        look(31.528)
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+        visited(3, 90)
+        window(-1, 59) // the next prayer: known now
+        look(31.525)
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        val own = JSONArray(MasjidQuiet.state(c)["list"] as String).let { a -> List(a.length()) { a.getJSONObject(it) } }.single { it.optBoolean("own") }
+        MasjidQuiet.rename(c, own.getString("id"), "Mine")
+        assertEquals(true, (MasjidQuiet.state(c)["list"] as String).contains("Mine"))
+    }
+
+    @Test fun `no is remembered, and one question a prayer is enough`() {
+        stopped(31.525)
+        MasjidQuiet.answer(c, false)
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+        stopped(31.5275) // elsewhere, the same prayer
+        assertEquals(null, question)
+        window(-1, 59)
+        stopped(31.525)
+        assertEquals(null, question)
+        stopped(31.5275)
+        assertEquals("Are you at a masjid?", title(question))
+        MasjidQuiet.wonder(c, at(31.60)) // gone: the question goes too
+        assertEquals(null, question)
+    }
+
+    @Test fun `not a third time without an answer`() {
+        for (i in 1L..3L) {
+            window(-i, 59)
+            stopped(31.525)
+            assertEquals(i <= 2, question != null)
+            (c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancelAll()
+        }
+    }
+
+    @Test fun `no question at a known masjid, one switched off, between prayers, driving, or when it may not ask`() {
+        stopped(31.5202)
+        assertEquals(null, question)
+        MasjidQuiet.setOff(c, "a", true)
+        stopped(31.5202)
+        assertEquals(null, question)
+        prefs.edit().putString("stop", "31.525,74.36,${System.currentTimeMillis() - 180_000}").commit()
+        MasjidQuiet.wonder(c, at(31.525).apply { speed = 12f })
+        assertEquals(null, question)
+        MasjidQuiet.setAsk(c, false)
+        stopped(31.525)
+        assertEquals(null, question)
+        MasjidQuiet.setAsk(c, true)
+        window(60, 120)
+        stopped(31.525)
+        assertEquals(null, question)
     }
 
     @Test fun `I am at one now counts at any time`() {
