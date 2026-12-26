@@ -42,7 +42,7 @@ void main() {
     expect(parseAppearance('red|x'), (palette: AppPalette.midnight, mode: ThemeMode.system));
   });
 
-  testWidgets('Settings: choosing Midnight and Dark changes the whole app at once and is remembered', (t) async {
+  testWidgets('Settings: choosing Emerald and Light changes the whole app at once and is remembered', (t) async {
     addTearDown(() => AppPalette.active = AppPalette.standard);
     t.view.physicalSize = const Size(390, 900);
     t.view.devicePixelRatio = 1;
@@ -55,21 +55,21 @@ void main() {
     await t.tap(find.text('Settings').last);
     await io(t);
     await openSettingsPart(t, 'appearance');
-    final m = find.byKey(const Key('palette-midnight'));
+    final m = find.byKey(const Key('palette-emerald'));
     await t.scrollUntilVisible(m, 200, scrollable: find.byType(Scrollable).last);
     await t.ensureVisible(m);
     await t.pump();
     await t.tap(m);
     await io(t);
-    expect(t.element(m).colors.accent, AppPalette.midnight.light.accent);
-    await t.scrollUntilVisible(find.text('Dark'), 200, scrollable: find.byType(Scrollable).last);
-    await t.ensureVisible(find.text('Dark'));
+    expect(t.element(m).colors.accent, AppPalette.emerald.dark.accent);
+    await t.scrollUntilVisible(find.text('Light'), 200, scrollable: find.byType(Scrollable).last);
+    await t.ensureVisible(find.text('Light'));
     await t.pump();
-    await t.tap(find.text('Dark'));
+    await t.tap(find.text('Light'));
     await io(t);
     await io(t);
-    expect(t.element(find.byKey(const Key('theme-mode'))).colors.bg, AppPalette.midnight.dark.bg);
-    expect(await t.runAsync(() => env.store.state(appearanceKey)), 'midnight|dark');
+    expect(t.element(find.byKey(const Key('theme-mode'))).colors.bg, AppPalette.emerald.light.bg);
+    expect(await t.runAsync(() => env.store.state(appearanceKey)), 'emerald|light');
     await endApp(t);
   });
 }
