@@ -36,6 +36,9 @@ and from the Database of the Kingdom's mosques (King Abdulaziz City for Science 
 of Islamic Affairs, 2024), as published in Wikidata (wikidata.org), CC0 1.0.
 The two were joined, duplicates removed and names shortened. The joined list is itself available under the Open Database
 License 1.0; how it is made is in tool/masjids of the app's public repository.''');
+    yield const LicenseEntryWithLineBreaks(['Weather'], '''
+Weather on the always-on screen is based on data from MET Norway (api.met.no), licensed under Creative Commons
+Attribution 4.0 International (creativecommons.org/licenses/by/4.0).''');
     yield const LicenseEntryWithLineBreaks(['Tafsir'], '''
 Tafsir texts (Ibn Kathir in Urdu and English, Bayan-ul-Quran by Dr. Israr Ahmad, Ma'ariful Qur'an by Mufti Muhammad Shafi)
 are fetched from the open Tafsir API (github.com/spa5k/tafsir_api), which takes them from quran.com and the Quranic

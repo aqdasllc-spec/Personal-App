@@ -139,6 +139,7 @@ object PrayerVoice {
             a.mode != AudioManager.MODE_NORMAL -> "call"
             a.ringerMode != AudioManager.RINGER_MODE_NORMAL -> "quiet"
             notes(c).currentInterruptionFilter.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN } -> "quiet"
+            AdhanQuiet.why(c, false) != null -> "quiet" // a meeting or a journey
             else -> null
         }
     }

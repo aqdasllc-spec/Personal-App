@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:auraaq/design_system/tokens.dart';
+import 'package:auraaq/features/quran/prayer/quiet_adhan.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -451,6 +454,46 @@ void main() {
       await endIt(t);
     });
 
+    test('what the widget and the always-on screen are sent: the Islamic date, and the place only roughly', () {
+      final now = DateTime(2026, 12, 26, 12);
+      final d = jsonDecode(prayerWidgetData(const PrayerSettings(lat: 51.50735, lng: -0.12776, hijriOffset: -1), const PrayerLog(), AppPalette.active, now)) as Map<String, dynamic>;
+      expect(d['at'], [51.5, -0.1]);
+      expect(((d['days'] as Map)['2026-12-26'] as Map)['h'], hijriEnglish(now, -1));
+      expect(jsonEncode(d), isNot(contains('51.507')));
+      expect((jsonDecode(prayerWidgetData(const PrayerSettings(), const PrayerLog(), AppPalette.active, now)) as Map).containsKey('at'), isFalse);
+    });
+
+    testWidgets('quiet adhan: for an hour, for a journey, by itself, and what the phone is told', (t) async {
+      final (env, _) = await open(t, before: (e) => e.quiet.on = true);
+      await toPrayerPageWithPlace(t, env);
+      await wait(t, 4);
+      final plan = jsonDecode(env.quiet.planned!) as List;
+      expect(plan.length, env.ringer.alarms.length);
+      expect(plan.where((x) => (x as List)[2] == true).length, env.ringer.alarms.where((r) => r.payload.endsWith(':fajr')).length);
+      expect(find.text('For a meeting or a journey'), findsOneWidget);
+      await to(t, 'quiet-open');
+      await t.tap(find.byKey(const Key('quiet-1')));
+      await wait(t, 4);
+      expect(env.quiet.now.isOn(DateTime.now()), isTrue);
+      expect(find.textContaining('Only vibrates until'), findsOneWidget);
+      await t.tap(find.byKey(const Key('quiet-sound')));
+      await wait(t, 4);
+      expect(env.quiet.now.until, 0);
+      await t.tap(find.byKey(const Key('quiet-travel')));
+      await wait(t, 4);
+      expect(find.text('Only vibrates until you turn it off'), findsOneWidget);
+      expect(find.byKey(const Key('quiet-place')), findsOneWidget);
+      await to(t, 'quiet-calendar');
+      expect((env.quiet.now.calendar, env.quiet.asked), (true, 1));
+      expect(find.byKey(const Key('quiet-calendar-refused')), findsOneWidget);
+      await to(t, 'quiet-follow');
+      await to(t, 'quiet-fajr');
+      expect((env.quiet.now.follow, env.quiet.now.fajr, env.quiet.now.until), (false, false, QuietAdhan.always));
+      await to(t, 'quiet-tile');
+      expect(find.textContaining('Pull down your quick settings'), findsOneWidget);
+      await endIt(t);
+    });
+
     testWidgets('always-on screen: on, the permission it needs, its choices, and "See it now"', (t) async {
       final (env, _) = await open(t, before: (e) => e.always
         ..on = true
@@ -462,11 +505,11 @@ void main() {
       await wait(t, 4);
       expect((env.always.now.enabled, env.always.asked), (true, 1));
       expect(find.byKey(const Key('always-on-refused')), findsOneWidget);
-      await t.tap(find.byKey(const Key('always-on-clock')));
+      await t.tap(find.byKey(const Key('always-on-weather')));
       await wait(t, 4);
       await t.tap(find.byKey(const Key('always-on-night')));
       await wait(t, 4);
-      expect((env.always.now.clock, env.always.now.night, env.always.now.charging), (true, false, false));
+      expect((env.always.now.weather, env.always.now.night, env.always.now.charging), (false, false, false));
       await t.tap(find.byKey(const Key('always-on-try')));
       await wait(t, 2);
       expect(env.always.tried, 1);

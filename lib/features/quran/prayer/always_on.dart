@@ -9,21 +9,21 @@ import 'prayer_ui.dart';
 /// The always-on screen as the phone has it (android AlwaysOn.kt).
 @immutable
 class AlwaysOnState {
-  const AlwaysOnState({this.enabled = false, this.allowed = true, this.charging = false, this.night = true, this.clock = false});
+  const AlwaysOnState({this.enabled = false, this.allowed = true, this.charging = false, this.night = true, this.weather = true});
 
   /// [allowed]: "Appear on top" is given. [charging]: only then. [night]: off from 11 PM until near Fajr.
-  final bool enabled, allowed, charging, night, clock;
+  final bool enabled, allowed, charging, night, weather;
 
   factory AlwaysOnState.of(Map<String, dynamic> m) => AlwaysOnState(
     enabled: m['enabled'] == true,
     allowed: m['allowed'] != false,
     charging: m['charging'] == true,
     night: m['night'] != false,
-    clock: m['clock'] == true,
+    weather: m['weather'] != false,
   );
 
-  AlwaysOnState copyWith({bool? enabled, bool? charging, bool? night, bool? clock}) =>
-      AlwaysOnState(enabled: enabled ?? this.enabled, allowed: allowed, charging: charging ?? this.charging, night: night ?? this.night, clock: clock ?? this.clock);
+  AlwaysOnState copyWith({bool? enabled, bool? charging, bool? night, bool? weather}) =>
+      AlwaysOnState(enabled: enabled ?? this.enabled, allowed: allowed, charging: charging ?? this.charging, night: night ?? this.night, weather: weather ?? this.weather);
 }
 
 abstract class AlwaysOnPort {
@@ -46,7 +46,7 @@ class AndroidAlwaysOn implements AlwaysOnPort {
   Future<AlwaysOnState> state() async => AlwaysOnState.of(await _ch.invokeMapMethod<String, dynamic>('state') ?? const {});
   @override
   Future<AlwaysOnState> configure(AlwaysOnState s) async =>
-      AlwaysOnState.of(await _ch.invokeMapMethod<String, dynamic>('configure', {'enabled': s.enabled, 'charging': s.charging, 'night': s.night, 'clock': s.clock}) ?? const {});
+      AlwaysOnState.of(await _ch.invokeMapMethod<String, dynamic>('configure', {'enabled': s.enabled, 'charging': s.charging, 'night': s.night, 'weather': s.weather}) ?? const {});
   @override
   Future<bool> allow() async => await _ch.invokeMethod<bool>('allow') ?? false;
   @override
@@ -110,7 +110,7 @@ class _AlwaysOnPageState extends ConsumerState<AlwaysOnPage> with WidgetsBinding
             SwitchRow(
               switchKey: const Key('always-on'),
               title: 'Show when the screen is off',
-              subtitle: 'The sun graph, the time left and the next prayer',
+              subtitle: 'Time, date, weather and your prayer',
               value: s.enabled,
               onChanged: (v) => _set(s.copyWith(enabled: v)),
               details: s.allowed
@@ -128,7 +128,7 @@ class _AlwaysOnPageState extends ConsumerState<AlwaysOnPage> with WidgetsBinding
             if (s.enabled) ...[
               SwitchRow(switchKey: const Key('always-on-night'), title: 'Off at night', subtitle: 'From 11 PM until half an hour before Fajr', value: s.night, onChanged: (v) => _set(s.copyWith(night: v))),
               SwitchRow(switchKey: const Key('always-on-charging'), title: 'Only while charging', value: s.charging, onChanged: (v) => _set(s.copyWith(charging: v))),
-              SwitchRow(switchKey: const Key('always-on-clock'), title: 'Show the clock too', value: s.clock, onChanged: (v) => _set(s.copyWith(clock: v))),
+              SwitchRow(switchKey: const Key('always-on-weather'), title: 'Weather', subtitle: 'From MET Norway, which is told your place only to about 10 km', value: s.weather, onChanged: (v) => _set(s.copyWith(weather: v))),
             ],
           ],
         ),

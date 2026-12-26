@@ -56,6 +56,7 @@ import 'package:auraaq/features/library/application/open_with.dart';
 import 'package:auraaq/features/library/data/pdf_outline.dart';
 import 'package:auraaq/features/library/application/search_all.dart' show BookTextCache, bookTextCacheProvider;
 import 'package:auraaq/features/quran/prayer/prayer_ringer.dart';
+import 'package:auraaq/features/quran/prayer/quiet_adhan.dart';
 import 'package:auraaq/features/quran/prayer/prayer_providers.dart' show notificationAnswersProvider;
 import 'package:auraaq/features/planner/domain/reminders.dart';
 import 'package:sync_engine/sync_engine.dart';
@@ -519,6 +520,7 @@ class TestEnv {
   final masjids = FakeMasjids();
   final voice = FakeVoice();
   final always = FakeAlwaysOn();
+  final quiet = FakeQuiet();
 
   /// Replace the sync controller (e.g. to add sign-in gating).
   SyncController Function()? syncControllerFactory;
@@ -564,6 +566,7 @@ class TestEnv {
         masjidPortProvider.overrideWithValue(masjids),
         prayerVoicePortProvider.overrideWithValue(voice),
         alwaysOnPortProvider.overrideWithValue(always),
+        quietAdhanPortProvider.overrideWithValue(quiet),
         pageThumbsBuilderProvider.overrideWithValue((context, {required file, required pageCount, required current, required bookmarked, required drawn, required onPick}) => PageThumbGrid(
               pageCount: pageCount,
               current: current,
@@ -704,6 +707,25 @@ class FakeRinger implements PrayerRinger {
     stopped.add(id);
     _ringing.add(const []);
   }
+}
+
+class FakeQuiet implements QuietAdhanPort {
+  bool on = false;
+  int asked = 0;
+  String? planned;
+  QuietAdhan now = const QuietAdhan();
+  @override
+  bool get available => on;
+  @override
+  Future<QuietAdhan> state() async => now;
+  @override
+  Future<QuietAdhan> configure(QuietAdhan s) async => now = s;
+  @override
+  Future<void> plan(String reminders) async => planned = reminders;
+  @override
+  Future<void> askCalendar() async => asked++;
+  @override
+  Future<bool> addTile() async => false;
 }
 
 class FakeAlwaysOn implements AlwaysOnPort {

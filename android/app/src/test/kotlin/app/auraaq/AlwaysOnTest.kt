@@ -49,9 +49,9 @@ class AlwaysOnTest {
         val days = JSONObject()
         for (i in 0..1) {
             val k = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, i) }.let { String.format(Locale.US, "%04d-%02d-%02d", it.get(Calendar.YEAR), it.get(Calendar.MONTH) + 1, it.get(Calendar.DAY_OF_MONTH)) }
-            days.put(k, JSONObject().put("t", JSONArray(clock.map { at(it.first, it.second, i) })))
+            days.put(k, JSONObject().put("h", "16 Rajab 1448 AH").put("t", JSONArray(clock.map { at(it.first, it.second, i) })))
         }
-        PrayerWidget.save(c, JSONObject().put("scheme", "emerald").put("days", days).toString())
+        PrayerWidget.save(c, JSONObject().put("scheme", "emerald").put("at", JSONArray(listOf(51.5, -0.1))).put("days", days).toString())
     }
 
     private fun battery(level: Int, plugged: Boolean) = c.sendStickyBroadcast(Intent(Intent.ACTION_BATTERY_CHANGED).putExtra(BatteryManager.EXTRA_LEVEL, level).putExtra(BatteryManager.EXTRA_SCALE, 100).putExtra(BatteryManager.EXTRA_PLUGGED, if (plugged) 1 else 0))
@@ -65,13 +65,14 @@ class AlwaysOnTest {
     }
 
     @Before fun setUp() {
-        for (p in listOf("auraaq_always_on", "auraaq_prayer_widget", "auraaq_masjid")) c.getSharedPreferences(p, 0).edit().clear().commit()
+        Weather.net = { throw java.io.IOException() } // tests never ask the internet
+        for (p in listOf("auraaq_always_on", "auraaq_prayer_widget", "auraaq_masjid", "auraaq_weather")) c.getSharedPreferences(p, 0).edit().clear().commit()
         ShadowSettings.setCanDrawOverlays(true)
         audio.mode = AudioManager.MODE_NORMAL
         audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
         battery(80, false)
         give()
-        AlwaysOn.configure(c, on = true, charging = false, night = false, clock = false)
+        AlwaysOn.configure(c, on = true, charging = false, night = false, weather = false)
         screen(false)
         locked(secure = true, now = true)
         while (app.nextStartedActivity != null) Unit
@@ -113,11 +114,11 @@ class AlwaysOnTest {
         audio.mode = AudioManager.MODE_NORMAL
         ShadowSettings.setCanDrawOverlays(false); assertEquals(false, ok())
         ShadowSettings.setCanDrawOverlays(true)
-        AlwaysOn.configure(c, on = true, charging = true, night = true, clock = false)
+        AlwaysOn.configure(c, on = true, charging = true, night = true, weather = false)
         assertEquals(false, ok())
         battery(80, true)
         assertEquals(listOf(true, false, false, false, true), listOf(at(22, 59), at(23, 0), at(2, 0), at(4, 40), at(4, 42)).map { ok(it) })
-        AlwaysOn.configure(c, on = false, charging = false, night = false, clock = false)
+        AlwaysOn.configure(c, on = false, charging = false, night = false, weather = false)
         assertEquals(false, ok())
     }
 
@@ -162,18 +163,70 @@ class AlwaysOnTest {
         assertEquals(false, open("try").get().isFinishing)
     }
 
-    private fun shot(name: String, now: Long): AlwaysOnView {
+    private fun shot(name: String, now: Long, tall: Int = 2673): AlwaysOnView {
         val v = AlwaysOnView(c)
         v.now = now
-        v.clock = AlwaysOn.clock(c)
         fun px(n: Int) = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
-        v.measure(px(1233), px(2673))
-        v.layout(0, 0, 1233, 2673)
-        val b = Bitmap.createBitmap(1233, 2673, Bitmap.Config.ARGB_8888)
+        v.measure(px(1233), px(tall))
+        v.layout(0, 0, 1233, tall)
+        val b = Bitmap.createBitmap(1233, tall, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(b))
-        assertEquals("the edges stay black", listOf(0xFF000000.toInt(), 0xFF000000.toInt()), listOf(b.getPixel(4, 1336), b.getPixel(1228, 1336)))
+        fun black(y: Int) = (0 until 1233).all { b.getPixel(it, y) == 0xFF000000.toInt() }
+        assertEquals("the edges stay black", true, black(6) && black(tall - 7) && (0 until tall).all { b.getPixel(4, it) == 0xFF000000.toInt() && b.getPixel(1228, it) == 0xFF000000.toInt() })
         System.getenv("WIDGET_SHOTS")?.let { File(it, "$name.png").outputStream().use { o -> b.compress(Bitmap.CompressFormat.PNG, 100, o) } }
         return v
+    }
+
+    private fun sky(now: Long, vararg codes: String, first: Double = 24.4) = codes.withIndex().joinToString(",", """{"properties":{"timeseries":[""", "]}}") { (i, x) ->
+        """{"time":"${java.time.Instant.ofEpochMilli(now / 3_600_000 * 3_600_000 + i * 3_600_000L)}","data":{"instant":{"details":{"air_temperature":${first - i}}},"next_1_hours":{"summary":{"symbol_code":"$x"}}}}"""
+    }
+
+    private fun ask(now: Long, answer: (String) -> String): Int {
+        var n = 0
+        val done = java.util.concurrent.CountDownLatch(1)
+        Weather.refresh(c, now) { n++; try { answer(it) } finally { done.countDown() } }
+        if (done.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) Thread.sleep(80)
+        return n
+    }
+
+    @Test fun `the weather`() {
+        val now = at(12, 10)
+        assertEquals(null, Weather.at(c, now))
+        // no internet: again in a quarter of an hour
+        assertEquals(1, ask(now) { throw java.io.IOException() })
+        assertEquals(0, ask(now + 60_000) { "" })
+        var url = ""
+        assertEquals(1, ask(now + 16 * 60_000) { url = it; sky(now, "clearsky_day", "cloudy", "lightrain") })
+        assertEquals(true, url.endsWith("?lat=51.5&lon=-0.1"))
+        val w = Weather.at(c, now)!!
+        assertEquals(listOf<Any?>(24, "Clear", false, true), listOf(w.degrees, w.words, w.dark, w.rain != null))
+        assertEquals("Rain", Weather.at(c, now + 2 * 3_600_000)!!.words)
+        assertEquals("nothing old is shown", null, Weather.at(c, now + 4 * 3_600_000))
+        // once an hour is enough
+        assertEquals(0, ask(now + 40 * 60_000) { "" })
+        assertEquals(1, ask(now + 80 * 60_000) { "<html>" })
+        assertEquals("a wrong answer changes nothing", "Clear", Weather.at(c, now)!!.words)
+        assertEquals(listOf("storm", "snow", "partly", "fog", "cloud", "rain"), listOf("heavyrainandthunder", "lightsleetshowers_day", "fair_night", "fog", "cloudy", "rainshowers_night").map { Weather.kind(it) })
+    }
+
+    @Test fun `every sky, the battery and the next alarm`() {
+        AlwaysOn.configure(c, on = false, charging = false, night = false, weather = true)
+        val now = at(15, 30, 0, 21)
+        val am = c.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+        val other = android.app.PendingIntent.getActivity(c, 0, Intent("x"), android.app.PendingIntent.FLAG_IMMUTABLE)
+        for ((i, x) in listOf("clearsky_day", "partlycloudy_day", "cloudy", "rain", "snow", "rainandthunder", "fog", "clearsky_night", "fair_night").withIndex()) {
+            assertEquals(1, ask(now + i * 7_200_000L) { sky(now, x) })
+            val v = shot("sky-$x", now)
+            assertEquals(true, v.contentDescription.contains("24°C"))
+        }
+        assertEquals(true, shot("sky-low", now).contentDescription.contains("Battery 80%"))
+        // this app's own adhan is not an alarm to show
+        am.setAlarmClock(android.app.AlarmManager.AlarmClockInfo(now + 3_600_000, other), other)
+        assertEquals(false, shot("sky-own", now).contentDescription.contains("Alarm"))
+        am.setAlarmClock(android.app.AlarmManager.AlarmClockInfo(now + 1_800_000, null), other)
+        battery(12, false)
+        val v = shot("always-short", now, 1700)
+        assertEquals(true, v.contentDescription.contains("Alarm at 4:00") && v.contentDescription.contains("16 Rajab 1448 AH"))
     }
 
     @Test fun `what it says`() {
@@ -182,11 +235,12 @@ class AlwaysOnTest {
         assertEquals(true, v.lines()[2].startsWith("Maghrib at 5:12"))
         c.getSharedPreferences("auraaq_masjid", 0).edit().putBoolean("enabled", true).putStringSet("inside", setOf("a")).putString("visits", JSONArray(listOf(JSONObject().put("name", "Masjid Alsalman").put("in", 1L))).toString()).commit()
         audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
-        AlwaysOn.configure(c, on = true, charging = false, night = false, clock = true)
-        assertEquals(true, shot("always-masjid", at(12, 10)).contentDescription.endsWith("Masjid Alsalman · on vibrate"))
+        AlwaysOn.configure(c, on = false, charging = false, night = false, weather = true)
+        ask(at(12, 10)) { sky(at(12, 10), "partlycloudy_day", "cloudy", "cloudy", "rain") }
+        assertEquals(true, shot("always-masjid", at(12, 10)).contentDescription.contains("Masjid Alsalman · on vibrate"))
         c.getSharedPreferences("auraaq_masjid", 0).edit().remove("inside").commit()
         audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
-        assertEquals(true, shot("always-night", at(21, 5)).contentDescription.endsWith("Sound on"))
+        assertEquals(true, shot("always-night", at(21, 5)).contentDescription.contains("Sound on"))
         c.getSharedPreferences("auraaq_prayer_widget", 0).edit().clear().commit()
         assertEquals("Open Auraaq once for new prayer times", shot("always-empty", at(12, 0)).lines().single())
     }

@@ -213,6 +213,12 @@ class PrayerWidget : AppWidgetProvider() {
             return moment(day(d, key(now)) ?: return null, day(d, key(now, 1)), now)
         }
 
+        /** The Islamic date of [now], as the app has it (moved to the owner's moon sighting). */
+        internal fun islamic(c: Context, now: Long): String? = data(c).optJSONObject("days")?.optJSONObject(key(now))?.optString("h")?.ifEmpty { null }
+
+        /** Where the prayer times are for, to about 10 km. */
+        internal fun place(c: Context): Pair<Double, Double>? = data(c).optJSONArray("at")?.takeIf { it.length() == 2 }?.let { it.getDouble(0) to it.getDouble(1) }
+
         /** The app's card colours on another [ground]. */
         internal fun colors(c: Context, ground: Int) = Colors((data(c).optJSONObject("c") ?: JSONObject()).put("bottom", ground.toLong()))
 

@@ -47,6 +47,7 @@ an APK installed by hand and the Play version cannot replace each other (Android
 |---|---|
 | `USE_EXACT_ALARM` | Prayer-time reminders must come at the exact minute of each prayer; the app works as an alarm clock for the five daily prayers (and a second "get up" alarm the user sets). This is core functionality. |
 | `USE_FULL_SCREEN_INTENT` | The prayer alarm shows a full-screen "I'm up" screen, like an alarm clock, so the user can stop it. Only used for alarms the user turned on. |
+| `READ_CALENDAR` | *Quiet adhan*: only if the user turns on "During calendar events"; looked at on the phone just before an adhan, never stored or sent. |
 | `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE_SPECIAL_USE` | *Always-on screen*: shows the user's prayer times over the lock screen when the screen goes off. Off until the user turns it on. Play reviews special-use services by hand. |
 | `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Playing Quran recitation with the screen off (with lock-screen controls), and sounding the prayer alarm until the user stops it. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Some phones hold back alarms of apps under battery optimisation, so prayer alarms came late or not at all. The user is asked once, from the prayer reminders card, with an explanation; the app works without it. |
@@ -68,16 +69,17 @@ an APK installed by hand and the Play version cannot replace each other (Android
   covers nothing (outside the Gulf and Pakistan), and only if the *Masjid* page is used, the place
   rounded to about a kilometre is sent to OpenStreetMap's search (Nominatim, and Overpass as a spare) and to Photon (komoot) to look up masjids; declare this as
   approximate location, shared, optional.
+- **Weather** on the always-on screen (only if the user turns that screen on; own switch): the place rounded to about 10 km is sent to MET Norway: approximate location, shared, optional.
 - **Users can delete their data:** yes (remove books / sign out / delete the account's data from the project).
 - **No ads, no analytics, no tracking.**
 
 ## 6. Privacy policy (draft; publish it at a public web address, e.g. a GitHub Pages page)
 
 > **Auraaq privacy policy.** Auraaq keeps your books, notes, tasks and settings on your phone. There is no account. Auraaq uses
-> your approximate location only on your phone, to work out prayer times and the Qibla, and only after you ask it
+> your approximate location to work out prayer times and the Qibla on your phone, and only after you ask it
 > to. If you turn on Quiet at the masjid, it also
 > uses your location while the app is closed. The masjids come from a list inside the app; only in a country that list does not cover, the app
-> asks OpenStreetMap and Photon (a map search by komoot) for those around your place, rounded to about a kilometre. The list of your masjid visits stays on your phone. If you tap Directions, that masjid's place is opened
+> asks OpenStreetMap and Photon (a map search by komoot) for those around your place, rounded to about a kilometre. If you turn on the always-on screen with its weather, your place, rounded to about 10 km, is sent to MET Norway to get the weather. The list of your masjid visits stays on your phone. If you tap Directions, that masjid's place is opened
 > in your phone's map app. Quran recitation and tafsir are downloaded from public sources (cdn.islamic.network, and the Tafsir API on
 > GitHub / jsDelivr) without sending anything about you. There are no ads, no analytics and no tracking. Contact:
 > (your email).

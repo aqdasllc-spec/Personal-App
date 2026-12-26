@@ -86,11 +86,15 @@ class MasjidQuietTest {
         look(31.5202)
         assertEquals("You are at A", title(visitNote))
         assertEquals("masjid_visit", visitNote.channelId)
+        val felt = shadowOf(c.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator)
+        assertEquals("felt in the hand", true, felt.isVibrating)
         look(31.5202)
         look(31.525)
         assertEquals(null, visitNote)
         assertEquals("You have left A", title(leftNote))
-        assertEquals("masjid_visit", leftNote.channelId)
+        assertEquals("masjid_left", leftNote.channelId)
+        val chime = (c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).getNotificationChannel("masjid_left").sound
+        assertEquals("raw/sound_back", chime.path!!.trim('/'))
     }
 
     @Test fun `out for a moment is the same visit, without another loud message`() {
@@ -148,7 +152,7 @@ class MasjidQuietTest {
         look(31.5202)
         assertEquals("masjid_visit", visitNote.channelId)
         look(31.525)
-        assertEquals("masjid_visit", leftNote.channelId)
+        assertEquals("masjid_left", leftNote.channelId)
     }
 
     @Test fun `after the prayer no other masjid counts, and soon nothing is watched until the next one`() {

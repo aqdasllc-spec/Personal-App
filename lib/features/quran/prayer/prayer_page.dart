@@ -25,6 +25,7 @@ import 'prayer_providers.dart';
 import 'qaza_page.dart';
 import 'prayer_reminders_page.dart';
 import 'prayer_ringer.dart';
+import 'quiet_adhan.dart';
 import 'prayer_strip.dart';
 import 'prayer_ui.dart';
 
@@ -67,6 +68,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
     final problem = ref.watch(prayerRingProblemProvider) != null || (s.hasReminders && ref.watch(batteryUnrestrictedProvider).value == false);
     final today = DateTime(now.year, now.month, now.day);
     final quiet = ref.watch(masjidQuietProvider);
+    final hush = ref.watch(quietAdhanProvider).value ?? const QuietAdhan();
     final always = ref.watch(alwaysOnProvider).value ?? const AlwaysOnState();
     final date = upcomingIslamicDates(today, s.hijriOffset).firstOrNull;
     final bells = s.alerts.length;
@@ -123,6 +125,14 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
                 subtitle: problem ? 'Needs a look: they may not come' : (reminders.isEmpty ? 'Off' : reminders),
                 alert: problem,
                 onTap: () => _open(PrayerRemindersPage(now: widget.now)),
+              ),
+            if (s.hasLocation && ref.watch(quietAdhanPortProvider).available)
+              LinkRow(
+                key: const Key('quiet-open'),
+                icon: Icons.vibration,
+                title: 'Quiet adhan',
+                subtitle: hush.isOn(now) ? 'Only vibrates ${hush.untilWords(context)}' : 'For a meeting or a journey',
+                onTap: () => _open(QuietAdhanPage(now: widget.now)),
               ),
             if (ref.watch(masjidPortProvider).available)
               LinkRow(

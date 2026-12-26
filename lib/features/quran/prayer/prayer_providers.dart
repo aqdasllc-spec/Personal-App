@@ -14,6 +14,7 @@ import 'masjid_quiet.dart';
 import 'prayer.dart';
 import 'prayer_voice.dart';
 import 'prayer_ringer.dart';
+import 'quiet_adhan.dart';
 import 'islamic.dart';
 import '../../planner/data/notification_answers.dart' show takeNotificationAnswers;
 
@@ -27,6 +28,7 @@ String prayerWidgetData(PrayerSettings s, PrayerLog log, AppPalette palette, Dat
       final t = prayerDay(s, d).times;
       days[k] = {
         't': [for (final p in Prayer.values) t[p]!.millisecondsSinceEpoch],
+        'h': hijriEnglish(d, s.hijriOffset),
         'ask': [for (final p in Prayer.values.where((p) => p.isPrayer)) askIdOf(d, p)],
         if (d.weekday == DateTime.friday) 'fri': true,
       };
@@ -36,6 +38,8 @@ String prayerWidgetData(PrayerSettings s, PrayerLog log, AppPalette palette, Dat
   return jsonEncode({
     'scheme': palette.name,
     'c': {'bottom': deep.bottom.toARGB32(), 'gold': deep.gold.toARGB32(), 'goldLight': deep.goldLight.toARGB32(), 'cream': deep.cream.toARGB32(), 'muted': deep.creamMuted.toARGB32()},
+    // for the weather on the always-on screen: only to about 10 km
+    if (s.hasLocation) 'at': [for (final x in [s.lat!, s.lng!]) (x * 10).round() / 10],
     if (days.isNotEmpty) 'days': days,
     'log': marks,
   });
@@ -110,6 +114,8 @@ class PrayerSettingsController extends Notifier<PrayerSettings> {
     unawaited(() async {
       final r = await ringer.replace(ringing).catchError((Object _) => const RingResult(ok: false));
       if (gen != _generation) return;
+      final quietly = ref.mounted ? ref.read(quietAdhanPortProvider) : null;
+      if (quietly != null && quietly.available) await quietly.plan(quietAdhanPlan(r.ok ? ringing : const [])).catchError((Object _) {});
       final fallback = r.ok ? const <Reminder>[] : [for (final a in ringing) _asNotification(a)];
       await sched.replacePrayerAlarms([...quiet, ...fallback, ...nudge]).catchError((Object _) {});
       if (!ref.mounted) return;

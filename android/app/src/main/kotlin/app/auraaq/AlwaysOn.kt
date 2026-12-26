@@ -1,6 +1,7 @@
 package app.auraaq
 
 import android.app.Activity
+import android.app.AlarmManager
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -35,6 +36,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -43,7 +45,8 @@ import kotlin.math.ln
 
 /**
  * Auraaq's own always-on screen. Phones do not let apps draw on their Always On Display, so when the screen goes off and
- * the phone has locked, a black, dim page comes over the lock screen: the sun graph, the time left and the next prayer.
+ * the phone has locked, a black, dim page comes over the lock screen: the time and both dates, the weather, the sun graph,
+ * the time left and the next prayer, the masjid and the phone's sound, the battery and the next alarm.
  * Nothing on it opens the phone; tapping twice shows the lock screen.
  */
 object AlwaysOn {
@@ -52,19 +55,20 @@ object AlwaysOn {
 
     private fun prefs(c: Context) = c.getSharedPreferences("auraaq_always_on", Context.MODE_PRIVATE)
     fun enabled(c: Context) = prefs(c).getBoolean("on", false)
-    fun clock(c: Context) = prefs(c).getBoolean("clock", false)
+    fun weather(c: Context) = prefs(c).getBoolean("weather", true)
 
     /** Android lets an app open a page by itself only with "Appear on top". */
     fun allowed(c: Context) = Settings.canDrawOverlays(c)
 
     fun state(c: Context): Map<String, Any?> = mapOf(
         "enabled" to enabled(c), "allowed" to allowed(c), "charging" to prefs(c).getBoolean("charging", false),
-        "night" to prefs(c).getBoolean("night", true), "clock" to clock(c),
+        "night" to prefs(c).getBoolean("night", true), "weather" to weather(c),
     )
 
-    fun configure(c: Context, on: Boolean, charging: Boolean, night: Boolean, clock: Boolean) {
-        prefs(c).edit().putBoolean("on", on).putBoolean("charging", charging).putBoolean("night", night).putBoolean("clock", clock).commit()
+    fun configure(c: Context, on: Boolean, charging: Boolean, night: Boolean, weather: Boolean) {
+        prefs(c).edit().putBoolean("on", on).putBoolean("charging", charging).putBoolean("night", night).putBoolean("weather", weather).commit()
         start(c)
+        if (on && weather) Weather.refresh(c)
     }
 
     /** Starts or stops waiting for the screen to go off. */
@@ -237,7 +241,10 @@ class AlwaysOnActivity : Activity(), SensorEventListener {
                 face.visibility = View.INVISIBLE
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
-            if (running - checked >= 15_000) checked = running
+            if (checked == 0L || running - checked >= 15_000) {
+                checked = running
+                if (!resting && AlwaysOn.weather(this@AlwaysOnActivity)) Weather.refresh(applicationContext)
+            }
             hand.postDelayed(this, 1000 - now % 1000)
         }
     }
@@ -251,7 +258,7 @@ class AlwaysOnActivity : Activity(), SensorEventListener {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
         } else window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
-        face = AlwaysOnView(this).apply { clock = AlwaysOn.clock(context) }
+        face = AlwaysOnView(this)
         if (what == "unlock") {
             // only lights the screen, then gives way to the lock screen
             face.visibility = View.INVISIBLE
@@ -343,7 +350,6 @@ class AlwaysOnActivity : Activity(), SensorEventListener {
 class AlwaysOnView(c: Context) : View(c) {
     var now = System.currentTimeMillis()
     var hintUntil = 0L
-    var clock = false
 
     private fun font(name: String) = try {
         Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/Outfit-$name.ttf")
@@ -353,6 +359,7 @@ class AlwaysOnView(c: Context) : View(c) {
     private val regular = font("Regular")
     private val medium = font("Medium")
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textAlign = Paint.Align.CENTER; fontFeatureSettings = "tnum" }
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 1.7f; strokeCap = Paint.Cap.ROUND }
 
     /** The lines from top to bottom, for tests and for people who have the screen read to them. */
     internal fun lines(): List<String> {
@@ -363,16 +370,32 @@ class AlwaysOnView(c: Context) : View(c) {
     }
 
     private fun time(t: Long) = DateFormat.getTimeFormat(context).format(Date(t))
+    private fun written(skeleton: String) = SimpleDateFormat(DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton), Locale.getDefault()).format(Date(now))
+
+    /** The battery, 0 to 100, and whether it is charging. */
+    private fun battery(): Pair<Int, Boolean>? {
+        val b = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
+        val of = b.getIntExtra(BatteryManager.EXTRA_SCALE, 0)
+        return if (of <= 0) null else b.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / of to (b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
+    }
+
+    /** The owner's next alarm within a day; not this app's own adhan. */
+    private fun alarm(): Long? {
+        val a = (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).nextAlarmClock ?: return null
+        return a.triggerTime.takeIf { it - now in 0..86_400_000L && a.showIntent?.creatorPackage != context.packageName }
+    }
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(Color.BLACK)
         val d = resources.displayMetrics.density
-        val w = width / d
-        val h = height / d
+        // everything has its place on a page of this height; a lower screen shows it smaller
+        val fit = d * minOf(1f, height / d / 700)
+        val w = width / fit
+        val h = height / fit
         val minute = now / 60_000
         canvas.save()
-        canvas.scale(d, d)
-        canvas.translate(((minute % 7) - 3) * 3f, ((minute / 7 % 9) - 4) * 5f)
+        canvas.scale(fit, fit)
+        canvas.translate(((minute % 7) - 3) * 3f, ((minute / 7 % 9) - 4) * 4f)
         val k = PrayerWidget.colors(context, Color.BLACK)
         val m = PrayerWidget.moment(context, now)
         val said = lines()
@@ -385,9 +408,56 @@ class AlwaysOnView(c: Context) : View(c) {
             if (wide > room) ink.textSize = size * room / wide
             canvas.drawText(s, w / 2, y, ink)
         }
+
+        /** Words with a small picture of [box] before them, together in the middle at [x]. */
+        fun pictured(s: String, x: Float, y: Float, size: Float, color: Int, box: Float, picture: (Canvas) -> Unit) {
+            ink.typeface = medium
+            ink.color = color
+            ink.textSize = size
+            val gap = box + 8
+            val wide = ink.measureText(s)
+            if (wide > room - gap) ink.textSize = size * (room - gap) / wide
+            val half = (ink.measureText(s) + gap) / 2
+            canvas.drawText(s, x + gap / 2, y, ink)
+            canvas.save()
+            canvas.translate(x - half, y - size * .36f - box / 2)
+            canvas.scale(box / 24, box / 24)
+            picture(canvas)
+            canvas.restore()
+        }
+
+        // the time, large, with a small AM or PM
+        val weather = if (AlwaysOn.weather(context)) Weather.at(context, now) else null
+        val state = MasjidQuiet.sound(context)
+        val none = (if (weather == null) 48 else 0) + (if (state == null) 34 else 0) // lines that are not there leave no hole
+        var y = (h - 568 + none) / 2 + 58
+        val full = DateFormat.is24HourFormat(context)
+        val digits = SimpleDateFormat(if (full) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(now))
+        val half = if (full) "" else SimpleDateFormat("a", Locale.getDefault()).format(Date(now))
+        ink.typeface = medium
+        ink.textSize = 20f
+        val small = if (full) 0f else ink.measureText(half) + 7
+        ink.typeface = regular
+        ink.textSize = 78f
+        ink.color = k.cream
+        val big = ink.measureText(digits)
+        canvas.drawText(digits, w / 2 - small / 2, y, ink)
+        if (!full) {
+            ink.typeface = medium
+            ink.textSize = 20f
+            ink.color = k.muted
+            canvas.drawText(half, w / 2 + big / 2 + 3.5f, y, ink)
+        }
+        val date = written("EEEEdMMMM")
+        val islamic = PrayerWidget.islamic(context, now)
+        text(date, y + 36, 19f, k.cream, regular)
+        if (islamic != null) text(islamic, y + 62, 16f, k.gold, medium)
+        val sky = weather?.let { "${it.degrees}°C  ${it.words}" + (it.rain?.let { r -> " · rain about ${time(r)}" } ?: "") }
+        if (weather != null) pictured(sky!!, w / 2, y + 102, 17f, k.cream, 24f) { Weather.draw(it, weather, k.gold, k.cream) }
+
+        // the prayer
         val tall = room / 2
-        val top = (h - tall - 180) / 2
-        if (clock) text(time(now), top - 34, 34f, k.cream, regular)
+        val top = y + if (weather == null) 86 else 134
         if (m != null) {
             canvas.save()
             canvas.translate((w - room) / 2, top)
@@ -396,30 +466,46 @@ class AlwaysOnView(c: Context) : View(c) {
             SunArc.draw(canvas, 190f, 95f, m.times, now, k)
             canvas.restore()
         }
-        var y = top + tall + 34
-        text(said[0], y, 20f, k.muted, regular)
+        y = top + tall + 28
+        text(said[0], y, 18f, k.muted, regular)
         if (said.size == 3) {
-            y += 62
-            text(said[1], y, 60f, k.cream, medium)
+            y += 48
+            text(said[1], y, 48f, k.cream, medium)
         }
-        if (said.size > 1) text(said.last(), y + 38, 19f, k.gold, medium)
-        val state = MasjidQuiet.sound(context)
-        if (state != null) {
-            ink.typeface = medium
-            ink.textSize = 16f
-            ink.color = k.goldLight
-            val wide = ink.measureText(state.text)
-            if (wide > room - 26) ink.textSize = 16f * (room - 26) / wide
-            val half = (ink.measureText(state.text) + 26) / 2
-            val line = y + 82
-            canvas.drawText(state.text, w / 2 + 13, line, ink)
-            context.getDrawable(state.icon)?.run {
-                setBounds((w / 2 - half).toInt(), (line - 15).toInt(), (w / 2 - half).toInt() + 18, (line + 3).toInt())
-                draw(canvas)
+        if (said.size > 1) text(said.last(), y + 32, 18f, k.gold, medium)
+
+        // the masjid and the phone's sound
+        if (state != null) pictured(state.text, w / 2, y + 70, 16f, k.goldLight, 18f) {
+            context.getDrawable(state.icon)?.run { setBounds(0, 0, 24, 24); draw(it) }
+        }
+
+        // the battery and the next alarm
+        val power = battery()
+        val alarm = alarm()?.let { time(it) }
+        val foot = y + if (state == null) 76 else 104
+        if (power != null) {
+            val (left, charging) = power
+            pictured("$left%", if (alarm == null) w / 2 else w / 2 - 52, foot, 15f, if (left <= AlwaysOn.LOW && !charging) 0xFFE5806F.toInt() else k.muted, 18f) {
+                line.color = if (left <= AlwaysOn.LOW && !charging) 0xFFE5806F.toInt() else k.muted
+                line.style = Paint.Style.STROKE
+                it.drawRoundRect(1f, 6f, 20f, 18f, 3.5f, 3.5f, line)
+                line.style = Paint.Style.FILL
+                it.drawRoundRect(21.6f, 9.8f, 23.6f, 14.2f, 1f, 1f, line)
+                if (charging) line.color = k.gold
+                it.drawRoundRect(3.6f, 8.6f, 3.6f + 13.8f * left.coerceIn(8, 100) / 100, 15.4f, 1.5f, 1.5f, line)
             }
         }
-        if (System.currentTimeMillis() < hintUntil) text("Tap twice to open the phone", h - 72, 15f, k.muted, regular)
+        if (alarm != null) pictured(alarm, if (power == null) w / 2 else w / 2 + 48, foot, 15f, k.muted, 18f) {
+            line.color = k.muted
+            line.style = Paint.Style.STROKE
+            it.drawCircle(12f, 13f, 8f, line)
+            it.drawLine(12f, 8.8f, 12f, 13f, line)
+            it.drawLine(12f, 13f, 14.8f, 15f, line)
+            it.drawLine(3f, 6f, 6.2f, 3.2f, line)
+            it.drawLine(21f, 6f, 17.8f, 3.2f, line)
+        }
+        if (System.currentTimeMillis() < hintUntil) text("Tap twice to open the phone", h - 60, 15f, k.muted, regular)
         canvas.restore()
-        contentDescription = (said + listOfNotNull(state?.text)).joinToString(", ")
+        contentDescription = listOfNotNull(time(now), date, islamic, sky, said.joinToString(", "), state?.text, power?.let { "Battery ${it.first}%" }, alarm?.let { "Alarm at $it" }).joinToString(", ")
     }
 }

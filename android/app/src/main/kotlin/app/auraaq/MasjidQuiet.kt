@@ -54,6 +54,7 @@ object MasjidQuiet {
     private const val MAX = 90 // Android allows an app 100
     private const val OLD_CHANNEL = "masjid_quiet"
     private const val VISIT = "masjid_visit" // arriving and leaving: shown at once, with a short buzz and no sound
+    private const val LEFT = "masjid_left"
     private const val WATCH = "masjid_watch" // everything else: silently
     const val NOTE = 0x3a51e // one place for watching and for the visit, shared with MasjidWatch
     private const val NOTE_LEFT = 0x3a51d
@@ -551,13 +552,32 @@ object MasjidQuiet {
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 200)
         })
+        // the sound is back: a small chime says so
+        n.createNotificationChannel(NotificationChannel(LEFT, "Sound is back after a masjid", NotificationManager.IMPORTANCE_HIGH).apply {
+            setSound(chime(c), android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            enableVibration(false)
+        })
     }
 
-    private fun note(c: Context, loud: Boolean, title: String, text: String): android.app.Notification.Builder {
+    private fun chime(c: Context) = android.net.Uri.parse("android.resource://${c.packageName}/${c.resources.getResourceName(R.raw.sound_back).substringAfter(':')}")
+
+    /** Three soft pulses in the hand, also on a silent phone: the sound is off now. */
+    private fun feel(c: Context) = try {
+        @Suppress("DEPRECATION")
+        val v = c.getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
+        val beat = longArrayOf(500, 250, 200, 250, 200, 600) // begins after the message's own short one
+        @Suppress("DEPRECATION")
+        val alarm = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build()
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createWaveform(beat, -1), alarm) else v.vibrate(beat, -1, alarm)
+    } catch (_: Exception) {
+    }
+
+    private fun note(c: Context, loud: Boolean, title: String, text: String, back: Boolean = false): android.app.Notification.Builder {
         channels(c)
         val open = c.packageManager.getLaunchIntentForPackage(c.packageName)?.let { PendingIntent.getActivity(c, 2, it, PendingIntent.FLAG_IMMUTABLE) }
         @Suppress("DEPRECATION")
-        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, if (loud) VISIT else WATCH)
+        val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, if (loud && back) LEFT else if (loud) VISIT else WATCH)
         else android.app.Notification.Builder(c).setPriority(if (loud) android.app.Notification.PRIORITY_HIGH else android.app.Notification.PRIORITY_LOW)
         return b.setSmallIcon(R.drawable.ic_stat_auraaq).setContentTitle(title).setContentText(text)
             .setStyle(android.app.Notification.BigTextStyle().bigText(text)).setContentIntent(open).setOnlyAlertOnce(!loud)
@@ -873,6 +893,7 @@ object MasjidQuiet {
         p.edit().putLong("saidIn", prayer).apply()
         notes(c).cancel(NOTE_FRIDAY)
         show(c, loud = first)
+        if (first && p.getString("quietAt", null) != null) feel(c)
     }
 
     /** "I am not at a masjid": the sound comes back, and that masjid (next to home or work) is switched off. */
@@ -959,7 +980,7 @@ object MasjidQuiet {
         val p = prefs(c)
         val again = p.getLong("saidOut", 0) == p.getLong("saidIn", 0)
         p.edit().putLong("saidOut", p.getLong("saidIn", 0)).apply()
-        val b = note(c, !again, "You have left ${placed(visit.optString("name"))}", text).setAutoCancel(true)
+        val b = note(c, !again, "You have left ${placed(visit.optString("name"))}", text, back = wasQuiet && loudNow).setAutoCancel(true)
         if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(60 * 60_000L)
         notes(c).notify(NOTE_LEFT, b.build())
     }
