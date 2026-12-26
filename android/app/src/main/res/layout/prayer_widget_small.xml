@@ -36,6 +36,8 @@
 
     <TextView
         android:id="@+id/w_next"
+        android:drawablePadding="5dp"
+        android:gravity="center_vertical"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:ellipsize="end"

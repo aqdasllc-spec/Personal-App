@@ -133,6 +133,33 @@ object MasjidQuiet {
         )
     }
 
+    /** For the widget and the always-on screen. [name]: the masjid the owner is at, null outside. */
+    class Sound(val name: String?, val text: String, val icon: Int)
+
+    /** Null while "Quiet at the masjid" is off. */
+    fun sound(c: Context): Sound? {
+        if (!prefs(c).getBoolean("enabled", false)) return null
+        val visit = if (inside(c).isNotEmpty()) going(c) else null
+        val (word, icon) = when (audio(c).ringerMode) {
+            AudioManager.RINGER_MODE_NORMAL -> "Sound on" to R.drawable.state_sound
+            AudioManager.RINGER_MODE_VIBRATE -> "On vibrate" to R.drawable.state_vibrate
+            else -> "Silent" to R.drawable.state_silent
+        }
+        if (visit == null) return Sound(null, word, icon)
+        val name = placed(visit.optString("name")).replaceFirstChar { it.uppercase() }
+        return Sound(name, "$name · ${word.lowercase()}", icon)
+    }
+
+    private var last: String? = null
+
+    /** Tells the widget when that has changed. */
+    fun told(c: Context) {
+        val now = sound(c)?.text
+        if (now == last) return
+        last = now
+        PrayerWidget.refreshAll(c)
+    }
+
     // ---- the log of visits: on this phone only ----
 
     private fun visits(c: Context): List<JSONObject> = try {
@@ -163,6 +190,7 @@ object MasjidQuiet {
             forgetQuestion(c)
         }
         register(c)
+        told(c)
     }
 
     fun setOff(c: Context, id: String, off: Boolean) {
@@ -585,6 +613,7 @@ object MasjidQuiet {
     /** Brings the standing note up to date, or takes it away. */
     private fun show(c: Context, loud: Boolean = false) {
         if ((inside(c).isNotEmpty() && going(c) != null) || MasjidWatch.on) notes(c).notify(NOTE, standing(c, loud)) else notes(c).cancel(NOTE)
+        told(c)
     }
 
     /** A look at prayer time, every few minutes until it is over and the masjid is left. */

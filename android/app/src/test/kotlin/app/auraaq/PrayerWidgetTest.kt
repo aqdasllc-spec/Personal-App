@@ -68,7 +68,7 @@ class PrayerWidgetTest {
 
     /** Nothing is cut off: every shown text has the room it wants, inside the widget. */
     private fun fits(v: View) {
-        for (id in listOf(R.id.w_title, R.id.w_left, R.id.w_next, R.id.w_fajr_name, R.id.w_maghrib_name, R.id.w_maghrib_time, R.id.w_isha_time)) {
+        for (id in listOf(R.id.w_title, R.id.w_left, R.id.w_next, R.id.w_state, R.id.w_fajr_name, R.id.w_maghrib_name, R.id.w_maghrib_time, R.id.w_isha_time)) {
             val t = v.findViewById<TextView>(id) ?: continue
             if (t.visibility != View.VISIBLE || t.layout == null) continue
             assertEquals("${t.text} is cut short", 0, (0 until t.layout.lineCount).sumOf { t.layout.getEllipsisCount(it) })
@@ -105,6 +105,30 @@ class PrayerWidgetTest {
     @Test @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 1.3f) fun `with large letters`() {
         give(scheme = "emerald")
         for ((w, h) in listOf(360 to 190, 360 to 240, 340 to 150, 340 to 90, 160 to 100)) fits(show(at(12, 39), w, h, "big$w-$h"))
+    }
+
+    private fun masjid(name: String?, mode: Int) {
+        (c.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).ringerMode = mode
+        val p = c.getSharedPreferences("auraaq_masjid", Context.MODE_PRIVATE).edit().clear().putBoolean("enabled", true)
+        if (name != null) p.putStringSet("inside", setOf("a")).putString("visits", JSONArray(listOf(JSONObject().put("name", name).put("in", 1L).put("how", "vibrate"))).toString())
+        p.commit()
+    }
+
+    @Test fun `the masjid and the phone's sound`() {
+        give()
+        assertEquals(View.GONE, show(at(12, 39)).findViewById<View>(R.id.w_state).visibility)
+        masjid("Masjid Alsalman", android.media.AudioManager.RINGER_MODE_VIBRATE)
+        val v = show(at(12, 39), shot = "masjid")
+        assertEquals("Masjid Alsalman · on vibrate", v.said(R.id.w_state))
+        assertEquals(true, v.findViewById<TextView>(R.id.w_state).compoundDrawablesRelative[0] != null)
+        for ((w, h) in listOf(360 to 190, 360 to 230, 320 to 200, 340 to 150, 340 to 90, 170 to 90)) fits(show(at(12, 39), w, h))
+        assertEquals("Masjid Alsalman", show(at(12, 39), 200, 100, "masjid-small").said(R.id.w_next))
+        masjid("", android.media.AudioManager.RINGER_MODE_SILENT)
+        assertEquals("The masjid · silent", show(at(12, 39)).said(R.id.w_state))
+        masjid(null, android.media.AudioManager.RINGER_MODE_NORMAL)
+        assertEquals("Sound on", show(at(12, 39), shot = "outside").said(R.id.w_state))
+        assertEquals(true, show(at(12, 39), 200, 100).said(R.id.w_next).startsWith("Asr at"))
+        c.getSharedPreferences("auraaq_masjid", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @Test fun `nothing to show yet, or no longer`() {

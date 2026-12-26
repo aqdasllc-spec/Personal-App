@@ -48,6 +48,7 @@ import 'package:auraaq/features/auth/auth_repository.dart';
 import 'package:auraaq/features/security/app_lock.dart';
 import 'package:auraaq/features/quran/application/quran_audio.dart';
 import 'package:auraaq/features/quran/prayer/masjid_quiet.dart';
+import 'package:auraaq/features/quran/prayer/always_on.dart';
 import 'package:auraaq/features/quran/prayer/battery.dart';
 import 'package:auraaq/features/quran/prayer/prayer_voice.dart';
 import 'package:auraaq/features/quran/presentation/quran_style.dart' show QuranTranslation;
@@ -517,6 +518,7 @@ class TestEnv {
   final battery = FakeBattery();
   final masjids = FakeMasjids();
   final voice = FakeVoice();
+  final always = FakeAlwaysOn();
 
   /// Replace the sync controller (e.g. to add sign-in gating).
   SyncController Function()? syncControllerFactory;
@@ -561,6 +563,7 @@ class TestEnv {
         batteryPortProvider.overrideWithValue(battery),
         masjidPortProvider.overrideWithValue(masjids),
         prayerVoicePortProvider.overrideWithValue(voice),
+        alwaysOnPortProvider.overrideWithValue(always),
         pageThumbsBuilderProvider.overrideWithValue((context, {required file, required pageCount, required current, required bookmarked, required drawn, required onPick}) => PageThumbGrid(
               pageCount: pageCount,
               current: current,
@@ -701,6 +704,22 @@ class FakeRinger implements PrayerRinger {
     stopped.add(id);
     _ringing.add(const []);
   }
+}
+
+class FakeAlwaysOn implements AlwaysOnPort {
+  bool on = false;
+  int asked = 0, tried = 0;
+  AlwaysOnState now = const AlwaysOnState();
+  @override
+  bool get available => on;
+  @override
+  Future<AlwaysOnState> state() async => now;
+  @override
+  Future<AlwaysOnState> configure(AlwaysOnState s) async => now = s;
+  @override
+  Future<bool> allow() async => ++asked > 0;
+  @override
+  Future<void> tryIt() async => tried++;
 }
 
 class FakeVoice implements PrayerVoicePort {

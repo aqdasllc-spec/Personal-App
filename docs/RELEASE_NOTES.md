@@ -2,6 +2,11 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.7.8
+
+- New always-on screen: when your phone's screen goes off, a dark page shows the sun graph, the time left of this prayer and the next prayer. Off until you switch it on: Prayer times, Always-on screen
+- At a masjid, the widget and the always-on screen show its name and that your phone is on vibrate or silent; outside, that the sound is on (with "Quiet at the masjid" on)
+
 ## 1.7.7
 
 - "Did you pray?" with no answer: your phone asks once more 30 minutes before the next prayer (for Isha at 10:30 PM). A minute later it recites an ayah about leaving prayer, and a minute after that one about coming back, in Arabic and Urdu

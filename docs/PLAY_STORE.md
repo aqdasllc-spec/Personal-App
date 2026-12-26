@@ -47,6 +47,7 @@ an APK installed by hand and the Play version cannot replace each other (Android
 |---|---|
 | `USE_EXACT_ALARM` | Prayer-time reminders must come at the exact minute of each prayer; the app works as an alarm clock for the five daily prayers (and a second "get up" alarm the user sets). This is core functionality. |
 | `USE_FULL_SCREEN_INTENT` | The prayer alarm shows a full-screen "I'm up" screen, like an alarm clock, so the user can stop it. Only used for alarms the user turned on. |
+| `SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE_SPECIAL_USE` | *Always-on screen*: shows the user's prayer times over the lock screen when the screen goes off. Off until the user turns it on. Play reviews special-use services by hand. |
 | `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Playing Quran recitation with the screen off (with lock-screen controls), and sounding the prayer alarm until the user stops it. |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Some phones hold back alarms of apps under battery optimisation, so prayer alarms came late or not at all. The user is asked once, from the prayer reminders card, with an explanation; the app works without it. |
 | `ACCESS_COARSE_LOCATION` | To calculate prayer times and the Qibla direction for where the user is. Only when the user taps "Use my location"; the place can also be typed. The location stays on the phone. |

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:auraaq/features/quran/prayer/always_on.dart';
 import 'package:auraaq/features/quran/prayer/prayer_reminders_page.dart';
 import 'package:auraaq/features/quran/prayer/prayer_ringer.dart';
 import 'package:auraaq/app/router.dart';
@@ -447,6 +448,31 @@ void main() {
       await to(t, 'voice');
       expect(await t.runAsync(() => env.store.state('islamic_reminders')), contains('"voice":false'));
       expect(find.byKey(const Key('voice-try')), findsNothing);
+      await endIt(t);
+    });
+
+    testWidgets('always-on screen: on, the permission it needs, its choices, and "See it now"', (t) async {
+      final (env, _) = await open(t, before: (e) => e.always
+        ..on = true
+        ..now = AlwaysOnState.of(const {'allowed': false}));
+      await toPrayerPageWithPlace(t, env);
+      await to(t, 'always-on-open');
+      expect(find.byKey(const Key('always-on-night')), findsNothing);
+      await t.tap(find.byKey(const Key('always-on')));
+      await wait(t, 4);
+      expect((env.always.now.enabled, env.always.asked), (true, 1));
+      expect(find.byKey(const Key('always-on-refused')), findsOneWidget);
+      await t.tap(find.byKey(const Key('always-on-clock')));
+      await wait(t, 4);
+      await t.tap(find.byKey(const Key('always-on-night')));
+      await wait(t, 4);
+      expect((env.always.now.clock, env.always.now.night, env.always.now.charging), (true, false, false));
+      await t.tap(find.byKey(const Key('always-on-try')));
+      await wait(t, 2);
+      expect(env.always.tried, 1);
+      await t.pageBack();
+      await wait(t, 5);
+      expect(find.text('Needs your permission'), findsOneWidget);
       await endIt(t);
     });
 

@@ -9,6 +9,7 @@ import '../../../app/router.dart';
 import '../../../design_system/tokens.dart';
 import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
 import '../presentation/quran_style.dart';
+import 'always_on.dart';
 import 'battery.dart';
 import 'countdown.dart';
 import 'day_arc.dart';
@@ -66,6 +67,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
     final problem = ref.watch(prayerRingProblemProvider) != null || (s.hasReminders && ref.watch(batteryUnrestrictedProvider).value == false);
     final today = DateTime(now.year, now.month, now.day);
     final quiet = ref.watch(masjidQuietProvider);
+    final always = ref.watch(alwaysOnProvider).value ?? const AlwaysOnState();
     final date = upcomingIslamicDates(today, s.hijriOffset).firstOrNull;
     final bells = s.alerts.length;
     final reminders = [
@@ -130,6 +132,15 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
                 subtitle: !quiet.enabled ? 'Nearest masjid, quiet phone, your visits' : (quiet.allowed ? 'Phone goes ${quiet.silent ? 'silent' : 'on vibrate'} there' : 'Needs your permission'),
                 alert: quiet.enabled && !quiet.allowed,
                 onTap: () => _open(const MasjidQuietPage()),
+              ),
+            if (s.hasLocation && ref.watch(alwaysOnPortProvider).available)
+              LinkRow(
+                key: const Key('always-on-open'),
+                icon: Icons.stay_current_portrait,
+                title: 'Always-on screen',
+                subtitle: !always.enabled ? 'Prayer times while the screen is off' : (always.allowed ? 'On' : 'Needs your permission'),
+                alert: always.enabled && !always.allowed,
+                onTap: () => _open(const AlwaysOnPage()),
               ),
             LinkRow(
               key: const Key('dates-open'),

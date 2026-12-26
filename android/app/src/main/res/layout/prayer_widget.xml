@@ -72,6 +72,21 @@
             android:scaleType="fitCenter" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/w_state"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:drawablePadding="6dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/outfit_medium"
+        android:gravity="center_vertical"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="#FFF6E7A6"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/w_line"
         android:layout_width="match_parent"

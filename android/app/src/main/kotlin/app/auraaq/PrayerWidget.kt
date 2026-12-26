@@ -189,6 +189,33 @@ class PrayerWidget : AppWidgetProvider() {
             wake(c, now)
         }
 
+        /** What [now] is: the prayer whose time it is and when it ends. [times]: Fajr, sunrise, Dhuhr, Asr, Maghrib, Isha. */
+        internal class Moment(val title: String, val nextName: String, val nextAt: Long?, val lit: Int, val times: LongArray)
+
+        private fun moment(today: Day, tomorrow: Day?, now: Long): Moment {
+            // the prayer whose time it is, and the next one; between sunrise and Dhuhr there is none
+            val begun = PRAYERS.indices.lastOrNull { today.at(it) <= now }
+            val current = if (begun == 0 && today.sunrise <= now) null else begun ?: 4
+            val fajrEnds = begun == 0 && current != null
+            val nextAt = when {
+                fajrEnds -> today.sunrise
+                begun == 4 -> tomorrow?.at(0)
+                else -> today.at((begun ?: -1) + 1)
+            }
+            val next = if (begun == 4) 0 else (begun ?: -1) + 1
+            val nextName = if (fajrEnds) "Sunrise" else (if (begun == 4) tomorrow else today)?.name(next).orEmpty()
+            return Moment(if (current == null) "Until $nextName" else "${today.name(current)} ends in", nextName, nextAt, current ?: next, LongArray(6) { today.times.getLong(it) })
+        }
+
+        /** The same for the always-on screen; null when the app has not sent today's times. */
+        internal fun moment(c: Context, now: Long): Moment? {
+            val d = data(c)
+            return moment(day(d, key(now)) ?: return null, day(d, key(now, 1)), now)
+        }
+
+        /** The app's card colours on another [ground]. */
+        internal fun colors(c: Context, ground: Int) = Colors((data(c).optJSONObject("c") ?: JSONObject()).put("bottom", ground.toLong()))
+
         /** The widget at [now] for a place of [w] x [h] dp. */
         internal fun build(c: Context, now: Long, w: Int, h: Int): RemoteViews {
             val d = data(c)
@@ -219,25 +246,19 @@ class PrayerWidget : AppWidgetProvider() {
                 v.setTextViewText(R.id.w_title, "Prayer times")
                 v.setTextViewText(R.id.w_next, if (d.has("days")) "Open Auraaq once for new times" else "Open Auraaq once to set your place")
                 v.setViewVisibility(R.id.w_left, View.GONE)
+                if (!small && !row) v.setViewVisibility(R.id.w_state, View.GONE)
                 if (!small) for (id in intArrayOf(R.id.w_ticks, R.id.w_line, R.id.w_arc)) v.setViewVisibility(id, View.GONE)
                 return v
             }
 
-            // the prayer whose time it is, and the next one; between sunrise and Dhuhr there is none
-            val begun = PRAYERS.indices.lastOrNull { today.at(it) <= now }
-            val current = if (begun == 0 && today.sunrise <= now) null else begun ?: 4
-            val fajrEnds = begun == 0 && current != null
-            val nextAt = when {
-                fajrEnds -> today.sunrise
-                begun == 4 -> tomorrow?.at(0)
-                else -> today.at((begun ?: -1) + 1)
-            }
-            val next = if (begun == 4) 0 else (begun ?: -1) + 1
-            val nextName = if (fajrEnds) "Sunrise" else (if (begun == 4) tomorrow else today)?.name(next).orEmpty()
-            val lit = current ?: next
+            val m = moment(today, tomorrow, now)
+            val lit = m.lit
+            val nextAt = m.nextAt
+            val nextName = m.nextName
 
+            val tight = MasjidQuiet.sound(c) != null && h < 116 + 90 * letters
             if (!row) {
-                v.setTextViewText(R.id.w_title, if (current == null) "Until $nextName" else "${today.name(current)} ends in")
+                v.setTextViewText(R.id.w_title, m.title)
                 v.setTextColor(R.id.w_title, k.cream)
                 v.setTextColor(R.id.w_left, k.cream)
                 v.setTextColor(R.id.w_next, k.muted)
@@ -246,13 +267,19 @@ class PrayerWidget : AppWidgetProvider() {
                     v.setTextViewText(R.id.w_next, "Open Auraaq once for new times")
                 } else {
                     v.setViewVisibility(R.id.w_left, View.VISIBLE)
-                    v.setTextViewTextSize(R.id.w_left, TypedValue.COMPLEX_UNIT_DIP, if (small) 24f else if (roomy) 34f else 24f)
+                    v.setTextViewTextSize(R.id.w_left, TypedValue.COMPLEX_UNIT_DIP, if (small) 24f else if (!roomy) 24f else if (tight) 25f else 34f)
                     v.setChronometer(R.id.w_left, SystemClock.elapsedRealtime() + (nextAt - now), null, true)
                     v.setChronometerCountDown(R.id.w_left, true)
                     v.setTextViewText(R.id.w_next, "$nextName at ${DateFormat.getTimeFormat(c).format(Date(nextAt))}")
                 }
             }
+            // where the owner is and what the phone's sound does (only with "Quiet at the masjid" on)
+            val state = MasjidQuiet.sound(c)
             if (small) {
+                val there = state?.name
+                if (there != null) v.setTextViewText(R.id.w_next, there)
+                v.setInt(R.id.w_next, "setMaxLines", if (there != null) 1 else 2)
+                v.setTextViewCompoundDrawablesRelative(R.id.w_next, if (there != null) state.icon else 0, 0, 0, 0)
                 v.setViewVisibility(R.id.w_next, if (h < 40 + 38 * letters) View.GONE else View.VISIBLE)
                 return v
             }
@@ -260,10 +287,16 @@ class PrayerWidget : AppWidgetProvider() {
             val scale = c.resources.displayMetrics.density.coerceIn(1f, 3f)
             if (!row) {
                 v.setViewVisibility(R.id.w_next, if (roomy) View.VISIBLE else View.GONE)
-                v.setViewVisibility(R.id.w_line, if (roomy) View.VISIBLE else View.GONE)
+                v.setViewVisibility(R.id.w_state, if (roomy && state != null) View.VISIBLE else View.GONE)
+                if (state != null) {
+                    v.setTextViewText(R.id.w_state, state.text)
+                    v.setTextColor(R.id.w_state, k.goldLight)
+                    v.setTextViewCompoundDrawablesRelative(R.id.w_state, state.icon, 0, 0, 0)
+                }
+                v.setViewVisibility(R.id.w_line, if (roomy && !tight) View.VISIBLE else View.GONE)
                 v.setViewVisibility(R.id.w_arc, if (w < 300 || letters > 1.4f) View.GONE else View.VISIBLE)
                 v.setImageViewBitmap(R.id.w_arc, Bitmap.createBitmap((132 * scale).toInt(), (66 * scale).toInt(), Bitmap.Config.ARGB_8888).also {
-                    val times = LongArray(6) { i -> today.times.getLong(i) }
+                    val times = m.times
                     SunArc.draw(Canvas(it).apply { scale(scale, scale) }, 132f, 66f, times, now, k)
                 })
             }
@@ -343,8 +376,14 @@ class AuraaqApp : Application() {
         }
     }
 
+    /** The widget says whether the phone is quiet: also when its owner changes that. */
+    private val ringer = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) = MasjidQuiet.told(c.applicationContext)
+    }
+
     override fun onCreate() {
         super.onCreate()
+        registerReceiver(ringer, android.content.IntentFilter(android.media.AudioManager.RINGER_MODE_CHANGED_ACTION))
         getSharedPreferences(PrayerWidget.ANSWERS_FILE, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(heard)
     }
 }

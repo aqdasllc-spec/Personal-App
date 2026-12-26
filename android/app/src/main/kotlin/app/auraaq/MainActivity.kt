@@ -157,6 +157,27 @@ class MainActivity : AudioServiceFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        // The always-on screen.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/always").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "state" -> { AlwaysOn.start(this); result.success(AlwaysOn.state(this)) }
+                "configure" -> {
+                    fun on(k: String) = call.argument<Boolean>(k) ?: false
+                    AlwaysOn.configure(this, on("enabled"), on("charging"), on("night"), on("clock"))
+                    result.success(AlwaysOn.state(this))
+                }
+                "allow" -> {
+                    try {
+                        startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
+                "try" -> { startActivity(AlwaysOn.page(this, "try")); result.success(null) }
+                else -> result.notImplemented()
+            }
+        }
         // Prayer alarms: phones that "optimise" an app's battery may hold its alarms back.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/battery").setMethodCallHandler { call, result ->
             when (call.method) {
