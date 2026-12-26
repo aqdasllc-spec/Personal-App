@@ -421,8 +421,8 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text('Ask again', style: body),
-                        _Choose(key: const Key('voice-before'), value: i.voiceBefore, options: const [15, 20, 30, 45, 60], label: (m) => '$m min before it ends', onChanged: (m) => seti(curi().copyWith(voiceBefore: m))),
+                        Text('Ask again before its time ends', style: body),
+                        _Choose(key: const Key('voice-before'), value: i.voiceBefore, options: const [15, 20, 30, 45, 60], label: (m) => '$m min before', onChanged: (m) => seti(curi().copyWith(voiceBefore: m))),
                       ],
                     ),
                     Row(

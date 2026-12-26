@@ -430,7 +430,7 @@ void main() {
       await toPrayerPageWithPlace(t, env);
       await to(t, 'reminders-open');
       await center(t, find.byKey(const Key('voice-try')));
-      expect(find.text('30 min before it ends'), findsOneWidget);
+      expect(find.text('30 min before'), findsWidgets);
       await to(t, 'voice-try');
       expect(find.textContaining('It begins in two seconds'), findsOneWidget);
       env.voice.why = 'quiet';
