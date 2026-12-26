@@ -28,7 +28,9 @@ def curl(*a):
 
 def osm(cc, folder):
     path = f'{folder}/osm_{cc}.json'
-    q = f'''[out:json][timeout:170][maxsize:1000000000];area["ISO3166-1"="{cc}"][admin_level=2]->.a;(nwr["amenity"="place_of_worship"]["religion"="muslim"](area.a);nwr["amenity"="place_of_worship"][!"religion"](area.a);nwr["building"="mosque"](area.a);nwr["amenity"="prayer_room"](area.a);nwr["man_made"="minaret"](area.a);nwr["building"]["name"~"^(مسجد|جامع|مصلى)|[Mm]osque|[Mm]asjid"](area.a););out tags center qt;'''
+    # in Pakistan many are only a point with a name
+    more = 'nwr["name"~"mosque|masjid|مسجد",i][!"highway"][!"shop"][!"office"][!"place"][!"public_transport"][!"boundary"][!"leisure"](area.a);' if cc == 'PK' else ''
+    q = f'''[out:json][timeout:170][maxsize:1000000000];area["ISO3166-1"="{cc}"][admin_level=2]->.a;(nwr["amenity"="place_of_worship"]["religion"="muslim"](area.a);nwr["amenity"="place_of_worship"][!"religion"](area.a);nwr["building"="mosque"](area.a);nwr["amenity"="prayer_room"](area.a);nwr["man_made"="minaret"](area.a);nwr["building"]["name"~"^(مسجد|جامع|مصلى)|[Mm]osque|[Mm]asjid"](area.a);{more});out tags center qt;'''
     for s in SERVERS:
         try:
             d = json.load(open(path))
@@ -107,7 +109,14 @@ def wikidata(folder):
     return out
 
 
-def trusted(name, sure, kind):
+# In Pakistan there is no official list, so also those filed as a school, an office or a church that call themselves a masjid
+PAKISTANI = re.compile(r'mosque|\bmas[jz][ei]*d\b|\bmusjid\b|مسجد', re.I)
+BESIDE = re.compile(r'\bnear\b|opposite|behind|build a|haram|nabw?[ai]|aqsa.*(palest|quds)|academy|school|college|\broad$|street$|chowk$|market|shop|traders|center$|centre$|committee|foundation|trust|welfare|channel|roundabout|\bexit$|entrance|\bpark$|garden$|ground$|kitchen|canteen|grill|sajji|foods?\b|cooler|hostel|yard$|way to|route|pump$|hakeem|چوک|branch|explore|masjid road|آٹوز|سٹور|پارڪ|نزد|روڈ$|گلی|الحرام|نبوی|کمیٹی', re.I)
+
+
+def trusted(name, sure, kind, cc=''):
+    if cc == 'PK' and sure >= .3 and PAKISTANI.search(name) and not BESIDE.search(name) and not NOT.search(name):
+        return True
     if kind in SURE:
         return sure >= (.3 if CALLED.search(name) else .5)
     return sure >= .5 and bool(CALLED.search(name)) and not OTHER.search(name) and not NOT.search(name)
@@ -164,6 +173,8 @@ def main():
             if t.get('man_made') == 'minaret' and 'religion' not in t and t.get('building') != 'mosque':
                 minarets.append((c['lat'], c['lon']))
                 continue
+            if cc == 'PK' and not {'building', 'religion', 'man_made'} & set(t) and t.get('amenity') not in ('place_of_worship', 'prayer_room') and (not PAKISTANI.search(name or t.get('name', '')) or BESIDE.search(name) or NOT.search(name)):
+                continue
             if t.get('religion', 'muslim') != 'muslim' or ('religion' not in t and t.get('building') != 'mosque' and not WORD.search(name) and (name or cc != 'SA')):
                 continue
             twin = next((m for d, m in near.find(c['lat'], c['lon'], 60) if d < 25 or not name or not m[2] or same(name, m[2])), None)
@@ -179,11 +190,11 @@ def main():
                 m = [la, lo, '', 'minaret']
                 near.add(m), mine.append(m)
         seen = collections.Counter(m[3] for m in mine)
-        for _, la, lo, name, sure, source, kind in sorted((p for p in places if p[0] == cc), key=lambda p: ({'official': 0, 'fsq': 2}.get(p[5], 1), -p[4])):
+        for _, la, lo, name, sure, source, kind in sorted((p for p in places if p[0] == cc), key=lambda p: (not trusted(clean(p[3]), p[4], p[6]), {'official': 0, 'fsq': 2}.get(p[5], 1), -p[4])):
             name = clean(name)
             if cc != 'PK' and HARAM.search(name) and not (20.5 < la < 22.5 and 39 < lo < 41):  # people check in at the Haram from everywhere
                 continue
-            if EID.search(name) or (source != 'official' and (not trusted(name, sure, kind) or (name and not WORD.search(name)))) or (NOT.search(name) and not WORD.search(name)):  # squares, gates and shops are filed as masjids too
+            if EID.search(name) or (source != 'official' and (not trusted(name, sure, kind, cc) or (name and not WORD.search(name) and not (cc == 'PK' and PAKISTANI.search(name))))) or (NOT.search(name) and not WORD.search(name)):  # squares, gates and shops are filed as masjids too
                 continue
             around = near.find(la, lo, 200 if source == 'official' else 450)
             if any(same(name, m[2]) for _, m in around):
