@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design_system/tokens.dart';
 import '../../app/providers.dart';
+import '../backup/auto_backup.dart';
 import '../backup/backup_controller.dart';
 import '../backup/backup_service.dart';
 import '../library/application/desk.dart';
@@ -77,6 +79,20 @@ class _BackupTilesState extends ConsumerState<BackupTiles> {
       _say('Couldn\'t create the backup: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _weekly(bool on) async {
+    final auto = ref.read(autoBackupProvider.notifier);
+    if (!on) return auto.turnOff();
+    final pw = await showDialog<String>(context: context, builder: (_) => const _SetPasswordDialog());
+    if (pw == null || !mounted) return;
+    try {
+      if (!await auto.turnOn(pw)) return;
+      final v = ref.read(autoBackupProvider);
+      _say(v.problem ?? 'Saved in ${v.folder}. A new one comes every week.');
+    } on PlatformException catch (e) {
+      _say(e.message ?? 'That folder cannot be used.');
     }
   }
 
@@ -186,6 +202,7 @@ class _BackupTilesState extends ConsumerState<BackupTiles> {
   Widget build(BuildContext context) {
     final last = ref.watch(lastBackupProvider).value;
     final sum = ref.watch(dataSummaryProvider).value;
+    final auto = ref.watch(autoBackupProvider);
     return Column(
       children: [
         ListTile(
@@ -227,6 +244,34 @@ class _BackupTilesState extends ConsumerState<BackupTiles> {
             ],
           ),
         ),
+        if (ref.watch(backupFolderProvider).available) ...[
+          SwitchListTile(
+            key: const Key('backup-weekly'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: Space.s16),
+            title: const Text('Back up every week'),
+            subtitle: Text(
+              auto.busy
+                  ? 'Saving…'
+                  : (!auto.on
+                        ? 'Into a folder you choose, when you open Auraaq'
+                        : (auto.problem ?? '${auto.folder} · the newest $autoBackupKeep are kept')),
+              style: auto.problem == null ? null : TextStyle(color: context.colors.danger),
+            ),
+            value: auto.on,
+            onChanged: auto.busy ? null : _weekly,
+          ),
+          if (auto.on)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.s16, 0, Space.s16, Space.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (auto.problem != null) TextButton(key: const Key('backup-folder-again'), onPressed: () => _weekly(true), child: const Text('Choose the folder again')),
+                  Text('It is on this phone. Now and then copy the newest file to a computer or your cloud, in case the phone is lost.', style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+        ],
       ],
     );
   }

@@ -17,6 +17,7 @@ import 'prayer.dart';
 import 'prayer_providers.dart';
 import 'prayer_ui.dart';
 import 'qibla_page.dart';
+import 'ramadan_page.dart';
 
 /// Home's prayer card: how long the prayer lasts (or until the next), the sun on its way, and today's five to tick.
 class PrayerStrip extends ConsumerStatefulWidget {
@@ -88,6 +89,7 @@ class _PrayerStripState extends ConsumerState<PrayerStrip> {
               if (n != null) ...[
                 const SizedBox(height: Space.s4),
                 _PrayerTicks(day: prayerDay(s, now), now: now, urdu: urdu, lit: cur ?? n.next, current: cur, until: n.nextAt),
+                RamadanLine(now: now, clock: widget.now, urdu: urdu),
                 _OccasionLine(now: now, urdu: urdu),
               ],
             ],

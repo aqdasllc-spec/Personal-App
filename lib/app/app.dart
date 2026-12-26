@@ -5,13 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../design_system/theme.dart';
-import '../features/auth/auth_repository.dart';
-import '../features/library/application/book_sync.dart';
 import 'appearance.dart';
 import 'book_show.dart';
 import 'providers.dart';
 import '../features/quran/prayer/occasion.dart' show occasionProvider;
 import '../features/quran/prayer/prayer_providers.dart' show applyPrayerAnswersProvider, prayerWidgetProvider;
+import '../features/backup/auto_backup.dart';
 import '../features/quran/prayer/masjid_quiet.dart';
 import '../features/quran/prayer/my_home.dart';
 import '../features/quran/prayer/prayer_ringer.dart';
@@ -34,10 +33,8 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Kick off sync once the first frame is up (no-op in local-only mode).
     WidgetsBinding.instance.addPostFrameCallback(
       (_) {
-        ref.read(syncControllerProvider.notifier).start();
         ref
             .read(quickActionsProvider)
             .start(QuickAction.values, (t) {
@@ -54,6 +51,7 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
         followOpenWith(ref);
         unawaited(ref.read(applyPrayerAnswersProvider)().catchError((Object _) => 0));
         unawaited(ref.read(occasionProvider.notifier).follow());
+        unawaited(ref.read(autoBackupProvider.notifier).runIfDue().catchError((Object _) {}));
         unawaited(ref.read(prayerRingerProvider).start());
         ref.read(homePlaceProvider);
         ref.read(masjidQuietProvider); // Android forgets the masjids it watches when location was off
@@ -80,23 +78,13 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
         ref.read(vaultProvider.notifier).onResumed();
         unawaited(ref.read(applyPrayerAnswersProvider)().catchError((Object _) => 0)); // answered from a notification
         unawaited(ref.read(occasionProvider.notifier).follow());
-        ref.read(syncControllerProvider.notifier).syncNow();
-        ref.invalidate(
-          cloudOnlyCountProvider,
-        ); // books may have been added to the cloud from another device
+        unawaited(ref.read(autoBackupProvider.notifier).runIfDue().catchError((Object _) {}));
       default:
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Start syncing the moment the user signs in.
-    ref.listen(sessionProvider, (prev, next) {
-      if (next.value is SignedInSession && prev?.value is! SignedInSession) {
-        ref.read(syncControllerProvider.notifier).syncNow();
-        ref.invalidate(cloudOnlyCountProvider);
-      }
-    });
     final look = ref.watch(appearanceProvider);
     ref.listen(appearanceProvider, (_, _) => ref.read(prayerWidgetProvider)()); // the widget wears the same colours
     return MaterialApp.router(

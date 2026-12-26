@@ -31,6 +31,7 @@ String prayerWidgetData(PrayerSettings s, PrayerLog log, DateTime now) {
         'h': hijriEnglish(d, s.hijriOffset),
         'ask': [for (final p in Prayer.values.where((p) => p.isPrayer)) askIdOf(d, p)],
         if (d.weekday == DateTime.friday) 'fri': true,
+        if (hijriDate(d, s.hijriOffset).month == 9) 'ram': true,
       };
     }
     if (log.days[k] case final m?) marks[k] = {for (final e in m.entries) e.key.name: e.value};
@@ -312,11 +313,11 @@ Future<int> applyPrayerAnswers(Ref ref) async {
   var log = ref.read(prayerLogProvider);
   for (final (action, payload) in answers) {
     final p = payload.split(':');
-    if (p.length != 3 || p[0] != 'check' || !const {'prayed', 'missed', 'clear'}.contains(action)) continue;
+    if (p.length != 3 || p[0] != 'check' || !const {'prayed', 'missed', 'clear', 'masjid', 'elsewhere'}.contains(action)) continue;
     final prayer = Prayer.values.where((x) => x.name == p[1] && x.isPrayer).firstOrNull;
     final d = DateTime.tryParse(p[2]);
     if (prayer == null || d == null) continue;
-    log = log.mark(d, prayer, action == 'clear' ? null : action == 'prayed');
+    log = action == 'masjid' || action == 'elsewhere' ? log.markMasjid(d, prayer, action == 'masjid') : log.mark(d, prayer, action == 'clear' ? null : action == 'prayed');
     n++;
   }
   if (n > 0) ref.read(prayerLogProvider.notifier).set(log);

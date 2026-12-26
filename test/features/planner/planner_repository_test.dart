@@ -1,8 +1,6 @@
-import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:auraaq/features/planner/data/planner_repository.dart';
 import 'package:auraaq/features/planner/domain/models.dart';
-import 'package:sync_engine/sync_engine.dart';
 
 import 'planner_helpers.dart';
 
@@ -12,14 +10,14 @@ void main() {
   tearDown(() => e.close());
 
   Future<PlannerTask> get(String id) async => (await e.repo.tasks()).firstWhere((t) => t.id == id);
-  Future<int> outbox() async => (await e.db.select(e.db.syncOutbox).get()).length;
+  int written() => e.writes.length;
 
   group('creating and editing tasks', () {
     test('a minimal task stores only its title (everything else is a default)', () async {
       final id = await e.repo.saveTask(const TaskInput(title: '  Buy milk  '));
       final t = await get(id);
       expect((t.title, t.due, t.planned, t.rrule, t.remindMinutes, t.priority, t.done), ('Buy milk', null, null, '', null, Priority.none, false));
-      expect(await outbox(), 1);
+      expect(written(), 1);
     });
 
     test('every field round-trips', () async {
@@ -28,15 +26,14 @@ void main() {
       expect((t.notes, t.priority, t.due, t.dueHasTime, t.planned, t.plannedMinutes, t.rrule, t.remindMinutes), ('draft + figures', Priority.high, d(2026, 11, 20, 17), true, d(2026, 11, 18, 9), 120, 'FREQ=WEEKLY', 60));
     });
 
-    test('saving writes ONLY the changed fields (so edits to different fields merge across devices)', () async {
+    test('saving writes ONLY the changed fields', () async {
       final id = await e.repo.saveTask(TaskInput(title: 'A', due: d(2026, 11, 20)));
-      final before = await outbox();
+      final before = written();
       await e.repo.saveTask(TaskInput(title: 'A', due: d(2026, 11, 20), priority: Priority.low), id: id);
-      expect(await outbox(), before + 1);
-      final last = (await (e.db.select(e.db.syncOutbox)..orderBy([(o) => OrderingTerm.desc(o.id)])).get()).first;
-      expect(last.field, 'priority');
+      expect(written(), before + 1);
+      expect(e.writes.last.$2, 'priority');
       await e.repo.saveTask(TaskInput(title: 'A', due: d(2026, 11, 20), priority: Priority.low), id: id);
-      expect(await outbox(), before + 1, reason: 'saving without changes is a no-op');
+      expect(written(), before + 1, reason: 'saving without changes is a no-op');
     });
 
     test('clearing a field clears it', () async {
@@ -56,7 +53,7 @@ void main() {
       await bad(TaskInput(title: 'x', due: d(2026, 11, 6), remindMinutes: -1), 'reminder');
       await bad(TaskInput(title: 'x', planned: d(2026, 11, 6, 9), plannedMinutes: 1), 'time block');
       expect(await e.repo.tasks(), isEmpty);
-      expect(await outbox(), 0);
+      expect(written(), 0);
     });
 
     test('delete is soft and restorable', () async {
@@ -127,9 +124,9 @@ void main() {
       final id = await e.repo.saveEvent(EventInput(title: 'Dentist', start: d(2026, 11, 10, 14), end: d(2026, 11, 10, 15), remindMinutes: 60));
       var ev = (await e.repo.events()).single;
       expect((ev.title, ev.start, ev.end, ev.allDay, ev.remindMinutes), ('Dentist', d(2026, 11, 10, 14), d(2026, 11, 10, 15), false, 60));
-      final before = await outbox();
+      final before = written();
       await e.repo.saveEvent(EventInput(title: 'Dentist', start: d(2026, 11, 10, 14), end: d(2026, 11, 10, 15, 30), remindMinutes: 60), id: id);
-      expect(await outbox(), before + 1);
+      expect(written(), before + 1);
       ev = (await e.repo.events()).single;
       expect(ev.end, d(2026, 11, 10, 15, 30));
       await e.repo.deleteEvent(id);
@@ -153,89 +150,12 @@ void main() {
     });
   });
 
-  group('two devices', () {
-    test('tasks and events replicate; edits to DIFFERENT fields of one task merge without conflict', () async {
-      final server = FakeServer();
-      final a = await PEnv.create(server: server, device: 'devA');
-      final b = await PEnv.create(server: server, device: 'devB');
-      addTearDown(a.close);
-      addTearDown(b.close);
-      final id = await a.repo.saveTask(TaskInput(title: 'Taxes', due: d(2026, 11, 30)));
-      await a.repo.saveEvent(EventInput(title: 'Meet', start: d(2026, 11, 9, 9), end: d(2026, 11, 9, 10)));
-      await a.sync.sync();
-      await b.sync.sync();
-      expect((await b.repo.tasks()).single.title, 'Taxes');
-      expect((await b.repo.events()).single.title, 'Meet');
-
-      await a.repo.saveTask(TaskInput(title: 'Taxes', due: d(2026, 11, 30), priority: Priority.high), id: id);
-      await b.repo.saveTask(TaskInput(title: 'Taxes', due: d(2026, 11, 30), remindMinutes: 1440), id: id);
-      for (final x in [a, b, a, b]) {
-        await x.sync.sync();
-      }
-      for (final x in [a, b]) {
-        final t = (await x.repo.tasks()).single;
-        expect((t.priority, t.remindMinutes), (Priority.high, 1440));
-      }
-      expect(server.conflicts, isEmpty);
-    });
-
-    test('completing on one device and renaming on another both survive', () async {
-      final server = FakeServer();
-      final a = await PEnv.create(server: server, device: 'devA');
-      final b = await PEnv.create(server: server, device: 'devB');
-      addTearDown(a.close);
-      addTearDown(b.close);
-      final id = await a.repo.saveTask(const TaskInput(title: 'Draft'));
-      await a.sync.sync();
-      await b.sync.sync();
-      await a.repo.setTaskDone(id, true);
-      await b.repo.saveTask(const TaskInput(title: 'Final draft'), id: id);
-      for (final x in [a, b, a, b]) {
-        await x.sync.sync();
-      }
-      for (final x in [a, b]) {
-        final t = (await x.repo.tasks()).single;
-        expect((t.title, t.done), ('Final draft', true));
-      }
-    });
-
-    test('the same field edited on both devices: the later edit wins and the other is kept in the conflict log', () async {
-      final server = FakeServer();
-      final a = await PEnv.create(server: server, device: 'devA');
-      final b = await PEnv.create(server: server, device: 'devB');
-      addTearDown(a.close);
-      addTearDown(b.close);
-      final id = await a.repo.saveTask(TaskInput(title: 'Call', due: d(2026, 11, 10)));
-      await a.sync.sync();
-      await b.sync.sync();
-      await a.repo.saveTask(TaskInput(title: 'Call', due: d(2026, 11, 11)), id: id);
-      await b.repo.saveTask(TaskInput(title: 'Call', due: d(2026, 11, 12)), id: id); // later
-      for (final x in [a, b, a, b]) {
-        await x.sync.sync();
-      }
-      expect((await a.repo.tasks()).single.due, d(2026, 11, 12));
-      expect((await b.repo.tasks()).single.due, d(2026, 11, 12));
-      expect((await a.db.select(a.db.localConflicts).get()).length, 1, reason: 'the overwritten date (11th) is preserved for review');
-    });
-
-    test('a task deleted on one device disappears on the other and can be restored', () async {
-      final server = FakeServer();
-      final a = await PEnv.create(server: server, device: 'devA');
-      final b = await PEnv.create(server: server, device: 'devB');
-      addTearDown(a.close);
-      addTearDown(b.close);
-      final id = await a.repo.saveTask(const TaskInput(title: 'Old'));
-      await a.sync.sync();
-      await b.sync.sync();
-      await a.repo.deleteTask(id);
-      await a.sync.sync();
-      await b.sync.sync();
-      expect(await b.repo.tasks(), isEmpty);
-      await b.repo.restoreTask(id);
-      await b.sync.sync();
-      await a.sync.sync();
-      expect(await a.repo.tasks(), hasLength(1));
-    });
+  test('a deleted task is gone and can be restored', () async {
+    final id = await e.repo.saveTask(const TaskInput(title: 'Old'));
+    await e.repo.deleteTask(id);
+    expect(await e.repo.tasks(), isEmpty);
+    await e.repo.restoreTask(id);
+    expect(await e.repo.tasks(), hasLength(1));
   });
 
   group('sub-tasks (checklist)', () {
@@ -244,7 +164,7 @@ void main() {
     test('a task with no sub-tasks writes nothing extra; sub-tasks round-trip with order, ticks and blanks dropped', () async {
       final plain = await e.repo.saveTask(const TaskInput(title: 'Plain'));
       expect((await get(plain)).checklist, isEmpty);
-      final fields = (await e.db.select(e.db.syncOutbox).get()).where((o) => o.rowId == plain).map((o) => o.field);
+      final fields = e.writes.where((o) => o.$1 == plain).map((o) => o.$2);
       expect(fields, isNot(contains('checklist')), reason: 'the default [] is the column default');
 
       final id = await e.repo.saveTask(TaskInput(title: 'Trip', checklist: [item('a', 'Passport'), item('b', '   '), item('c', ' Tickets ', done: true)]));
@@ -254,21 +174,21 @@ void main() {
 
     test('ticking one sub-task writes only the checklist field, and is a no-op when already in that state', () async {
       final id = await e.repo.saveTask(TaskInput(title: 'Trip', checklist: [item('a', 'Passport'), item('c', 'Tickets')]));
-      final before = await outbox();
+      final before = written();
       await e.repo.setChecklistItemDone(id, 'a', true);
       expect((await get(id)).checklist.map((c) => c.done), [true, false]);
-      final fresh = (await e.db.select(e.db.syncOutbox).get()).skip(before).toList();
-      expect(fresh.map((o) => o.field), ['checklist']);
+      final fresh = e.writes.skip(before).toList();
+      expect(fresh.map((o) => o.$2), ['checklist']);
       await e.repo.setChecklistItemDone(id, 'a', true);
       await e.repo.setChecklistItemDone(id, 'missing', true);
-      expect(await outbox(), before + 1);
+      expect(written(), before + 1);
     });
 
     test('editing a task changes the checklist field only when the sub-tasks changed', () async {
       final id = await e.repo.saveTask(TaskInput(title: 'Trip', checklist: [item('a', 'Passport')]));
-      final base = await outbox();
+      final base = written();
       await e.repo.saveTask(TaskInput(title: 'Trip 2', checklist: [item('a', 'Passport')]), id: id);
-      expect((await e.db.select(e.db.syncOutbox).get()).skip(base).map((o) => o.field), ['title']);
+      expect(e.writes.skip(base).map((o) => o.$2), ['title']);
       await e.repo.saveTask(TaskInput(title: 'Trip 2', checklist: [item('a', 'Passport'), item('b', 'Visa')]), id: id);
       expect((await get(id)).checklist.length, 2);
     });
@@ -289,22 +209,6 @@ void main() {
       final back = await get(id);
       expect(back.due, d(2026, 11, 9));
       expect(back.checklist.map((c) => c.done).toList(), [true, true]);
-    });
-
-    test('two devices: sub-tasks sync, and ticks made offline on the other device arrive', () async {
-      final server = FakeServer();
-      final a = await PEnv.create(server: server, device: 'devA');
-      final b = await PEnv.create(server: server, device: 'devB');
-      addTearDown(a.close);
-      addTearDown(b.close);
-      final id = await a.repo.saveTask(TaskInput(title: 'Trip', checklist: [item('a', 'Passport'), item('b', 'Visa')]));
-      await a.sync.sync();
-      await b.sync.sync();
-      expect((await b.repo.tasks()).single.checklist.map((c) => c.title).toList(), ['Passport', 'Visa']);
-      await b.repo.setChecklistItemDone(id, 'b', true);
-      await b.sync.sync();
-      await a.sync.sync();
-      expect((await a.repo.tasks()).single.checklist.map((c) => c.done).toList(), [false, true]);
     });
 
     test('a one-off task keeps its ticks when completed', () async {

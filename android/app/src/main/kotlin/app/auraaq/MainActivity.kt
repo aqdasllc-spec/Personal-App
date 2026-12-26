@@ -21,6 +21,7 @@ class MainActivity : AudioServiceFragmentActivity() {
     // "Open with Auraaq" / "Share to Auraaq": a PDF handed over by another app, copied into the cache for Dart to add.
     private var pendingPdf: String? = null
     private var openChannel: MethodChannel? = null
+    private var backups: BackupFolder? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         takePdf(intent)?.let { pendingPdf = it }
@@ -71,6 +72,12 @@ class MainActivity : AudioServiceFragmentActivity() {
         }
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == BackupFolder.PICK) backups?.onResult(resultCode, data)
+        else @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         openChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/open").apply {
@@ -93,6 +100,8 @@ class MainActivity : AudioServiceFragmentActivity() {
                 result.notImplemented()
             }
         }
+        // The weekly backup's folder.
+        backups = BackupFolder(this).also { b -> MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/backup").setMethodCallHandler(b::onCall) }
         // The Qibla's compass.
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/compass").setStreamHandler(CompassStream(this))
         // New versions of the app (Home, "Update available").

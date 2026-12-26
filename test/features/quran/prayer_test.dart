@@ -596,7 +596,7 @@ void main() {
       await t.pageBack();
       await wait(t, 5);
       await to(t, 'dates-open');
-      expect(find.text('Ramadan'), findsOneWidget);
+      expect(find.text('Ramadan'), findsWidgets);
       expect(await t.runAsync(() => env.store.state('islamic_reminders')), contains('"ask":true'));
       // marking a prayer in the log stops its question
       final today = DateTime.now();

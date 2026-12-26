@@ -1,28 +1,27 @@
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:auraaq/data/local/app_database.dart';
 import 'package:auraaq/data/local/database_opener.dart';
-import 'package:auraaq/data/sync/in_memory_transport.dart';
-import 'package:auraaq/data/sync/sync_service.dart';
 import 'package:auraaq/data/sync/synced_store.dart';
 import 'package:auraaq/features/planner/data/planner_repository.dart';
-import 'package:sync_engine/sync_engine.dart';
 
 class PEnv {
-  PEnv._(this.db, this.store, this.repo, this.sync, this.transport);
+  PEnv._(this.db, this.store, this.repo);
   final AppDatabase db;
   final SyncedStore store;
   final PlannerRepository repo;
-  final SyncService sync;
-  final InMemoryTransport transport;
+
+  /// Every field written so far: (row, field).
+  final writes = <(String, String)>[];
 
   static int clock = 1700000000000;
 
-  static Future<PEnv> create({FakeServer? server, String device = 'dev'}) async {
+  static Future<PEnv> create() async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final db = openInMemory();
-    final store = await SyncedStore.open(db, now: () => clock += 7, deviceId: device);
-    final transport = InMemoryTransport(server ?? FakeServer());
-    return PEnv._(db, store, PlannerRepository(store), SyncService(store, transport), transport);
+    final store = await SyncedStore.open(db, now: () => clock += 7);
+    final env = PEnv._(db, store, PlannerRepository(store));
+    store.onWrite = (_, row, field) => env.writes.add((row, field));
+    return env;
   }
 
   Future<void> close() => db.close();

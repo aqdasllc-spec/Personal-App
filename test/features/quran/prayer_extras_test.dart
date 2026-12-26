@@ -354,6 +354,8 @@ void main() {
       unawaited(GoRouter.of(t.element(find.byType(Scaffold).first)).push(Routes.prayer));
       await wait(t, 8);
       final before = t.widget<Text>(find.byKey(const Key('prayer-time-isha'))).data;
+      await t.ensureVisible(find.byKey(const Key('place-open')));
+      await t.pump();
       await t.tap(find.byKey(const Key('place-open')));
       await wait(t, 6);
       await t.tap(find.byKey(const Key('mosque-times')));

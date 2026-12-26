@@ -10,7 +10,6 @@ import '../../../app/router.dart';
 import '../../../data/local/app_database.dart';
 import '../../../design_system/components.dart';
 import '../../../design_system/tokens.dart';
-import '../application/book_sync.dart';
 import '../application/export_notes.dart';
 import '../application/library_controller.dart';
 import '../application/desk.dart';
@@ -93,61 +92,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with BookImporter {
     await repo.moveBooksToShelf(was.difference(on), null);
   }
 
-  Future<void> _cloudTap(BookRow b) async {
-    final ctl = ref.read(bookSyncProvider.notifier);
-    if (!ref.read(canCloudSyncProvider)) {
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Sign in to sync'),
-          content: const Text(
-            'Cloud sync needs an account. Go to Settings → Account → Sign in to sync.',
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-    final synced = b.cloudState == 'synced';
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        key: Key(synced ? 'unsync-dialog' : 'sync-dialog'),
-        title: Text(synced ? 'Remove from cloud?' : 'Sync to cloud?'),
-        content: Text(
-          synced
-              ? '"${b.title}" is saved in your cloud. Unsync deletes the cloud copy to free space. The book stays on this phone.'
-              : 'Upload "${b.title}" (${_size(b.sizeBytes)}) to your private cloud so it is backed up and available on your other devices.',
-        ),
-        actions: [
-          TextButton(
-            key: const Key('cloud-cancel'),
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const Key('cloud-confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(synced ? 'Unsync' : 'Sync'),
-          ),
-        ],
-      ),
-    );
-    if (go != true || !mounted) return;
-    final ok = synced ? await ctl.unsync(b) : await ctl.sync(b);
-    if (!mounted) return;
-    final err = ref.read(bookSyncProvider).message;
-    if (!ok && err != null) {
-      say(err);
-      ctl.clearMessage();
-    }
-  }
-
   void _open(BookRow b) => context.push('${Routes.library}/read/${b.id}');
 
   Future<void> _details(BookRow b) => showBookSheet(context, b, onOpen: () => _open(b));
@@ -168,16 +112,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with BookImporter {
         selection == null ? _open(b) : selCtl.toggle(b.id);
     void bookMenu(BookRow b) =>
         selection == null ? _details(b) : selCtl.toggle(b.id);
-    final cloudOn = ref.watch(cloudBooksProvider) != null;
-    final busyIds = ref.watch(bookSyncProvider).busy;
-    // The cloud dot is shown only in builds that have cloud sync at all.
-    Widget? dotOf(BookRow b) => cloudOn
-        ? CloudDot(
-            book: b,
-            busy: busyIds.contains(b.id),
-            onTap: () => _cloudTap(b),
-          )
-        : null;
 
     // a phone on its side: everything in one line, so the books keep the room
     final short = MediaQuery.sizeOf(context).height < 480;
@@ -476,7 +410,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with BookImporter {
                   ],
                 ),
               ),
-            const _CloudBanner(),
             Expanded(
               child: NotificationListener<ScrollUpdateNotification>(
                 onNotification: _onScroll,
@@ -561,7 +494,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with BookImporter {
                                 head: head,
                                 onOpen: openBook,
                                 onMenu: bookMenu,
-                                dotOf: dotOf,
                                 selection: selection,
                                 onShelf: (s) => ref.read(libraryUiProvider.notifier).setFilter(s == null ? const NoShelf() : ShelfFilter(s.id)),
                                 onShelfMenu: _shelfMenu,
@@ -571,8 +503,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with BookImporter {
                               );
                             }
                             return asList
-                                ? _ListView(rows: groupByShelf(list, ui.filter is AllBooks || ui.filter is Favorites ? shelves : const [], keepEmpty: false), head: head, onOpen: openBook, onMenu: bookMenu, dotOf: dotOf, selection: selection)
-                                : CoversView(books: list, head: head, onOpen: openBook, onMenu: bookMenu, dotOf: dotOf, selection: selection);
+                                ? _ListView(rows: groupByShelf(list, ui.filter is AllBooks || ui.filter is Favorites ? shelves : const [], keepEmpty: false), head: head, onOpen: openBook, onMenu: bookMenu, selection: selection)
+                                : CoversView(books: list, head: head, onOpen: openBook, onMenu: bookMenu, selection: selection);
                           },
                         ),
                       ),
@@ -704,7 +636,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with BookImporter {
         if (ids.contains(b.id)) b,
     ];
     if (books.isEmpty) return;
-    final synced = books.where((b) => b.cloudState == 'synced').length;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -713,8 +644,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with BookImporter {
           'Remove ${books.length} ${books.length == 1 ? 'book' : 'books'}?',
         ),
         content: Text(
-          'They disappear from your library; you can undo right after.'
-          '${synced > 0 ? ' $synced of them ${synced == 1 ? 'has' : 'have'} a cloud copy, which is deleted too.' : ''}',
+          'They disappear from your library; you can undo right after.',
         ),
         actions: [
           TextButton(
@@ -735,45 +665,25 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with BookImporter {
     );
     if (ok != true || !mounted) return;
     final repo = ref.read(libraryRepositoryProvider);
-    final r = await ref.read(bookSyncProvider.notifier).removeBooks(books);
+    for (final b in books) {
+      await repo.remove(b.id);
+    }
     if (!mounted) return;
     ref.read(selectionProvider.notifier).clear();
     final m = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    if (r.removed.isNotEmpty) {
-      m.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Removed ${r.removed.length} ${r.removed.length == 1 ? 'book' : 'books'}',
-          ),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () async {
-              for (final b in r.removed) {
-                await repo.restore(b.id);
-              }
-            },
-          ),
+    m.showSnackBar(
+      SnackBar(
+        content: Text('Removed ${books.length} ${books.length == 1 ? 'book' : 'books'}'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            for (final b in books) {
+              await repo.restore(b.id);
+            }
+          },
         ),
-      );
-    }
-    if (r.failed.isNotEmpty && mounted) {
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          key: const Key('bulk-remove-failed'),
-          title: const Text('Some books were kept'),
-          content: Text(
-            '${r.failed.length} ${r.failed.length == 1 ? 'book' : 'books'} could not be removed because the cloud copy could not be deleted (are you offline?): ${r.failed.map((b) => '"${b.title}"').join(', ')}. Try again when you are connected.',
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-    }
+      ),
+    );
   }
 
   Future<void> _bulkTags(Set<String> ids) async {
@@ -953,11 +863,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with BookImporter {
 
 /// The books in rows under their category, each with a button that puts it on the desk.
 class _ListView extends ConsumerWidget {
-  const _ListView({required this.rows, required this.head, required this.onOpen, required this.onMenu, required this.dotOf, required this.selection});
+  const _ListView({required this.rows, required this.head, required this.onOpen, required this.onMenu, required this.selection});
   final List<ShelfOfBooks> rows;
   final List<Widget> head;
   final void Function(BookRow) onOpen, onMenu;
-  final Widget? Function(BookRow) dotOf;
   final Set<String>? selection;
 
   @override
@@ -986,7 +895,7 @@ class _ListView extends ConsumerWidget {
           child: ListTile(
             key: Key('book-${b.id}'),
             contentPadding: const EdgeInsets.fromLTRB(Space.s16, Space.s4, Space.s4, Space.s4),
-            leading: CoverTile(book: b, size: 56, dot: dotOf(b)),
+            leading: CoverTile(book: b, size: 56),
             title: Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall?.copyWith(fontSize: 15)),
             subtitle: Text(
               switch (status) {
@@ -1159,32 +1068,7 @@ class _BookSheet extends ConsumerWidget {
               label: const Text('Remove from library'),
               onPressed: () async {
                 final m = ScaffoldMessenger.maybeOf(context);
-                final removed = await ref
-                    .read(bookSyncProvider.notifier)
-                    .removeBook(b);
-                if (!removed) {
-                  // the cloud copy could not be deleted, so the book stays (nothing is left behind in the cloud).
-                  // A dialog, not a snackbar: a snackbar would cover this sheet's buttons.
-                  final err = ref.read(bookSyncProvider).message;
-                  ref.read(bookSyncProvider.notifier).clearMessage();
-                  if (err != null && context.mounted) {
-                    await showDialog<void>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: const Text('Can\'t remove it yet'),
-                        content: Text(err),
-                        actions: [
-                          FilledButton(
-                            key: const Key('remove-error-ok'),
-                            onPressed: () => Navigator.pop(ctx),
-                            child: const Text('OK'),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-                  return;
-                }
+                await repo.remove(b.id);
                 if (context.mounted) Navigator.pop(context);
                 m?.hideCurrentSnackBar();
                 m?.showSnackBar(
@@ -1316,58 +1200,6 @@ class _DetailsDialogState extends State<_DetailsDialog> {
       ),
     ],
   );
-}
-
-/// "N books are in your cloud but not on this phone" with a Download button.
-class _CloudBanner extends ConsumerWidget {
-  const _CloudBanner();
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final n = ref.watch(cloudOnlyCountProvider).value ?? 0;
-    final busy = ref.watch(bookSyncProvider).busy.contains('*download');
-    if (n == 0) return const SizedBox.shrink();
-    return Container(
-      key: const Key('cloud-banner'),
-      margin: const EdgeInsets.fromLTRB(
-        Space.s16,
-        Space.s4,
-        Space.s16,
-        Space.s8,
-      ),
-      padding: const EdgeInsets.all(Space.s12),
-      decoration: BoxDecoration(
-        color: context.colors.accentSoft,
-        borderRadius: BorderRadius.circular(Radii.card),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.cloud_download_outlined),
-          const SizedBox(width: Space.s12),
-          Expanded(
-            child: Text(
-              '$n ${n == 1 ? 'book is' : 'books are'} in your cloud but not on this phone.',
-            ),
-          ),
-          TextButton(
-            key: const Key('cloud-download'),
-            onPressed: busy
-                ? null
-                : () async {
-                    final ctl = ref.read(bookSyncProvider.notifier);
-                    await ctl.downloadAll();
-                    final m = ref.read(bookSyncProvider).message;
-                    if (m != null && context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text(m)));
-                      ctl.clearMessage();
-                    }
-                  },
-            child: Text(busy ? 'Downloading…' : 'Download'),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Sort order, reading status and tags.

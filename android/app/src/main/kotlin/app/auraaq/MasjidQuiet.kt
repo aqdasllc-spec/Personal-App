@@ -176,9 +176,13 @@ object MasjidQuiet {
             if (inside(c).isNotEmpty() && now < w[1]) later(c, PRAYED, 10, maxOf(adhan - now, 0) + stay - been + 1000, wake = true)
             return
         }
-        if (PrayerWidget.marked(c, what) != null || prefs(c).getString("marked", null) == what) return
-        prefs(c).edit().putString("marked", what).apply()
-        PrayerWidget.answer(c, "prayed", what, ask)
+        if (prefs(c).getString("there", null) == what) return
+        val open = PrayerWidget.marked(c, what) == null
+        // "marked" only when it was ticked here: a tick its owner made is theirs
+        prefs(c).edit().putString("there", what).apply { if (open) putString("marked", what) }.apply()
+        if (open) PrayerWidget.answer(c, "prayed", what, ask)
+        PrayerWidget.answer(c, "masjid", what, 0) // for the prayer record; the app keeps it only with a prayed one
+        if (!open) return
         PrayerVoice.check(c)
         PrayerVoice.plan(c)
         PrayerVoice.heard?.invoke()
@@ -985,8 +989,10 @@ object MasjidQuiet {
         if (what != null && w != null && PrayerWidget.prayerOf(c, w[0], w[1])?.first == what && PrayerWidget.marked(c, what) == true) {
             PrayerWidget.answer(c, "clear", what, 0)
             PrayerVoice.heard?.invoke()
+        } else {
+            prefs(c).getString("there", null)?.let { PrayerWidget.answer(c, "elsewhere", it, 0) }
         }
-        prefs(c).edit().remove("marked").apply()
+        prefs(c).edit().remove("marked").remove("there").apply()
     }
 
     /** Returns what was done, for the log. */

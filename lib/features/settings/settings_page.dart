@@ -7,9 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../app/appearance.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
-import '../../design_system/components.dart';
 import '../../design_system/tokens.dart';
-import '../auth/auth_repository.dart';
+import '../backup/auto_backup.dart' show autoBackupProvider;
 import '../backup/backup_controller.dart' show lastBackupProvider;
 import '../library/domain_format.dart' show formatBytes;
 import '../planner/application/planner_controller.dart' show reminderDiagnosticsProvider;
@@ -38,7 +37,6 @@ enum SettingsPart {
   notifications('Notifications', Icons.notifications_none),
   backup('Backup', Icons.save_alt),
   storage('Storage', Icons.sd_storage_outlined),
-  account('Account and sync', Icons.sync),
   updates('App updates', Icons.system_update_alt),
   help('Help', Icons.help_outline);
 
@@ -126,7 +124,7 @@ class SettingsPage extends ConsumerWidget {
               title: 'Safety',
               children: [
                 row(SettingsPart.security, lock.hasPassword ? (lock.enabled ? 'On' : 'Set, but turned off') : (lock.enabled ? 'Opens with your phone’s lock' : 'Off')),
-                row(SettingsPart.backup, backup.hasValue ? backupAge(backup.value, DateTime.now()) : null, alert: never),
+                row(SettingsPart.backup, backup.hasValue ? backupAge(backup.value, DateTime.now()) : null, alert: never || ref.watch(autoBackupProvider).problem != null),
                 if (blocked) row(SettingsPart.notifications, 'Blocked: nothing can remind you', alert: true),
               ],
             ),
@@ -167,7 +165,6 @@ class SettingsMorePage extends ConsumerWidget {
     final store = ref.watch(storageReportProvider).value, update = ref.watch(updateProvider);
     final notes = ref.watch(reminderDiagnosticsProvider).value;
     final blocked = notes != null && notes.supported && !notes.permissionGranted;
-    final session = ref.watch(sessionProvider).value ?? ref.watch(authRepositoryProvider).current;
     return PrayerScaffold(
       title: 'More',
       children: [
@@ -175,7 +172,6 @@ class SettingsMorePage extends ConsumerWidget {
           children: [
             _part(context, SettingsPart.storage, store == null ? null : '${store.bookCount} ${store.bookCount == 1 ? 'book' : 'books'} · ${formatBytes(store.bookBytes)}'),
             _part(context, SettingsPart.notifications, notes == null || !notes.supported ? null : (blocked ? 'Blocked: nothing can remind you' : 'Allowed'), alert: blocked),
-            if (ref.read(authRepositoryProvider).cloudAvailable) _part(context, SettingsPart.account, session is SignedInSession ? session.email : 'Not signed in'),
             if (update.app != null) _part(context, SettingsPart.updates, update.update != null ? 'Version ${update.update!.version} is ready' : 'Version ${update.app!.version}'),
             _part(context, SettingsPart.help, 'The tour, tips and licences'),
           ],
@@ -223,7 +219,7 @@ class _ShortAlerts extends ConsumerWidget {
   }
 }
 
-/// The four colour schemes as dots: one tap changes the whole app.
+/// The two colour schemes as dots: one tap changes the whole app.
 class _Colours extends ConsumerWidget {
   const _Colours();
 
@@ -288,7 +284,6 @@ class SettingsPartPage extends ConsumerWidget {
               SettingsPart.notifications => const [[NotificationsTiles()]],
               SettingsPart.backup => const [[BackupTiles()]],
               SettingsPart.storage => const [[StorageTiles()]],
-              SettingsPart.account => [_account(context, ref), _sync(context, ref)],
               SettingsPart.updates => const [[UpdateTiles()]],
               SettingsPart.help => const [[HelpTiles()]],
             })
@@ -300,75 +295,6 @@ class SettingsPartPage extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  List<Widget> _account(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(sessionProvider).value ?? ref.watch(authRepositoryProvider).current;
-    return [
-          ListTile(
-            title: Text(switch (session) {
-              SignedInSession s => s.email,
-              LocalOnlySession _ => 'On this phone only (no account)',
-              SignedOutSession _ => 'Signed out',
-            }),
-            // the button sits under the text so it never squeezes it (large text sizes)
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  session is LocalOnlySession
-                      ? 'Data stays on this device.'
-                      : 'Cloud sync enabled.',
-                ),
-                if (session is SignedInSession)
-                  TextButton(
-                    onPressed: () => ref.read(authRepositoryProvider).signOut(),
-                    child: const Text('Sign out'),
-                  )
-                else if (session is LocalOnlySession &&
-                    ref.read(authRepositoryProvider).cloudAvailable)
-                  Padding(
-                    padding: const EdgeInsets.only(top: Space.s8),
-                    child: FilledButton(
-                      key: const Key('settings-sign-in'),
-                      onPressed: () =>
-                          ref.read(authRepositoryProvider).leaveLocalOnly(),
-                      child: const Text('Sign in to sync'),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ];
-  }
-
-  List<Widget> _sync(BuildContext context, WidgetRef ref) {
-    final sync = ref.watch(syncControllerProvider);
-    String when(DateTime? d) => d == null ? 'never' : '${d.toLocal()}'.split('.').first;
-    return [
-          ListTile(
-            title: const Text('Status'),
-            // below the title, so a long status (or very large text) never squeezes the row
-            subtitle: Align(alignment: AlignmentDirectional.centerStart, child: SyncChip(phase: sync.phase, pending: sync.pending)),
-          ),
-          ListTile(
-            title: const Text('Last successful sync'),
-            subtitle: Text(when(sync.lastSync)),
-          ),
-          if (sync.error != null)
-            ListTile(
-              title: const Text('Last problem'),
-              subtitle: Text(sync.error!),
-            ),
-          ListTile(
-            title: const Text('Sync now'),
-            enabled: sync.phase != SyncPhase.localOnly,
-            trailing: const Icon(Icons.sync),
-            onTap: sync.phase == SyncPhase.localOnly
-                ? null
-                : () => ref.read(syncControllerProvider.notifier).syncNow(),
-          ),
-        ];
   }
 
   List<Widget> _display(BuildContext context, WidgetRef ref) {

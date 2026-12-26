@@ -135,7 +135,7 @@ class MasjidQuietTest {
         val t = JSONArray(listOf(w - 9 * 3600_000, w - 8 * 3600_000, w - 3 * 3600_000, w, w + 3 * 3600_000, w + 4 * 3600_000))
         c.getSharedPreferences("auraaq_prayer_widget", 0).edit().clear().commit()
         PrayerWidget.save(c, JSONObject().put("days", JSONObject().put(day, JSONObject().put("t", t).put("ask", JSONArray(listOf(1, 2, 3, 4, 5))))).toString())
-        prefs.edit().remove("marked").putString("windows", "[[$w,${w + 3600_000}]]").commit()
+        prefs.edit().remove("marked").remove("there").putString("windows", "[[$w,${w + 3600_000}]]").commit()
     }
     private var what = ""
 
@@ -148,10 +148,22 @@ class MasjidQuietTest {
         prefs.edit().putString("visits", inside.toString()).commit()
         MasjidQuiet.markPrayed(c)
         assertEquals(true, PrayerWidget.marked(c, what))
+        assertEquals(listOf("prayed|$what", "masjid|$what"), PrayerWidget.take(c))
         // its owner corrects it: that stays
         PrayerWidget.answer(c, "clear", what, 0)
         MasjidQuiet.markPrayed(c)
         assertEquals(null, PrayerWidget.marked(c, what))
+    }
+
+    @Test fun `ticked by its owner at the masjid, only the place is noted, and I am not at a masjid leaves the tick`() {
+        asr(-10)
+        PrayerWidget.answer(c, "prayed", what, 0)
+        look(31.5202)
+        prefs.edit().putString("visits", visits().also { it.getJSONObject(0).put("in", System.currentTimeMillis() - 6 * 60_000) }.toString()).commit()
+        MasjidQuiet.markPrayed(c)
+        MasjidQuiet.notHere(c)
+        assertEquals(listOf("prayed|$what", "masjid|$what", "elsewhere|$what"), PrayerWidget.take(c))
+        assertEquals(true, PrayerWidget.marked(c, what))
     }
 
     @Test fun `time at the masjid before the adhan is not the prayer, and the message on leaving says it`() {

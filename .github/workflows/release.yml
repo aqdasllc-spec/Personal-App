@@ -87,7 +87,6 @@ jobs:
       - name: Build
         env:
           AURAAQ_KEY_PROPERTIES: ${{ runner.temp }}/signing/key.properties
-        # no Supabase address or key on purpose: without them the app has no account and no cloud sync
         run: flutter build apk --release --target-platform android-arm64
       - name: Remove the signing key
         if: always()

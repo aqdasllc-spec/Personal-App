@@ -61,6 +61,16 @@ class DayCheckPage extends ConsumerWidget {
                         ),
                       ],
                     ),
+                    if (log.on(d, p) == true)
+                      IconButton(
+                        key: Key('day-masjid-${p.name}'),
+                        tooltip: 'At a masjid',
+                        isSelected: log.atMasjid(d, p),
+                        color: log.atMasjid(d, p) ? c.accent : c.textMuted,
+                        onPressed: () => set(cur().markMasjid(d, p, !log.atMasjid(d, p))),
+                        icon: const Icon(Icons.mosque_outlined),
+                        selectedIcon: const Icon(Icons.mosque),
+                      ),
                     SegmentedButton<bool>(
                       key: Key('day-${p.name}'),
                       showSelectedIcon: false,

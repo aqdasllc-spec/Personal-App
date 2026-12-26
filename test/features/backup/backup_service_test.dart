@@ -108,7 +108,6 @@ void main() {
     final srcTask = (await a.env.db.select(a.env.db.tasks).get()).firstWhere((t) => t.title == 'Plain');
     final dstTask = (await b.env.db.select(b.env.db.tasks).get()).firstWhere((t) => t.title == 'Plain');
     expect((dstTask.id, dstTask.createdAt), (srcTask.id, srcTask.createdAt), reason: 'same identity and creation time');
-    expect((await b.env.db.select(b.env.db.syncOutbox).get()), isNotEmpty, reason: 'restored tasks will sync like new edits');
   });
 
   test('tag colours, pen drawings and recognised page text travel with the backup; this device keeps its own colour choices', () async {

@@ -2,6 +2,14 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.10.0
+
+- Ramadan: how long until iftar or the end of sehri, on Home, on its own page, on the widget and on the always-on screen. Mark each fast, and count those still to make up. "Wake me for sehri" rings before Fajr, only in Ramadan (off until you switch it on)
+- Prayer record (Prayer times): your month at a glance, with the prayers you prayed at a masjid. Tap a day to change it
+- Back up every week (Settings, Backup): into a folder you choose, when you open Auraaq. The newest two are kept. The vault still has its own backup
+- Two colour themes are left, night blue and emerald. The reading goal and streak are gone from Home; what you have read is still counted
+- The old account and cloud code is out of the app
+
 ## 1.9.0
 
 - The Quran has the middle of the bar: tap the golden قرآن and it opens as a book. The planner opens from Home, with Planner on the Today card

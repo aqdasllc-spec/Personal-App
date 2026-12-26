@@ -8,8 +8,7 @@ contains a password or key; the signing files stay outside the repository (see D
 Play takes an **app bundle** (`.aab`), not an APK. Build it with the same signing key as the APKs:
 
 ```bash
-AURAAQ_KEY_PROPERTIES=~/auraaq-signing/key.properties flutter build appbundle --release \
-  --dart-define=SUPABASE_URL=https://<ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable key>
+AURAAQ_KEY_PROPERTIES=~/auraaq-signing/key.properties flutter build appbundle --release
 ```
 
 The file is `build/app/outputs/bundle/release/app-release.aab`. Raise the build number in `pubspec.yaml`
@@ -61,9 +60,8 @@ an APK installed by hand and the Play version cannot replace each other (Android
 
 ## 5. Data safety form
 
-- **Data collected:** the published build has no account, so none. A build with a cloud address, only if the user signs in to sync: email address (account), and the user's own content
-  (books, notes, tasks, settings), stored in the user's own Supabase project and used only to sync between their
-  devices. Not shared with anyone, not used for ads or analytics. Encrypted in transit (HTTPS).
+- **Data collected:** none. There is no account and no server; books, notes, tasks, prayers and settings stay on the phone and in the
+  backups its owner makes.
 - **Location:** used on the device (prayer times, Qibla, quiet at the masjid). The masjids come from a list inside the app. Only where that list
   covers nothing (outside the Gulf and Pakistan), and only if the *Masjid* page is used, the place
   rounded to about a kilometre is sent to OpenStreetMap's search (Nominatim, and Overpass as a spare) and to Photon (komoot) to look up masjids; declare this as

@@ -13,7 +13,6 @@ import '../data/library_repository.dart';
 import '../domain_highlights.dart';
 import 'reader_prefs.dart';
 import '../domain_ink.dart';
-import '../domain_reading_stats.dart';
 import '../domain_smart_views.dart';
 import '../domain_tag_colors.dart';
 import '../domain_tags.dart';
@@ -150,35 +149,6 @@ class ReaderSearch {
   /// Still scanning pages for more matches.
   final bool searching;
 }
-
-/// Pages and time per day for the Home statistics.
-final readingStatsProvider = StreamProvider<List<DayStat>>(
-  (ref) => ref.watch(libraryRepositoryProvider).watchReadingStats(),
-);
-
-/// Pages per day the user wants to read (Home shows progress towards it). Remembered on this device.
-class ReadGoal extends Notifier<int> {
-  static const key = 'read_goal';
-  @override
-  int build() {
-    Future.microtask(() async {
-      try {
-        final v = int.tryParse(await ref.read(syncedStoreProvider).state(key) ?? '');
-        if (v != null && v >= 1 && v <= maxReadGoal) state = v;
-      } catch (_) {}
-    });
-    return defaultReadGoal;
-  }
-
-  void set(int v) {
-    state = v.clamp(1, maxReadGoal);
-    try {
-      ref.read(syncedStoreProvider).setState(key, '$state');
-    } catch (_) {}
-  }
-}
-
-final readGoalProvider = NotifierProvider<ReadGoal, int>(ReadGoal.new);
 
 final inkProvider = StreamProvider.family<List<PageInkRow>, String>(
   (ref, bookId) => ref.watch(libraryRepositoryProvider).watchInk(bookId),
@@ -631,7 +601,6 @@ class TagColors extends Notifier<Map<String, int>> {
   Map<String, int> build() {
     Future.microtask(_reload);
     // another device changed something: read it
-    ref.listen(syncControllerProvider.select((s) => s.lastSync), (_, _) => _reload());
     return const {};
   }
 
@@ -673,13 +642,12 @@ final tagColorsProvider = NotifierProvider<TagColors, Map<String, int>>(
   TagColors.new,
 );
 
-/// Saved Library views ("smart collections"). Sync between devices (one synced row per view).
+/// Saved Library views ("smart collections").
 class SmartViews extends Notifier<List<SmartView>> {
   static const key = 'smart_views';
   @override
   List<SmartView> build() {
     Future.microtask(_reload);
-    ref.listen(syncControllerProvider.select((s) => s.lastSync), (_, _) => _reload());
     return const [];
   }
 

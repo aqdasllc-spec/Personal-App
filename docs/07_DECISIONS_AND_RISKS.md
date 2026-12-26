@@ -1,5 +1,7 @@
 # 07 — Decisions Needing Your Approval & Risk Register
 
+> **Since 1.10 the app has no account, no server and no cloud sync.** What this document says about them is the first plan, kept for its reasons.
+
 ## Decisions (recommendation first)
 | ID | Decision | Recommendation | Alternative / trade-off |
 |---|---|---|---|

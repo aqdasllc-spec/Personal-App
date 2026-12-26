@@ -1,8 +1,9 @@
+import 'package:flutter/services.dart';
+import 'package:auraaq/features/backup/auto_backup.dart';
 import 'dart:async';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:auraaq/features/quran/prayer/qibla_page.dart' show Heading, headingStreamProvider;
 import 'package:auraaq/features/security/key_service.dart';
 import 'package:auraaq/features/vault/application/vault_controller.dart';
@@ -15,7 +16,6 @@ import 'package:auraaq/features/library/application/covers.dart';
 import 'package:auraaq/features/library/data/cover_renderer.dart';
 import 'package:auraaq/features/backup/backup_service.dart';
 import 'package:flutter/material.dart';
-import 'package:auraaq/features/library/application/book_sync.dart';
 import 'package:auraaq/features/library/application/library_controller.dart';
 import 'package:auraaq/features/library/application/reader_prefs.dart';
 import 'package:auraaq/features/library/application/ocr_controller.dart';
@@ -30,7 +30,6 @@ import 'package:auraaq/features/library/data/speech.dart';
 import 'package:auraaq/features/library/application/read_aloud.dart';
 import 'package:auraaq/features/library/domain_highlights.dart';
 import 'package:auraaq/features/library/domain_ink.dart';
-import 'package:auraaq/features/library/data/cloud_books.dart';
 import 'package:auraaq/features/library/data/library_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -41,13 +40,9 @@ import 'package:auraaq/app/book_show.dart';
 import 'package:auraaq/app/app.dart';
 import 'package:auraaq/app/quick_actions.dart';
 import 'package:auraaq/app/providers.dart';
-import 'package:auraaq/app/sync_controller.dart';
 import 'package:auraaq/data/local/app_database.dart';
 import 'package:auraaq/data/local/database_opener.dart';
-import 'package:auraaq/data/sync/in_memory_transport.dart';
 import 'package:auraaq/data/sync/synced_store.dart';
-import 'package:auraaq/data/sync/sync_service.dart';
-import 'package:auraaq/features/auth/auth_repository.dart';
 import 'package:auraaq/features/security/app_lock.dart';
 import 'package:auraaq/features/quran/application/quran_audio.dart';
 import 'package:auraaq/features/quran/prayer/masjid_bank.dart';
@@ -63,7 +58,6 @@ import 'package:auraaq/features/quran/prayer/prayer_ringer.dart';
 import 'package:auraaq/features/quran/prayer/occasion.dart';
 import 'package:auraaq/features/quran/prayer/prayer_providers.dart' show notificationAnswersProvider;
 import 'package:auraaq/features/planner/domain/reminders.dart';
-import 'package:sync_engine/sync_engine.dart';
 
 /// Reads "pages=N" from the file's text instead of running a PDF engine.
 class FakePdfInspector implements PdfInspector {
@@ -72,50 +66,6 @@ class FakePdfInspector implements PdfInspector {
     final text = await File(path).readAsString();
     final m = RegExp(r'pages=(\d+)').firstMatch(text);
     return m == null ? null : PdfInfo(pageCount: int.parse(m.group(1)!));
-  }
-}
-
-/// In-memory cloud shelf. Hold uploads with [gate]; make the next call fail with [failWith].
-class FakeCloudBooks implements CloudBooks {
-  final files = <String, List<int>>{};
-  final meta = <String, CloudBook>{};
-  Completer<void>? gate;
-  String? failWith;
-  int uploads = 0, removes = 0;
-
-  Future<void> _maybeFail() async {
-    final g = gate;
-    if (g != null) await g.future;
-    final f = failWith;
-    if (f != null) {
-      failWith = null;
-      throw CloudException(f);
-    }
-  }
-
-  @override
-  Future<void> upload(CloudBook book, File file) async {
-    await _maybeFail();
-    uploads++;
-    files[book.id] = await file.readAsBytes();
-    meta[book.id] = book;
-  }
-
-  @override
-  Future<void> remove(String bookId) async {
-    await _maybeFail();
-    removes++;
-    files.remove(bookId);
-    meta.remove(bookId);
-  }
-
-  @override
-  Future<List<CloudBook>> list() async => meta.values.toList();
-
-  @override
-  Future<void> download(String bookId, File destination) async {
-    await _maybeFail();
-    await destination.writeAsBytes(files[bookId]!);
   }
 }
 
@@ -157,51 +107,6 @@ class FakeAuthenticator implements Authenticator {
   Future<bool> authenticate(String reason) async {
     calls++;
     return succeed;
-  }
-}
-
-class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository([AppSession initial = const SignedOutSession()]) : _current = initial;
-  AppSession _current;
-  Object? failWith;
-  bool confirmationRequired = false;
-  final calls = <String>[];
-  final _c = StreamController<AppSession>.broadcast();
-  @override
-  AppSession get current => _current;
-  @override
-  Stream<AppSession> get changes => _c.stream;
-  void _set(AppSession s) {
-    _current = s;
-    _c.add(s);
-  }
-
-  @override
-  Future<void> signIn(String email, String password) async {
-    calls.add('signIn:$email');
-    if (failWith != null) throw failWith!;
-    _set(SignedInSession(userId: 'u1', email: email));
-  }
-
-  @override
-  Future<bool> signUp(String email, String password) async {
-    calls.add('signUp:$email');
-    if (failWith != null) throw failWith!;
-    if (confirmationRequired) return false;
-    _set(SignedInSession(userId: 'u1', email: email));
-    return true;
-  }
-
-  @override
-  Future<void> signOut() async => _set(const SignedOutSession());
-  @override
-  Future<void> continueLocalOnly() async => _set(const LocalOnlySession());
-  @override
-  bool cloudAvailable = true;
-  @override
-  Future<void> leaveLocalOnly() async {
-    calls.add('leaveLocalOnly');
-    _set(const SignedOutSession());
   }
 }
 
@@ -433,24 +338,37 @@ class FakeScreenGuard implements ScreenGuard {
   Future<void> set(bool on) async => log.add(on);
 }
 
+/// The folder of the weekly backup.
+class FakeBackupFolder implements BackupFolderPort {
+  @override
+  bool available = true;
+  String? chosen, offer = 'Documents/Auraaq';
+  bool broken = false;
+  final saved = <String>[];
+  @override
+  Future<String?> folder() async => chosen;
+  @override
+  Future<String?> pick() async => chosen = offer;
+  @override
+  Future<void> save(File file, {required int keep}) async {
+    if (broken) throw PlatformException(code: 'write');
+    saved.add(file.uri.pathSegments.last);
+  }
+}
+
+
 class TestEnv {
-  TestEnv._(this.db, this.store, this.authenticator, this.auth, this.sync, this.transport, this.server);
+  TestEnv._(this.db, this.store, this.authenticator);
   final AppDatabase db;
   final SyncedStore store;
   final FakeAuthenticator authenticator;
-  final FakeAuthRepository auth;
-  final SyncService? sync;
-  final InMemoryTransport? transport;
-  final FakeServer? server;
 
-  static Future<TestEnv> create({AppSession session = const LocalOnlySession(), bool lockEnabled = false, bool withSync = false, bool showWelcome = false, String? lockPassword}) async {
+  static Future<TestEnv> create({bool lockEnabled = false, bool showWelcome = false, String? lockPassword}) async {
     quietDrift();
     final db = openInMemory();
-    final store = await SyncedStore.open(db, deviceId: 'test-device');
+    final store = await SyncedStore.open(db);
     if (!showWelcome) await store.setState('welcome_done', '1'); // the first-run tour would cover every other test
-    final server = withSync ? FakeServer() : null;
-    final transport = withSync ? InMemoryTransport(server!) : null;
-    return TestEnv._(db, store, FakeAuthenticator(), FakeAuthRepository(session), withSync ? SyncService(store, transport!) : null, transport, server)
+    return TestEnv._(db, store, FakeAuthenticator())
       .._lockEnabled = lockEnabled || lockPassword != null
       .._lockPassword = lockPassword == null ? null : await fastPasswordCheck.make(lockPassword);
   }
@@ -465,8 +383,6 @@ class TestEnv {
   List<String> picked = [];
   String? pickedFolder;
 
-  /// Set to a [FakeCloudBooks] to give the build a cloud shelf (null = build without cloud sync).
-  FakeCloudBooks? cloud;
   final readerSystem = FakeReaderSystem();
 
   /// Scanned-PDF doubles: what the probe says (true = real text) and what the recogniser "reads" (null = none on this device).
@@ -527,9 +443,7 @@ class TestEnv {
   final voice = FakeVoice();
   final always = FakeAlwaysOn();
   final safar = FakeSafar();
-
-  /// Replace the sync controller (e.g. to add sign-in gating).
-  SyncController Function()? syncControllerFactory;
+  final backupFolder = FakeBackupFolder();
 
   /// The book animation (off in most tests, which are about what is below it).
   bool bookAnimation = false, bookAnimationAtStart = false;
@@ -541,14 +455,10 @@ class TestEnv {
         headingStreamProvider.overrideWithValue(compass),
         databaseProvider.overrideWithValue(db),
         syncedStoreProvider.overrideWithValue(store),
-        authRepositoryProvider.overrideWithValue(auth),
-        syncServiceProvider.overrideWithValue(sync),
         authenticatorProvider.overrideWithValue(authenticator),
         bookShowProvider.overrideWith(() => BookShowController(enabled: bookAnimation, atStart: bookAnimationAtStart)),
         appLockProvider.overrideWith(() => AppLockController(authenticator: authenticator, startEnabled: _lockEnabled, password: _lockPassword, check: fastPasswordCheck)),
-        syncControllerProvider.overrideWith(syncControllerFactory ?? () => SyncController(sync, interval: const Duration(days: 1))),
         libraryDirectoryProvider.overrideWithValue(libraryDir),
-        cloudBooksProvider.overrideWithValue(cloud),
         coverRendererProvider.overrideWithValue(covers),
         readerSystemProvider.overrideWithValue(readerSystem),
         quickActionsProvider.overrideWithValue(quick),
@@ -573,6 +483,7 @@ class TestEnv {
         }),
         pdfOutlineReaderProvider.overrideWithValue((_) async => chapters),
         batteryPortProvider.overrideWithValue(battery),
+        backupFolderProvider.overrideWithValue(backupFolder),
         masjidPortProvider.overrideWithValue(masjids),
         bankPickerProvider.overrideWithValue(() async => bankFile),
         prayerVoicePortProvider.overrideWithValue(voice),

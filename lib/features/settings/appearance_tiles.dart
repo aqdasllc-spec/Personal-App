@@ -23,16 +23,9 @@ class AppearanceTiles extends ConsumerWidget {
         children: [
           Text('Colours', style: t.bodyLarge),
           const SizedBox(height: Space.s12),
-          LayoutBuilder(
-            builder: (context, box) {
-              final four = box.maxWidth >= 480 && MediaQuery.textScalerOf(context).scale(10) <= 13;
-              final w = (box.maxWidth - (four ? 36 : 12)) / (four ? 4 : 2) - .01;
-              return Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [for (final p in AppPalette.values) SizedBox(width: w, child: _Choice(p, dark: dark, selected: p == a.palette, onTap: () => set(palette: p)))],
-              );
-            },
+          Row(
+            spacing: 12,
+            children: [for (final p in AppPalette.values) Expanded(child: _Choice(p, dark: dark, selected: p == a.palette, onTap: () => set(palette: p)))],
           ),
           const SizedBox(height: Space.s24),
           Text('Light or dark', style: t.bodyLarge),

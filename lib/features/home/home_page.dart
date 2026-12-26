@@ -3,13 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/quick_actions.dart';
-import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../data/local/app_database.dart';
 import '../../design_system/components.dart';
 import '../../design_system/tokens.dart';
 import '../library/application/library_controller.dart';
-import '../library/domain_reading_stats.dart';
 import '../library/presentation/book_peek.dart';
 import '../library/presentation/book_visuals.dart';
 import '../planner/application/planner_controller.dart';
@@ -133,7 +131,6 @@ class _Header extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     // in Urdu the greeting is the Islamic one
     final urdu = ref.watch(homeLangProvider) == DailyLang.urdu;
-    final sync = ref.watch(syncControllerProvider);
     final offset = ref.watch(prayerSettingsProvider.select((s) => s.hijriOffset));
     final muted = t.bodyMedium?.copyWith(color: context.colors.textMuted);
     return Column(
@@ -173,115 +170,6 @@ class _Header extends ConsumerWidget {
             ),
           ],
         ),
-        // only when there is something to know
-        if (sync.phase == SyncPhase.attention || sync.phase == SyncPhase.offline)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.s8),
-            child: Align(alignment: AlignmentDirectional.centerStart, child: SyncChip(phase: sync.phase, pending: sync.pending)),
-          ),
-      ],
-    );
-  }
-}
-
-/// Pages read today against the daily goal and the streak; the last seven days on a tap.
-class _Stats extends ConsumerStatefulWidget {
-  const _Stats();
-  @override
-  ConsumerState<_Stats> createState() => _StatsState();
-}
-
-class _StatsState extends ConsumerState<_Stats> {
-  bool _week = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final stats = ref.watch(readingStatsProvider).value ?? const <DayStat>[];
-    final goal = ref.watch(readGoalProvider);
-    final today = ref.watch(plannerControllerProvider).value?.today ?? DateTime.now();
-    final t = Theme.of(context).textTheme;
-    final c = context.colors;
-    final days = readingDays(stats);
-    final todayPages = stats.where((s) => s.day == dayKey(today)).fold(0, (a, s) => a + s.pages);
-    final streak = currentStreak(days, today);
-    final week = lastDays(stats, today);
-    final weekMax = week.fold(1, (a, b) => b > a ? b : a);
-    final weekTime = secondsInLast(stats, today);
-    final goalButton = TextButton(
-      key: const Key('reading-goal-edit'),
-      onPressed: () async {
-        final v = await showDialog<int>(
-          context: context,
-          builder: (_) => _GoalDialog(initial: goal),
-        );
-        if (v != null) ref.read(readGoalProvider.notifier).set(v);
-      },
-      child: Text('Goal: $goal pages a day'),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (stats.isEmpty)
-          Text('Open a book and read: your pages, streak and daily goal show up here.', key: const Key('stats-empty'), style: t.bodySmall)
-        else ...[
-          InkWell(
-            key: const Key('stats-more'),
-            borderRadius: BorderRadius.circular(8),
-            onTap: () => setState(() => _week = !_week),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Wrap(
-                      spacing: Space.s12,
-                      children: [
-                        Text('$todayPages of $goal pages today', key: const Key('stats-today'), style: t.titleSmall),
-                        if (streak > 0) Text('$streak-day streak', key: const Key('stats-streak'), style: t.titleSmall?.copyWith(color: c.brass)),
-                      ],
-                    ),
-                  ),
-                  if (todayPages >= goal) Icon(Icons.check_circle, color: c.ok, size: 20),
-                  Icon(_week ? Icons.expand_less : Icons.expand_more, color: c.textMuted, semanticLabel: _week ? 'Hide the last 7 days' : 'Show the last 7 days'),
-                ],
-              ),
-            ),
-          ),
-          LinearProgressIndicator(value: (todayPages / goal).clamp(0.0, 1.0), minHeight: 5, borderRadius: BorderRadius.circular(3)),
-          const SizedBox(height: Space.s12),
-          if (_week) SizedBox(
-            height: 48,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var i = 0; i < week.length; i++)
-                  Expanded(
-                    child: Semantics(
-                      label: '${week[i]} pages, ${week.length - 1 - i == 0 ? 'today' : '${week.length - 1 - i} days ago'}',
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: Container(
-                          key: Key('stats-bar-$i'),
-                          height: 4 + 44 * week[i] / weekMax,
-                          decoration: BoxDecoration(
-                            color: i == week.length - 1 ? Theme.of(context).colorScheme.primary : c.border,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (_week) const SizedBox(height: Space.s8),
-          if (_week) Text(
-            'Last 7 days: ${week.fold(0, (a, b) => a + b)} pages · ${readingTimeLabel(weekTime)} with a book open · best streak ${bestStreak(days)}',
-            key: const Key('stats-week'),
-            style: t.bodySmall,
-          ),
-        ],
-        if (_week || stats.isEmpty) Align(alignment: AlignmentDirectional.centerStart, child: goalButton),
       ],
     );
   }
@@ -353,44 +241,6 @@ class _QuranReadRow extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _GoalDialog extends StatefulWidget {
-  const _GoalDialog({required this.initial});
-  final int initial;
-  @override
-  State<_GoalDialog> createState() => _GoalDialogState();
-}
-
-class _GoalDialogState extends State<_GoalDialog> {
-  late int _v = widget.initial;
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Daily goal'),
-    content: Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          key: const Key('goal-minus'),
-          tooltip: 'Fewer pages',
-          icon: const Icon(Icons.remove_circle_outline),
-          onPressed: _v > 1 ? () => setState(() => _v = (_v - (_v > 20 ? 5 : 1)).clamp(1, maxReadGoal)) : null,
-        ),
-        SizedBox(width: 96, child: Text('$_v pages', key: const Key('goal-value'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium)),
-        IconButton(
-          key: const Key('goal-plus'),
-          tooltip: 'More pages',
-          icon: const Icon(Icons.add_circle_outline),
-          onPressed: _v < maxReadGoal ? () => setState(() => _v = (_v + (_v >= 20 ? 5 : 1)).clamp(1, maxReadGoal)) : null,
-        ),
-      ],
-    ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(key: const Key('goal-save'), onPressed: () => Navigator.pop(context, _v), child: const Text('Save')),
-    ],
-  );
 }
 
 class _QuickAdd extends ConsumerStatefulWidget {
@@ -711,7 +561,6 @@ class _ReadingCard extends ConsumerWidget {
             ),
           ),
         const Divider(height: Space.s24),
-        const _Stats(),
       ],
     );
   }

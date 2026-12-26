@@ -445,7 +445,7 @@ class _TaskEditorPageState extends ConsumerState<TaskEditorPage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(Space.s16),
+        padding: const EdgeInsets.fromLTRB(Space.s16, Space.s16, Space.s16, 40),
         children: [
           TextField(
             key: const Key('title'),
@@ -762,7 +762,7 @@ class _EventEditorPageState extends ConsumerState<EventEditorPage> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(Space.s16),
+        padding: const EdgeInsets.fromLTRB(Space.s16, Space.s16, Space.s16, 40),
         children: [
           TextField(
             key: const Key('title'),

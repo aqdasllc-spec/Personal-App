@@ -167,15 +167,17 @@ class PrayerWidget : AppWidgetProvider() {
             }
         }
 
-        private class Day(val key: String, val times: JSONArray, val ask: JSONArray, val friday: Boolean) {
+        private class Day(val key: String, val times: JSONArray, val ask: JSONArray, val friday: Boolean, val ramadan: Boolean) {
             val sunrise get() = times.getLong(1)
             fun at(i: Int) = times.getLong(if (i == 0) 0 else i + 1)
+            /** As the next one: in Ramadan, Maghrib is iftar and Fajr ends sehri. */
+            fun next(i: Int) = if (ramadan && i == 3) "Iftar" else if (ramadan && i == 0) "Sehri ends" else name(i)
             fun name(i: Int) = if (i == 1 && friday) "Jumu'ah" else PRAYERS[i].replaceFirstChar { it.uppercase() }
         }
 
         private fun day(d: JSONObject, key: String): Day? {
             val o = d.optJSONObject("days")?.optJSONObject(key) ?: return null
-            return Day(key, o.getJSONArray("t"), o.optJSONArray("ask") ?: JSONArray(), o.optBoolean("fri"))
+            return Day(key, o.getJSONArray("t"), o.optJSONArray("ask") ?: JSONArray(), o.optBoolean("fri"), o.optBoolean("ram"))
         }
 
         private fun key(now: Long, plus: Int = 0) = Calendar.getInstance().run {
@@ -210,7 +212,7 @@ class PrayerWidget : AppWidgetProvider() {
                 else -> today.at((begun ?: -1) + 1)
             }
             val next = if (begun == 4) 0 else (begun ?: -1) + 1
-            val nextName = if (fajrEnds) "Sunrise" else (if (begun == 4) tomorrow else today)?.name(next).orEmpty()
+            val nextName = if (fajrEnds) "Sunrise" else (if (begun == 4) tomorrow else today)?.next(next).orEmpty()
             return Moment(if (current == null) "Until $nextName" else "${today.name(current)} ends in", nextName, nextAt, current ?: next, LongArray(6) { today.times.getLong(it) })
         }
 

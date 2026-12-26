@@ -38,9 +38,9 @@ class PrayerWidgetTest {
     }.timeInMillis
     private fun key(plus: Int = 0) = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, plus) }.let { String.format(Locale.US, "%04d-%02d-%02d", it.get(Calendar.YEAR), it.get(Calendar.MONTH) + 1, it.get(Calendar.DAY_OF_MONTH)) }
 
-    private fun give(scheme: String = "midnight", log: String = "{}", times: List<Long>? = null) {
+    private fun give(scheme: String = "midnight", log: String = "{}", times: List<Long>? = null, ramadan: Boolean = false) {
         val days = JSONObject()
-        for (i in 0..1) days.put(key(i), JSONObject().put("t", JSONArray(times ?: clock.map { at(it.first, it.second, i) })).put("ask", JSONArray(listOf(1, 2, 3, 4, 5))))
+        for (i in 0..1) days.put(key(i), JSONObject().put("t", JSONArray(times ?: clock.map { at(it.first, it.second, i) })).put("ask", JSONArray(listOf(1, 2, 3, 4, 5))).put("ram", ramadan))
         val colors = JSONObject().put("bottom", 0xFF0A1530).put("gold", 0xFFF0C060).put("goldLight", 0xFFFCE6B6).put("cream", 0xFFF3F6FF).put("muted", 0xFFBECAE6)
         PrayerWidget.save(c, JSONObject().put("scheme", scheme).put("c", colors).put("days", days).put("log", JSONObject(log)).toString())
     }
@@ -79,6 +79,16 @@ class PrayerWidgetTest {
             while (p !== v) { assertEquals("${t.text} leaves its box", true, bottom <= p.height && t.top >= 0); bottom += p.top; p = p.parent as View }
             assertEquals("${t.text} leaves the widget", true, bottom <= v.height)
         }
+    }
+
+    @Test fun `in Ramadan the next one is Iftar, and at night the end of sehri`() {
+        give(ramadan = true)
+        assertEquals(true, show(at(16, 0)).said(R.id.w_next).contains("Iftar"))
+        show(at(16, 0)).also(::fits)
+        assertEquals(true, show(at(20, 0)).said(R.id.w_next).contains("Sehri ends"))
+        show(at(20, 0)).also(::fits)
+        give()
+        assertEquals(true, show(at(16, 0)).said(R.id.w_next).contains("Maghrib"))
     }
 
     @Test fun `through the day`() {

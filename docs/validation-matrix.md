@@ -11,16 +11,10 @@ A capability is promised to users only when every column it claims is ✅ with e
 | Write real PDF annotations (highlight/underline/ink/note) | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | spikes/s1_s2_pdf/evidence |
 | Annotated PDF opens correctly in external viewer | ✅ poppler | ⬜ Acrobat/Edge | ⬜ Preview | ⬜ | ⬜ | evidence PNG |
 | Encrypted SQLite (sqlite3mc / sqlcipher) + FTS5 | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | spikes/s3_s7_sqlite |
-| Sync convergence model | ✅ (pure Dart) | n/a | n/a | n/a | n/a | spikes/s4_sync |
-| Supabase RLS isolation tests | ⬜ | n/a | n/a | n/a | n/a | — |
 | Local notifications (scheduled/recurring) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | — |
 | Biometric unlock | n/a | ⬜ | ⬜ | ⬜ | ⬜ | — |
 | Secure storage | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | — |
-| Encrypted Drift DB + sync service integration tests | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | test/data |
-| Sync server SQL: RLS + apply_changes (plain Postgres 16) | ✅ | n/a | n/a | n/a | n/a | supabase/tests |
-| Dart reference == Postgres (differential) | ✅ | n/a | n/a | n/a | n/a | packages/sync_engine/tool |
+| Encrypted Drift DB integration tests | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | test/data |
 | App shell/auth/lock widget tests | ✅ | ⬜ | ⬜ | ⬜ | ⬜ | test/app |
 | App launches with GUI, adaptive layouts visually checked | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | — |
-| Supabase transport/auth against a live project | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | — |
 | OCR | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | — |
-

@@ -112,7 +112,6 @@ void main() {
 
   testWidgets('first run: after the tour it offers a password; no account anywhere', (t) async {
     final env = await TestEnv.create(showWelcome: true);
-    env.auth.cloudAvailable = false;
     addTearDown(env.db.close);
     await t.pumpWidget(env.app);
     await io(t);

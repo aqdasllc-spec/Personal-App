@@ -1,8 +1,6 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:auraaq/data/local/app_database.dart';
-import 'package:auraaq/features/auth/auth_repository.dart';
 import 'package:auraaq/features/library/data/library_repository.dart';
 
 import '../../helpers.dart';
@@ -22,15 +20,13 @@ Future<void> end(WidgetTester t) async {
   await t.pump(const Duration(seconds: 1));
 }
 
-/// Four books in the list view (newest first): Delta, Charlie, Bravo, Alpha. [syncedTitles] have a cloud copy.
-Future<(TestEnv, Map<String, String>, FakeCloudBooks)> open(WidgetTester t, {List<String> syncedTitles = const []}) async {
+/// Four books in the list view (newest first): Delta, Charlie, Bravo, Alpha.
+Future<(TestEnv, Map<String, String>)> open(WidgetTester t) async {
   t.view.physicalSize = const Size(411, 890);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  final cloud = FakeCloudBooks();
-  final env = await TestEnv.create(session: const SignedInSession(userId: 'u', email: 'a@b.co'));
+  final env = await TestEnv.create();
   addTearDown(env.db.close);
-  env.cloud = cloud;
   final ids = <String, String>{};
   await t.runAsync(() async {
     final repo = LibraryRepository(env.db, directory: env.libraryDir, inspector: FakePdfInspector());
@@ -40,10 +36,6 @@ Future<(TestEnv, Map<String, String>, FakeCloudBooks)> open(WidgetTester t, {Lis
       await Future<void>.delayed(const Duration(milliseconds: 3)); // distinct addedAt so the order is stable
       await repo.updateDetails(b.id, title: title);
       ids[title] = b.id;
-      if (syncedTitles.contains(title)) {
-        cloud.files[b.id] = [1];
-        await (env.db.update(env.db.books)..where((x) => x.id.equals(b.id))).write(const BooksCompanion(cloudState: Value('synced')));
-      }
     }
   });
   await t.pumpWidget(env.app);
@@ -53,7 +45,7 @@ Future<(TestEnv, Map<String, String>, FakeCloudBooks)> open(WidgetTester t, {Lis
   await io(t);
   await t.tap(find.byTooltip('List'));
   await io(t);
-  return (env, ids, cloud);
+  return (env, ids);
 }
 
 Future<List<BookRow>> rows(WidgetTester t, TestEnv e) async => (await t.runAsync(() => e.db.select(e.db.books).get()))!;
@@ -71,7 +63,7 @@ Future<void> select(WidgetTester t, Map<String, String> ids, List<String> titles
 void main() {
   group('remove several books', () {
     testWidgets('confirm, then they are gone with an Undo; Cancel keeps everything', (t) async {
-      final (env, ids, _) = await open(t);
+      final (env, ids) = await open(t);
       await select(t, ids, ['Alpha', 'Charlie']);
       await t.tap(find.byKey(const Key('bulk-remove')));
       await io(t, rounds: 3);
@@ -97,37 +89,6 @@ void main() {
       expect(find.byKey(Key('book-${ids['Alpha']}')), findsOneWidget);
       await end(t);
     });
-
-    testWidgets('books with a cloud copy lose it too; the dialog says so', (t) async {
-      final (env, ids, cloud) = await open(t, syncedTitles: ['Bravo', 'Delta']);
-      await select(t, ids, ['Bravo', 'Alpha']);
-      await t.tap(find.byKey(const Key('bulk-remove')));
-      await io(t, rounds: 3);
-      expect(find.textContaining('1 of them has a cloud copy'), findsOneWidget);
-      await t.tap(find.byKey(const Key('bulk-remove-confirm')));
-      await io(t);
-      expect(removedTitles(await rows(t, env)), {'Bravo', 'Alpha'});
-      expect(cloud.files.keys, {ids['Delta']}, reason: 'only the removed book\'s cloud copy was deleted');
-      await end(t);
-    });
-
-    testWidgets('if a cloud copy cannot be deleted that book is kept and reported; the others are removed', (t) async {
-      final (env, ids, cloud) = await open(t, syncedTitles: ['Bravo']);
-      await select(t, ids, ['Alpha', 'Bravo', 'Charlie']);
-      await t.tap(find.byKey(const Key('bulk-remove')));
-      await io(t, rounds: 3);
-      cloud.failWith = 'offline'; // the first cloud call (Bravo's delete) fails
-      await t.tap(find.byKey(const Key('bulk-remove-confirm')));
-      await io(t);
-      expect(removedTitles(await rows(t, env)), {'Alpha', 'Charlie'});
-      expect(find.byKey(const Key('bulk-remove-failed')), findsOneWidget);
-      expect(find.textContaining('"Bravo"'), findsOneWidget);
-      expect(cloud.files.keys, {ids['Bravo']}, reason: 'nothing was deleted from the cloud for the kept book');
-      await t.tap(find.text('OK'));
-      await io(t, rounds: 3);
-      expect(find.byKey(Key('book-${ids['Bravo']}')), findsOneWidget);
-      await end(t);
-    });
   });
 
   group('drag to select', () {
@@ -144,7 +105,7 @@ void main() {
     }
 
     testWidgets('press and hold a book, slide over others: all of them are selected', (t) async {
-      final (_, ids, _) = await open(t);
+      final (_, ids) = await open(t);
       await tapLibraryMenu(t, 'library-select');
       await io(t, rounds: 3);
       // newest first: Delta, Charlie, Bravo, Alpha
@@ -156,7 +117,7 @@ void main() {
     });
 
     testWidgets('starting on a selected book deselects what you slide over', (t) async {
-      final (_, ids, _) = await open(t);
+      final (_, ids) = await open(t);
       await select(t, ids, ['Delta', 'Charlie', 'Bravo', 'Alpha']);
       expect(find.text('4 selected'), findsOneWidget);
       await hold(t, find.byKey(Key('book-${ids['Charlie']}')), find.byKey(Key('book-${ids['Alpha']}')));
@@ -166,7 +127,7 @@ void main() {
     });
 
     testWidgets('a plain tap still toggles one book (drag-select does not break taps)', (t) async {
-      final (_, ids, _) = await open(t);
+      final (_, ids) = await open(t);
       await select(t, ids, ['Bravo']);
       expect(find.text('1 selected'), findsOneWidget);
       await end(t);

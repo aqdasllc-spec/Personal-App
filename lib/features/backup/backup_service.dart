@@ -558,7 +558,11 @@ String mergePref(String? mine, String theirs) {
   if (mine == null || mine.isEmpty) return theirs;
   try {
     final a = jsonDecode(mine), b = jsonDecode(theirs);
-    if (a is Map && b is Map) return jsonEncode({...b, ...a});
+    // fasts to make up from before the log: the larger number, it was counted by hand
+    if (a is Map && b is Map) {
+      final x = a['_past'], y = b['_past'];
+      return jsonEncode({...b, ...a, if (x is num && y is num) '_past': x > y ? x : y});
+    }
     if (a is List && b is List) {
       String id(Object? x) => x is Map ? '${x['s']}:${x['a']}' : jsonEncode(x);
       final seen = {for (final x in a) id(x)};

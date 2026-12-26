@@ -1,5 +1,7 @@
 # 05 — Security, Backup & Privacy
 
+> **Since 1.10 the app has no account, no server and no cloud sync.** What this document says about them is the first plan, kept for its reasons.
+
 Reference standard: [OWASP MASVS](https://mas.owasp.org/MASVS/) (STORAGE, CRYPTO, AUTH, NETWORK, PLATFORM, CODE, RESILIENCE, PRIVACY). Target: **MASVS-L1 fully, L2 for STORAGE/CRYPTO/AUTH**; RESILIENCE (obfuscation, root detection) is *not* a goal — a personal app should not block users on rooted devices.
 
 ## 1. Assets

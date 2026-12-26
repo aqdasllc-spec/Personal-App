@@ -1,5 +1,7 @@
 # 06 — Roadmap & Testing
 
+> **Since 1.10 the app has no account, no server and no cloud sync.** What this document says about them is the first plan, kept for its reasons.
+
 ## 1. Phases (revised 2026-11-06 after the scope change)
 Sections: **Home, Library, Planner, Settings**. The tracker engine (old Phase 2) was built, tested and then **removed at the user's request**; its history is in git (`git log -- packages/tracker_engine`).
 

@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers.dart';
 import 'reader_settings_test.dart' show io;
 
-Future<(TestEnv, Map<String, BookRow>)> openLibrary(WidgetTester t, {Size size = const Size(390, 844), double scale = 1, String? savedView, bool noCloud = false, Map<String, (int, int)> books = const {'Alpha': (10, 0), 'Beta_Guide': (200, 50), 'Gamma': (100, 100)}}) async {
+Future<(TestEnv, Map<String, BookRow>)> openLibrary(WidgetTester t, {Size size = const Size(390, 844), double scale = 1, String? savedView, bool plainCovers = false, Map<String, (int, int)> books = const {'Alpha': (10, 0), 'Beta_Guide': (200, 50), 'Gamma': (100, 100)}}) async {
   t.view.devicePixelRatio = 1;
   t.view.physicalSize = size;
   t.platformDispatcher.textScaleFactorTestValue = scale;
@@ -16,8 +16,7 @@ Future<(TestEnv, Map<String, BookRow>)> openLibrary(WidgetTester t, {Size size =
   addTearDown(t.platformDispatcher.clearAllTestValues);
   final env = await TestEnv.create();
   addTearDown(env.db.close);
-  if (noCloud) env.auth.cloudAvailable = false;
-  if (noCloud) env.covers.bytes = null;
+  if (plainCovers) env.covers.bytes = null;
   final rows = <String, BookRow>{};
   await t.runAsync(() async {
     if (savedView != null) await env.store.setState('library_view', savedView);
@@ -60,7 +59,7 @@ void main() {
   });
 
   testWidgets('shelves: make one for a category, tick its books, open it, drag a book to another', (t) async {
-    final (env, rows) = await openLibrary(t, savedView: 'shelf', noCloud: true, size: const Size(390, 1100));
+    final (env, rows) = await openLibrary(t, savedView: 'shelf', plainCovers: true, size: const Size(390, 1100));
     expect(find.text('Not on a shelf'), findsOneWidget);
     expect(find.textContaining('Make a shelf for each kind'), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('shelves-new')));

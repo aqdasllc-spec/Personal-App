@@ -122,6 +122,8 @@ enum PrayerMethod {
 /// Everything the prayer times depend on. Stored on this device only.
 class PrayerSettings {
   const PrayerSettings({
+    this.sehri = false,
+    this.sehriBefore = 45,
     this.lat,
     this.lng,
     this.place = '',
@@ -163,6 +165,10 @@ class PrayerSettings {
   /// The second reminder's own sound ([PrayerTone.own]).
   final String? secondSound;
 
+  /// In Ramadan: an alarm this many minutes before Fajr, for sehri.
+  final bool sehri;
+  final int sehriBefore;
+
   /// Minutes added to (or taken from) each calculated time, to match the local mosque.
   final Map<Prayer, int> offsets;
 
@@ -180,7 +186,7 @@ class PrayerSettings {
   /// Minutes from the adhan to the second reminder: never at the adhan itself, even when the iqamah is very soon.
   int remindAfter(Prayer p) => (iqamahAfter(p) - iqamahBefore).clamp(1, 1 << 20);
 
-  bool get hasReminders => hasLocation && (alerts.isNotEmpty || (iqamahOn && Prayer.values.any((p) => p.isPrayer && !iqamahOff.contains(p))));
+  bool get hasReminders => hasLocation && (alerts.isNotEmpty || sehri || (iqamahOn && Prayer.values.any((p) => p.isPrayer && !iqamahOff.contains(p))));
   final PrayerTone secondTone;
 
   /// How often the second reminder sounds.
@@ -224,7 +230,11 @@ class PrayerSettings {
     String? secondWords,
     String? secondSound,
     Map<Prayer, int>? offsets,
+    bool? sehri,
+    int? sehriBefore,
   }) => PrayerSettings(
+    sehri: sehri ?? this.sehri,
+    sehriBefore: sehriBefore ?? this.sehriBefore,
     lat: lat ?? this.lat,
     lng: lng ?? this.lng,
     place: place ?? this.place,
@@ -279,6 +289,8 @@ class PrayerSettings {
     'words': secondWords,
     'secondSound': secondSound,
     'offsets': {for (final e in offsets.entries) e.key.name: e.value},
+    'sehri': sehri,
+    'sehriBefore': sehriBefore,
   });
 
   static PrayerSettings? decode(String raw) {
@@ -309,6 +321,8 @@ class PrayerSettings {
         place: (j['place'] as String?) ?? '',
         method: PrayerMethod.values.where((m) => m.name == j['method']).firstOrNull ?? PrayerMethod.karachi,
         hanafi: j['hanafi'] as bool? ?? true,
+        sehri: j['sehri'] as bool? ?? false,
+        sehriBefore: ((j['sehriBefore'] as num?) ?? 45).toInt().clamp(10, 180),
         hijriOffset: ((j['hijri'] as num?) ?? 0).toInt().clamp(-2, 2),
         alerts: alerts,
         tones: tones,
@@ -425,6 +439,21 @@ Reminder iqamahReminder(PrayerSettings s, Prayer p, DateTime at, {required int i
   );
 }
 
+/// Wakes its owner for sehri: the sound of Fajr's adhan, until it is stopped.
+Reminder sehriAlarm(PrayerSettings s, DateTime at, {required int id}) {
+  final t = s.toneOf(Prayer.fajr), tone = t == PrayerTone.own || t.asset != null ? t : PrayerTone.qanun;
+  return Reminder(
+    id: id,
+    at: at,
+    title: 'Sehri · سحری',
+    body: 'Fajr is in ${s.sehriBefore} minutes. · فجر میں ${s.sehriBefore} منٹ باقی ہیں۔',
+    payload: 'prayer-again:sehri',
+    tone: tone.name,
+    insistent: true,
+    sound: _soundOf(tone, s.sounds[Prayer.fajr]),
+  );
+}
+
 String? _soundOf(PrayerTone t, String? own) => t == PrayerTone.own ? own : t.asset;
 
 /// Texts that speak of one prayer come only with that prayer.
@@ -463,7 +492,11 @@ List<Reminder> prayerAlarms(PrayerSettings s, DateTime now, {int days = 7, DateT
     final date = DateTime(now.year, now.month, now.day + d);
     final day = prayerDay(s, date);
     final dayNo = DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
-    final base = prayerNotificationIds + (dayNo % 4000) * 16; // 16 ids a day: 0-5 at the time, 8-13 before iqamah
+    final base = prayerNotificationIds + (dayNo % 4000) * 16; // 16 ids a day: 0-5 at the time, 8-13 before iqamah, 6 sehri
+    if (s.sehri && hijriDate(date, s.hijriOffset).month == 9) {
+      final at = day.times[Prayer.fajr]!.subtract(Duration(minutes: s.sehriBefore));
+      if (at.isAfter(now)) out.add(sehriAlarm(s, at, id: base + 6));
+    }
     for (final p in Prayer.values.where((p) => p.isPrayer)) {
       final at = day.times[p]!;
       final short = shortUntil != null && at.isBefore(shortUntil);
@@ -586,7 +619,7 @@ DateTime openPrayerDay(PrayerSettings s, DateTime now) {
 
 /// Whether each prayer was prayed, day by day, and the qaza bank (missed prayers still to make up, with their dates).
 class PrayerLog {
-  const PrayerLog({this.days = const {}, this.pastOwed = const {}, this.madeUpOn = const {}, this.notAnswered = const {}, this.mulk = const {}, this.closedTo});
+  const PrayerLog({this.days = const {}, this.pastOwed = const {}, this.madeUpOn = const {}, this.notAnswered = const {}, this.mulk = const {}, this.masjid = const {}, this.closedTo});
 
   /// 'yyyy-mm-dd' -> prayer -> true (prayed) / false (missed).
   final Map<String, Map<Prayer, bool>> days;
@@ -597,6 +630,9 @@ class PrayerLog {
   /// 'yyyy-mm-dd:asr' of missed prayers: those made up since, and those that are here only because nobody answered.
   final Set<String> madeUpOn, notAnswered;
 
+  /// Of the prayed ones, those prayed at a masjid ('yyyy-mm-dd:asr').
+  final Set<String> masjid;
+
   /// Days on which Surah Al-Mulk was recited.
   final Set<String> mulk;
 
@@ -606,7 +642,8 @@ class PrayerLog {
   static String dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   static String _one(DateTime d, Prayer p) => '${dayKey(d)}:${p.name}';
 
-  PrayerLog _with({Map<String, Map<Prayer, bool>>? days, Map<Prayer, int>? pastOwed, Set<String>? madeUpOn, Set<String>? notAnswered, Set<String>? mulk, String? closedTo}) => PrayerLog(
+  PrayerLog _with({Map<String, Map<Prayer, bool>>? days, Map<Prayer, int>? pastOwed, Set<String>? madeUpOn, Set<String>? notAnswered, Set<String>? mulk, Set<String>? masjid, String? closedTo}) => PrayerLog(
+    masjid: masjid ?? this.masjid,
     days: days ?? this.days,
     pastOwed: pastOwed ?? this.pastOwed,
     madeUpOn: madeUpOn ?? this.madeUpOn,
@@ -618,6 +655,7 @@ class PrayerLog {
   bool? on(DateTime d, Prayer p) => days[dayKey(d)]?[p];
   bool isMadeUp(DateTime d, Prayer p) => madeUpOn.contains(_one(d, p));
   bool unanswered(DateTime d, Prayer p) => notAnswered.contains(_one(d, p));
+  bool atMasjid(DateTime d, Prayer p) => masjid.contains(_one(d, p));
   bool recitedMulk(DateTime d) => mulk.contains(dayKey(d));
 
   /// Marks [p] on [d] as prayed (true), missed (false) or not marked (null).
@@ -635,8 +673,11 @@ class PrayerLog {
     } else {
       all[k] = day;
     }
-    return _with(days: all, madeUpOn: {...madeUpOn}..remove(one), notAnswered: {...notAnswered}..remove(one));
+    return _with(days: all, madeUpOn: {...madeUpOn}..remove(one), notAnswered: {...notAnswered}..remove(one), masjid: prayed == true ? null : ({...masjid}..remove(one)));
   }
+
+  /// A prayed one was at a masjid, or not.
+  PrayerLog markMasjid(DateTime d, Prayer p, bool there) => on(d, p) != true ? this : _with(masjid: there ? {...masjid, _one(d, p)} : ({...masjid}..remove(_one(d, p))));
 
   PrayerLog markMulk(DateTime d, bool done) => _with(mulk: done ? {...mulk, dayKey(d)} : ({...mulk}..remove(dayKey(d))));
 
@@ -703,10 +744,10 @@ class PrayerLog {
     return n;
   }
 
-  /// 1 = prayed, 0 = missed, 2 = missed because not answered, 3 = missed and made up since.
+  /// 1 = prayed, 0 = missed, 2 = missed because not answered, 3 = missed and made up since, 4 = prayed at a masjid.
   String encode() => jsonEncode({
     for (final e in days.entries)
-      e.key: {for (final x in e.value.entries) x.key.name: x.value ? 1 : (madeUpOn.contains('${e.key}:${x.key.name}') ? 3 : (notAnswered.contains('${e.key}:${x.key.name}') ? 2 : 0))},
+      e.key: {for (final x in e.value.entries) x.key.name: x.value ? (masjid.contains('${e.key}:${x.key.name}') ? 4 : 1) : (madeUpOn.contains('${e.key}:${x.key.name}') ? 3 : (notAnswered.contains('${e.key}:${x.key.name}') ? 2 : 0))},
     '_past': {for (final e in pastOwed.entries) e.key.name: e.value},
     '_mulk': (mulk.toList()..sort()).reversed.take(400).toList(),
     '_closed': ?closedTo,
@@ -716,13 +757,14 @@ class PrayerLog {
     if (raw == null || raw.isEmpty) return const PrayerLog();
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
-      final days = <String, Map<Prayer, bool>>{}, made = <String>{}, silent = <String>{};
+      final days = <String, Map<Prayer, bool>>{}, made = <String>{}, silent = <String>{}, there = <String>{};
       for (final e in j.entries) {
         if (e.key.startsWith('_') || e.value is! Map) continue;
         final marks = _byPrayer(e.value, (v) => v is num ? v.toInt() : null);
-        days[e.key] = {for (final m in marks.entries) m.key: m.value == 1};
+        days[e.key] = {for (final m in marks.entries) m.key: m.value == 1 || m.value == 4};
         for (final m in marks.entries) {
           if (m.value == 3) made.add('${e.key}:${m.key.name}');
+          if (m.value == 4) there.add('${e.key}:${m.key.name}');
           if (m.value == 2) silent.add('${e.key}:${m.key.name}');
         }
       }
@@ -732,6 +774,7 @@ class PrayerLog {
         pastOwed: _byPrayer(j['_past'], count),
         madeUpOn: made,
         notAnswered: silent,
+        masjid: there,
         mulk: {for (final d in (j['_mulk'] as List?) ?? const []) '$d'},
         closedTo: j['_closed'] as String?,
       );

@@ -32,152 +32,11 @@ Color onBookColor(Color c) =>
     ? const Color(0xFFF6F2EA)
     : const Color(0xFF1F1B16);
 
-/// Height of the cloud status badge (1.5x the old dot).
-const double cloudBadgeHeight = 21;
-
-/// The cloud status badge: a rectangle across the top of the book, as wide as the book.
-/// red "Sync" = only on this device, rotating arrows = syncing, green "Synced" = a copy is in the cloud.
-/// Tap to change. On very narrow books it shows an icon instead of text.
-class CloudDot extends StatefulWidget {
-  const CloudDot({
-    super.key,
-    required this.book,
-    required this.busy,
-    required this.onTap,
-  });
-  final BookRow book;
-  final bool busy;
-  final VoidCallback onTap;
-  @override
-  State<CloudDot> createState() => _CloudDotState();
-}
-
-class _CloudDotState extends State<CloudDot>
-    with SingleTickerProviderStateMixin {
-  late final _spin = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.busy) _spin.repeat();
-  }
-
-  @override
-  void didUpdateWidget(CloudDot old) {
-    super.didUpdateWidget(old);
-    if (widget.busy && !_spin.isAnimating) _spin.repeat();
-    if (!widget.busy && _spin.isAnimating) _spin.stop();
-  }
-
-  @override
-  void dispose() {
-    _spin.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    final synced = widget.book.cloudState == 'synced';
-    final color = widget.busy ? c.brass : (synced ? c.ok : c.danger);
-    final label = widget.busy
-        ? 'Syncing'
-        : (synced
-              ? 'Synced to cloud. Tap to remove the cloud copy'
-              : 'Only on this device. Tap to sync to cloud');
-    return Semantics(
-      key: Key('cloud-dot-${widget.book.id}'),
-      container: true,
-      button: true,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        // while syncing, swallow the tap (otherwise it would fall through and open the book)
-        onTap: widget.busy ? () {} : widget.onTap,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final wide = box.maxWidth >= 44;
-            final Widget content;
-            if (widget.busy) {
-              content = Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RotationTransition(
-                    turns: _spin,
-                    child: const Icon(
-                      Icons.sync,
-                      size: 13,
-                      color: Colors.white,
-                    ),
-                  ),
-                  if (wide) const SizedBox(width: 3),
-                  if (wide) const _BadgeText('Syncing'),
-                ],
-              );
-            } else if (wide) {
-              content = _BadgeText(synced ? 'Synced' : 'Sync');
-            } else {
-              content = Icon(
-                synced ? Icons.cloud_done : Icons.cloud_upload,
-                size: 13,
-                color: Colors.white,
-              );
-            }
-            return Container(
-              height: cloudBadgeHeight,
-              width: double.infinity,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              decoration: BoxDecoration(
-                color: color,
-                border: const Border(
-                  bottom: BorderSide(color: Color(0x55FFFFFF)),
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x44000000),
-                    blurRadius: 2,
-                    offset: Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: FittedBox(fit: BoxFit.scaleDown, child: content),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _BadgeText extends StatelessWidget {
-  const _BadgeText(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    maxLines: 1,
-    style: const TextStyle(
-      color: Colors.white,
-      fontSize: 10,
-      fontWeight: FontWeight.w700,
-      letterSpacing: .3,
-    ),
-  );
-}
-
 /// A small cover-like tile (grid and list use it).
 class CoverTile extends ConsumerWidget {
-  const CoverTile({super.key, required this.book, this.size = 56, this.dot});
+  const CoverTile({super.key, required this.book, this.size = 56});
   final BookRow book;
   final double size;
-
-  /// Optional cloud status badge (across the top of the cover).
-  final Widget? dot;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -194,7 +53,7 @@ class CoverTile extends ConsumerWidget {
         fontWeight: FontWeight.w700,
       ),
     );
-    final tile = Container(
+    return Container(
       width: w,
       height: size,
       alignment: Alignment.center,
@@ -225,23 +84,6 @@ class CoverTile extends ConsumerWidget {
                 gaplessPlayback: true,
               ),
             ),
-    );
-    if (dot == null) return tile;
-    return Stack(
-      children: [
-        tile,
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: ClipRRect(
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(Radii.input),
-            ),
-            child: dot!,
-          ),
-        ),
-      ],
     );
   }
 }

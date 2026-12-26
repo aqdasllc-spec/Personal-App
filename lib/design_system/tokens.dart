@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Design tokens (docs/02_UI_UX_DESIGN.md §2). Values here are the single source of truth in code. The colours come in
-/// four schemes ([AppPalette]), each light and dark.
+/// two schemes ([AppPalette]), each light and dark.
 @immutable
 class AuraaqColors extends ThemeExtension<AuraaqColors> {
   const AuraaqColors({
@@ -82,36 +82,6 @@ enum AppPalette {
       danger: Color(0xFFE58A78), warn: Color(0xFFE0B060), ok: Color(0xFF7CC593), info: Color(0xFF7FB3E0),
     ),
     deep: DeepColors(top: Color(0xFF0B3B2D), bottom: Color(0xFF062519), gold: Color(0xFFE0B54A), goldLight: Color(0xFFF6E7A6), goldDeep: Color(0xFF7F6110), cream: Color(0xFFF8F1DC), creamMuted: Color(0xFFC9D8CC)),
-  ),
-  plum(
-    'Plum',
-    'The colours of the logo',
-    light: AuraaqColors(
-      bg: Color(0xFFFAF6F0), surface: Color(0xFFFFFFFF), surface2: Color(0xFFF2EBE3), border: Color(0xFFE7DDD3), text: Color(0xFF231A21), //
-      textMuted: Color(0xFF6B5E67), accent: Color(0xFF6A2459), accentSoft: Color(0xFFF3E4EE), onAccent: Color(0xFFFFFFFF), brass: Color(0xFF9A5B0C), //
-      danger: Color(0xFFB3402F), warn: Color(0xFF94600F), ok: Color(0xFF2F7447), info: Color(0xFF346C9C),
-    ),
-    dark: AuraaqColors(
-      bg: Color(0xFF141013), surface: Color(0xFF1E181C), surface2: Color(0xFF2A2227), border: Color(0xFF3A3036), text: Color(0xFFF5EEF1), //
-      textMuted: Color(0xFFB3A5AD), accent: Color(0xFFE8A6D3), accentSoft: Color(0xFF452339), onAccent: Color(0xFF2C0E23), brass: Color(0xFFF2B552), //
-      danger: Color(0xFFE58A78), warn: Color(0xFFE0B060), ok: Color(0xFF7CC593), info: Color(0xFF7FB3E0),
-    ),
-    deep: DeepColors(top: Color(0xFF3A1433), bottom: Color(0xFF220A1E), gold: Color(0xFFFFB547), goldLight: Color(0xFFFFE0AE), goldDeep: Color(0xFF8F560B), cream: Color(0xFFFFF4E3), creamMuted: Color(0xFFDCC7D3)),
-  ),
-  ink(
-    'Ink',
-    'Black, white and a touch of copper',
-    light: AuraaqColors(
-      bg: Color(0xFFF7F7F5), surface: Color(0xFFFFFFFF), surface2: Color(0xFFEDEDEA), border: Color(0xFFDEDEDA), text: Color(0xFF191919), //
-      textMuted: Color(0xFF62625E), accent: Color(0xFF2B2B2B), accentSoft: Color(0xFFE9E9E5), onAccent: Color(0xFFFFFFFF), brass: Color(0xFF8A5A1E), //
-      danger: Color(0xFFB3402F), warn: Color(0xFF94600F), ok: Color(0xFF2F7447), info: Color(0xFF346C9C),
-    ),
-    dark: AuraaqColors(
-      bg: Color(0xFF0F0F0F), surface: Color(0xFF191919), surface2: Color(0xFF242424), border: Color(0xFF353535), text: Color(0xFFF3F3F1), //
-      textMuted: Color(0xFFA9A9A5), accent: Color(0xFFF0EFEA), accentSoft: Color(0xFF333331), onAccent: Color(0xFF191919), brass: Color(0xFFD9B480), //
-      danger: Color(0xFFE58A78), warn: Color(0xFFE0B060), ok: Color(0xFF7CC593), info: Color(0xFF7FB3E0),
-    ),
-    deep: DeepColors(top: Color(0xFF242424), bottom: Color(0xFF121212), gold: Color(0xFFE3B478), goldLight: Color(0xFFF8E3C6), goldDeep: Color(0xFF7D5727), cream: Color(0xFFFAF7F1), creamMuted: Color(0xFFC9C6BF)),
   );
 
   const AppPalette(this.label, this.description, {required this.light, required this.dark, required this.deep});

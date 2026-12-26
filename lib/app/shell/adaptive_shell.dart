@@ -3,9 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../design_system/brand.dart';
-import '../../design_system/components.dart';
 import '../../design_system/tokens.dart';
-import '../providers.dart';
 import 'quran_button.dart';
 
 class _Dest {
@@ -56,17 +54,7 @@ class AdaptiveShell extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     final wc = WindowClass.of(width);
     final c = context.colors;
-    final idx = shell.currentIndex;
-
-    final top = _TopBar(compact: wc == WindowClass.compact);
-    final body = Column(
-      children: [
-        // the vault has its own header (it does not sync, so no sync sign either), and so has Home, which shows the
-        // sync sign only when there is something to know
-        if (idx != vaultBranch && idx != 0 && ref.read(authRepositoryProvider).cloudAvailable) top,
-        Expanded(child: shell),
-      ],
-    );
+    final body = shell;
 
     switch (wc) {
       case WindowClass.expanded:
@@ -234,33 +222,6 @@ class _SidebarItem extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _TopBar extends ConsumerWidget {
-  const _TopBar({required this.compact});
-  final bool compact;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.colors;
-    final status = ref.watch(syncControllerProvider);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.s16,
-        vertical: Space.s8,
-      ),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: c.border)),
-      ),
-      child: Row(
-        children: [
-          if (compact)
-            Text('Auraaq', style: Theme.of(context).textTheme.titleLarge),
-          const Spacer(),
-          if (ref.read(authRepositoryProvider).cloudAvailable) Flexible(child: SyncChip(phase: status.phase, pending: status.pending)),
-        ],
       ),
     );
   }

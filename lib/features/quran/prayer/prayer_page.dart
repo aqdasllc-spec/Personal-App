@@ -13,7 +13,10 @@ import 'day_check_page.dart';
 import 'islamic.dart';
 import 'islamic_dates_page.dart';
 import 'night.dart';
+import 'fasts.dart';
 import 'prayer.dart';
+import 'ramadan_page.dart';
+import 'record_page.dart';
 import 'masjid_quiet.dart';
 import 'masjid_quiet_page.dart';
 import 'namaz_texts_page.dart';
@@ -111,6 +114,20 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
                 return '$n of 5 answered${d == today ? ' today' : ' for yesterday'}';
               }(),
               onTap: () => _open(DayCheckPage(now: widget.now)),
+            ),
+            LinkRow(
+              key: const Key('record-open'),
+              icon: Icons.bar_chart,
+              title: 'Prayer record',
+              subtitle: 'Your month at a glance',
+              onTap: () => _open(PrayerRecordPage(now: widget.now)),
+            ),
+            LinkRow(
+              key: const Key('ramadan-open'),
+              icon: Icons.nightlight_outlined,
+              title: 'Ramadan',
+              subtitle: ramadanSummary(context, s, now, ref.watch(fastLogProvider)),
+              onTap: () => _open(RamadanPage(now: widget.now)),
             ),
             if (s.hasLocation)
               LinkRow(

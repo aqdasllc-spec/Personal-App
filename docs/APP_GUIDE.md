@@ -9,7 +9,7 @@ Everything works offline and without an account. To move to another phone, use S
 Home, Library, **قرآن** (the golden seal in the middle: the Quran opens as a book), Vault, Settings. The planner opens from Home: **Planner** on the Today card.
 
 ## Home
-- **Greeting** with today's date in both calendars, and a **search** button (all your books). A sync sign shows only when something is wrong.
+- **Greeting** with today's date in both calendars, and a **search** button (all your books).
 - **The amber line** (only when there is something to do; it shows the most urgent and how many more): late tasks, tasks due tomorrow, vault papers that ended or end soon, an old backup. Tap it for the list: *Done* ticks a task; vault papers are counted but not named until you unlock.
 - **Prayer card**: how long the prayer lasts (or how long until the next), counting down by the second, the sun on its way through the day, and the five prayers: tap a circle to mark it prayed, tap again to take it back. Tap the top for the Prayer times page.
 - **Today**: your tasks and events, and a box to add one. **Planner** opens the whole planner.
@@ -41,6 +41,8 @@ Home, Library, **قرآن** (the golden seal in the middle: the Quran opens as a
   - **My masjid bank** (a row on the Masjid page): all masjids you added, wherever they are. *Add a masjid from afar* takes its coordinates and a name; *Share my bank* makes a small file (names and places only) that family opens with *Add a bank file*; a masjid never comes in twice. The bank goes into the app's backup.
   - The list renews itself: GitHub makes it anew from the open maps on the 3rd of each month (`.github/workflows/masjids.yml`), and the phone fetches it at most once a month. The same file goes to everybody, so fetching it tells nobody where you are.
   - The list shows the masjids **within 500 m** of you, nearest first, ten at most, also those with only an Arabic name. The app carries a list itself (about 72,000 in Saudi Arabia, from the official list too, 9,900 in Pakistan (masjids only: no madrasas, imambargahs or shrines), where no official list with places is open and the census counts about 600,000, and 11,000 in the Emirates, Qatar, Kuwait, Bahrain and Oman), so it works without internet and nobody is told where you are. Elsewhere it asks OpenStreetMap and Photon, with your place rounded to about a kilometre. It is made from OpenStreetMap and Overture Maps (`tool/masjids/build.py`). No open map knows every masjid, and many have no name there: *I am at one now* adds the one you are standing at, with the name you give it. It needs *Location: Allow all the time*. A phone you had already made silent is left as it is.
+- **Ramadan** (a row on that page; in Ramadan also a line on Home's prayer card): a countdown to iftar, and at night to the end of sehri. *My fasts*: tap a day once for fasted, twice for not fasted; fasts not kept are counted until *Made one up*, and + adds one from before. *Wake me for sehri* rings 30 to 90 minutes before Fajr, only in Ramadan, until you stop it. The month follows the Hijri calendar with your moon-sighting adjustment. On the widget and the always-on screen Maghrib is called *Iftar* and Fajr *Sehri ends* in Ramadan.
+- **Prayer record** (a row on that page): a month with five bars for each day: tall and gold at a masjid, green prayed, hollow made up later, short and red missed. Tap a day to change it; the small mosque marks a prayer as prayed at a masjid. With *Quiet at the masjid* on, the phone marks that by itself.
 - **Islamic dates** (a row on that page): the next one with the days left, those after it, reminders the evening before (also for Monday and Thursday fasts and the white days), and the moon-sighting adjustment.
 - **Place and method** (the row with your city): your place, the calculation method (Karachi by default), Asr (Hanafi by default), and *Match my mosque* to move a time by minutes. Worked out on the phone; nothing is sent anywhere (only the *Masjid* page asks a map, in countries its own list does not cover).
 - **Qibla:** the small compass on Home and on Prayer times turns with the phone: turn until its red end points up and the ring is gold. Tap it for the large one: turn until the gold arc closes and the dial lights up; the phone may be held flat or upright. By day the dial also shows the **sun**: turn until it is at the top, and the real sun should be straight ahead. If it is not, tap **Set it by the sun**, point the phone at the sun and confirm; the compass is then corrected. On a phone without a compass, **Find it by the sun** shows the way. At night it says when the sun is back. If the compass is disturbed it says so.
@@ -58,9 +60,9 @@ Home, Library, **قرآن** (the golden seal in the middle: the Quran opens as a
   - **Para tab:** each para by name, where it starts and how many ayahs; **Listen** to the whole para (across surahs) or **download** it.
   - **Listen without internet** (download button in a surah): this surah or the whole Quran for the chosen reciter (about 0.8-2.4 GB depending on the reciter's quality); played from the phone by itself; stop, continue, delete. On Wi-Fi only by default: on mobile data it asks first (with the size) and pauses if Wi-Fi is lost.
   - **Ayah of the day each morning** (Quran settings): a notification at the time you choose.
-  - **Backups and sync** now include Quran bookmarks, khatm, hifz settings, your place, reciter, translation and all prayer settings and the prayer log. Everything except the recitation works offline; recitations stream from the internet.
+  - **Backups** include Quran bookmarks, khatm, hifz settings, your place, reciter, translation and all prayer settings and the prayer log. Everything except the recitation works offline; recitations stream from the internet.
 - **Today**: tasks due (tick them here), events, and a one-line box to add a task.
-- **Reading**: books you have started, Quran pages today, pages against your daily goal (tap *Goal* to change it) and your streak; the bars button shows the last 7 days. The small menu switches between *Recently read first* and *My order*. A page counts after a few seconds on it, once per day.
+- **Reading**: books you have started. The small menu switches between *Recently read first* and *My order*.
 - **Coming up**: the next 7 days.
 - Tap a book for a preview card; tap again to read.
 
@@ -81,7 +83,6 @@ The Library opens as a **desk**.
 - **Add a whole folder** (folder button): choose a folder and every PDF in it and its sub-folders is added after you confirm.
 - **Search**,  **Select several books** (checklist icon) to tag, move, favourite or remove many at once.
 - **Long-press / hover** a book for a preview (first page, progress, tags).
-- Cloud dot on a book: red = only on this device, green = also in your cloud (Sync / Unsync).
 - Removed books wait **30 days** in Settings → Storage → Recently removed.
 
 ## Reading (open a book)
@@ -115,7 +116,7 @@ The Library opens as a **desk**.
 - Events live on the same timeline.
 
 ## Vault
-Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. They are never synced and are not in Auraaq's normal backup.
+Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. They are not in Auraaq's normal backup.
 
 - **First time:** choose a passphrase, then write down the **recovery code**. If you lose both, nobody can open the vault.
 - **Opening:** fingerprint or passphrase. It locks a minute after you leave it (Vault settings: at once to 5 minutes). After 5 wrong tries you wait 30 minutes. Your phone may accept its own PIN instead of a fingerprint; switch *Open with fingerprint* off if others know that PIN.
@@ -135,21 +136,21 @@ Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. 
 A short list; each row opens its own page.
 
 - **App password**: a password for the whole app, with your fingerprint if you like. After 5 wrong tries it makes you wait. Forgot it? The phone's own screen lock lets you set a new one.
-- **Appearance and language**: the language of the ayah and hadith, and separately of the greeting and prayer card on Home; four colour schemes (Night, night blue and gold, the default; Emerald, Plum, Ink), and Auto, Light or Dark (Dark until you choose). Auto follows the phone. **Book animation**: when the app opens, and when you open or finish a book; tap to skip it, or switch it off here.
+- **Appearance and language**: the language of the ayah and hadith, and separately of the greeting and prayer card on Home; two colour schemes (Night, night blue and gold, the default; Emerald), and Auto, Light or Dark (Dark until you choose). Auto follows the phone. **Book animation**: when the app opens, and when you open or finish a book; tap to skip it, or switch it off here.
 - **My home**: mark where you live (*I am at home now*, or its coordinates), see it on the map, change or remove it. It stays on the phone and in your own backup file.
 - **In safar / In meeting** stand side by side under Prayer.
 - **Rotation** is under Appearance and language.
 - **More** holds Storage, Notifications, App updates and Help.
 - **Storage**: space used, recently removed books.
-- **Account and sync** (only in builds made with a cloud address; the published app has none, so nothing leaves the phone): with an account, tasks and events sync as before, and now also your **highlights, bookmarks, drawings, tag colours and saved views** (the PDFs themselves only when you press Sync on a book).
 - **Backup**: save everything (books, your desk, notes, highlights, drawings, tag colours, scanned-page text) to a file; restore it later. **Moving from Folio or Auraq:** make a backup in the old app, then restore that file in Auraaq; the vault has its own backup in Vault settings.
+  - **Back up every week** (Android): choose a folder once, with a password or without. When you open Auraaq and the last one is a week old, a new one is saved there and the newest two are kept. The row turns red if it did not work. The folder is on the phone, so copy a backup to a computer or your cloud now and then. The vault is not in it.
 - **Help**: replay the welcome tour, gesture cheat-sheet.
 
 ## App-icon shortcuts (Android)
 Press and hold the Auraaq icon: **Continue reading**, **Add a task**, **Planner: today**, **Library**.
 
 ---
-Not built yet: a Windows/macOS text-recogniser, syncing reading statistics, downloading recitations for offline listening, Quran bookmarks in sync.
+Not built yet: a Windows/macOS text-recogniser.
 
 ## App updates
 When a new version is out, Home shows **Update available** at the top. Tap it to read what is new, then **Download and install**. The first time, Android asks you to allow installs from this app: turn it on, go back and tap **Install**. Your books, papers and settings stay.

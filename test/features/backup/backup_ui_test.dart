@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:auraaq/app/app.dart';
+import 'package:auraaq/features/backup/auto_backup.dart';
 import 'package:auraaq/features/backup/backup_controller.dart';
 import 'package:auraaq/features/backup/backup_service.dart';
 import 'package:auraaq/features/library/data/library_repository.dart';
@@ -244,6 +245,56 @@ void main() {
   testWidgets('a fresh install has no nudge (nothing to lose yet)', (t) async {
     await open(t, start: 'Home');
     expect(find.textContaining('Time to make a backup'), findsNothing);
+    await end(t);
+  });
+
+  testWidgets('every week: chooses a folder, saves at once, again only after a week, says when it failed, and can be switched off', (t) async {
+    final (env, _) = await open(t, seed: seedData);
+    await scrollTo(t, const Key('backup-weekly'));
+    await t.tap(find.byKey(const Key('backup-weekly')));
+    await settleB(t);
+    await t.tap(find.byKey(const Key('backup-no-password')));
+    await settleB(t);
+    for (var i = 0; i < 40 && find.textContaining('Documents/Auraaq ·').evaluate().isEmpty; i++) {
+      await settleB(t);
+    }
+    expect(env.backupFolder.saved, hasLength(1));
+    expect(find.textContaining('Documents/Auraaq · the newest 2'), findsOneWidget);
+    final c = ProviderScope.containerOf(t.element(find.byType(BackupTiles))), auto = c.read(autoBackupProvider.notifier);
+    final now = DateTime.now();
+    await t.runAsync(() => auto.runIfDue(now: now.add(const Duration(days: 6))));
+    expect(env.backupFolder.saved, hasLength(1), reason: 'not yet a week');
+    await t.runAsync(() => auto.runIfDue(now: now.add(const Duration(days: 8))));
+    expect(env.backupFolder.saved, hasLength(2));
+    final good = c.read(autoBackupProvider).at;
+    env.backupFolder.broken = true;
+    await t.runAsync(auto.run);
+    await settleB(t);
+    expect(find.textContaining('The last try failed'), findsOneWidget);
+    expect(c.read(autoBackupProvider).at, good, reason: 'a failed one is not a backup');
+    env.backupFolder.chosen = null;
+    await t.runAsync(auto.run);
+    await settleB(t);
+    expect(find.textContaining('Choose it again'), findsOneWidget);
+    await scrollTo(t, const Key('backup-weekly'));
+    await t.tap(find.byKey(const Key('backup-weekly')));
+    await settleB(t);
+    expect(c.read(autoBackupProvider).on, isFalse);
+    await end(t);
+  });
+
+  testWidgets('every week: a password is kept in the safe store, and goes when it is switched off', (t) async {
+    final (env, _) = await open(t);
+    final auto = ProviderScope.containerOf(t.element(find.byType(BackupTiles))).read(autoBackupProvider.notifier);
+    await t.runAsync(() => auto.turnOn('long password'));
+    expect(env.backupFolder.saved, hasLength(1));
+    expect(await env.vaultKeys.read(AutoBackupController.passwordKey), 'long password');
+    expect(await t.runAsync(() => env.store.state(AutoBackupController.key)), isNot(contains('long password')));
+    await t.runAsync(auto.turnOff);
+    expect(await env.vaultKeys.read(AutoBackupController.passwordKey), isNull);
+    env.backupFolder.offer = null;
+    expect(await t.runAsync(() => auto.turnOn('')), isFalse, reason: 'went back without a folder');
+    await settleB(t);
     await end(t);
   });
 }

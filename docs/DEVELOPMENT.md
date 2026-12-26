@@ -3,14 +3,11 @@
 ## Toolchain
 - Flutter **3.47.9** / Dart **3.13.7** (pinned; required by pdfrx later). Install from https://docs.flutter.dev/get-started/install.
 - **Windows:** enable *Developer Mode* (symlinks) — needed once the PDF engine is added (Phase 4).
-- PostgreSQL client + server 16 for the database tests (`psql` on PATH).
 - Platform SDKs as usual: Xcode (iOS/macOS), Android SDK, Visual Studio (Windows desktop).
 
 ## Layout
 ```
 lib/            app (features, data, design_system, app shell)
-packages/sync_engine/   pure-Dart sync primitives + tests + tool/differential.dart (the tracker_engine package was removed)
-supabase/       migrations/ and tests/ (SQL)
 drift_schemas/  committed snapshot of every released local DB schema
 test/           app tests (data, features, app)
 spikes/         Phase 0 throwaway experiments (see spikes/RESULTS.md)
@@ -22,26 +19,12 @@ docs/ design/ architecture/
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs   # after editing Drift tables
 flutter analyze && flutter test                            # app
-(cd packages/sync_engine && dart analyze && dart test)     # sync engine
 ```
-
-## Database / server tests
-Needs a throwaway Postgres 16 (not a Supabase project):
-```bash
-export PGHOST=localhost PGPORT=5432 PGUSER=postgres PGPASSWORD=...
-supabase/tests/run.sh                                         # RLS + apply_changes assertions
-(cd packages/sync_engine && dart run tool/differential.dart 300)   # Dart reference == Postgres
-```
-`supabase/tests/00_stub_auth.sql` emulates `auth.uid()`/roles **for tests only**.
 
 ## Running the app
 ```bash
-flutter run -d <device>                       # local-only mode (no cloud)
-flutter run -d <device> \
-  --dart-define=SUPABASE_URL=https://<ref>.supabase.co \
-  --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable/anon key>
+flutter run -d <device>
 ```
-Apply `supabase/migrations/*.sql` to the project first. Never ship a service-role key.
 
 ## Changing the local schema
 1. Edit tables in `lib/data/local/app_database.dart`, bump `schemaVersion`.
@@ -49,26 +32,14 @@ Apply `supabase/migrations/*.sql` to the project first. Never ship a service-rol
 3. `dart run drift_dev schema generate drift_schemas/ test/generated_migrations/`
 4. Add the upgrade step in `migration.onUpgrade` and a `from N to M` test with seeded data.
 
-## Changing the sync rules
-The rule exists in **three** places that must agree: `packages/sync_engine/lib/src/resolve.dart`, the SQL in `supabase/migrations/*_sync_core.sql`, and (client apply) `lib/data/sync/synced_store.dart`. Change them together; `tool/differential.dart` and `supabase/tests` fail if the first two diverge.
-
-## Adding a synced table
-Add it to `lib/data/sync/synced_tables.dart` (field → column allow-list; `tasks` is the example) and to the `allowed_tbl` array in `apply_changes` (new migration), then write through `SyncedStore.setFields`. Never write synced columns directly.
+## Storing something new
+Planner items and settings are written through `SyncedStore.setFields` / `setState` (`lib/data/sync/`), never directly; the fields of each table are listed in `synced_tables.dart`. A setting that belongs in the backup goes into `syncedPrefKeys` there. The names come from the time the app had cloud sync; that, and the account, were removed after 1.9.0 (`git show 1840e74` still has them).
 
 ## Secrets
-Only the Supabase URL and publishable key are compiled into the app. Database encryption key lives in the OS secure store (`DatabaseKeyService`). Do not commit `.env` files or service-role keys.
+The app holds none. The database encryption key lives in the OS secure store (`DatabaseKeyService`). Do not commit keys or `.env` files.
 
 ## Testing rule: go through the real shell
 Widget tests that pump a screen inside a bare `MaterialApp` can hide navigation bugs (e.g. `Navigator.pop(outerContext)` in a dialog works there but pops the *page* inside the app's nested shell navigator → blank screen). Every dialog/sheet must pop with **its own** `dialogContext`, and each user flow needs at least one test that starts from `TestEnv.app` (the real router + shell) — see `test/app/phone_layout_test.dart`.
-
-
-## Cloud sync (Supabase)
-1. In the Supabase dashboard → SQL Editor, run each file in `supabase/migrations/` once, oldest first: `20261106000000_sync_core.sql` (creates the sync tables, row-level security and `apply_changes`), then `…07_cloud_books`, `…08_sync_more_tables`, `…09_sync_marks` and `…10_sync_prefs` (each later one only widens what syncs). If `sync_prefs` has not run yet, Quran and prayer settings simply wait on the phone (tried again once a day) while everything else syncs.
-2. Auth → Providers → Email: enabled. For a personal app, turn **Confirm email** off (otherwise sign-up needs a link that opens in a browser).
-3. Build with the project URL and the *publishable* key (never the secret/service-role key):
-   `flutter build apk --release --dart-define=SUPABASE_URL=https://<ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>`
-   Without these the app runs local-only. The key is deliberately not committed.
-4. Rules in the app: sync runs only when signed in; the first account to sync owns the device database, and a different account is refused rather than mixed in; "Local only" is remembered across restarts and can be left from Settings → Account → Sign in to sync.
 
 
 ## Android release APK (signing)
@@ -77,8 +48,7 @@ The repository is public, so the release signing key is **never committed**. The
 2. Bump the build number in `pubspec.yaml` (`version: 1.0.0+N`); Android refuses to install a lower number over a higher one.
 3. Build one arm64 APK (no `--split-per-abi`, so the version code is just N):
    ```bash
-   AURAAQ_KEY_PROPERTIES=~/auraaq-signing/key.properties flutter build apk --release --target-platform android-arm64 \
-     --dart-define=SUPABASE_URL=https://<ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<key>
+   AURAAQ_KEY_PROPERTIES=~/auraaq-signing/key.properties flutter build apk --release --target-platform android-arm64
    ```
    (`android/key.properties` also works; it is git-ignored.) Without a key file the release build falls back to the debug key, which will not update an installed copy.
    To try a build without the key, set `AURAAQ_PREVIEW=1`: it makes a separate app, "Auraaq Preview", that installs next to the real one and shares no data with it.

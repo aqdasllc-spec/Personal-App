@@ -37,7 +37,8 @@ void main() {
 
   test('the choice is read back; nonsense gives Night and the mode of the phone', () {
     expect(parseAppearance('midnight|dark'), (palette: AppPalette.midnight, mode: ThemeMode.dark));
-    expect(parseAppearance('plum|system').palette, AppPalette.plum, reason: 'a chosen scheme stays');
+    expect(parseAppearance('emerald|system').palette, AppPalette.emerald, reason: 'a chosen scheme stays');
+    expect(parseAppearance('plum|light'), (palette: AppPalette.midnight, mode: ThemeMode.light), reason: 'a scheme that is gone becomes Night; light stays');
     expect(parseAppearance(null), (palette: AppPalette.midnight, mode: ThemeMode.dark), reason: 'night blue and gold until something else is chosen');
     expect(parseAppearance('red|x'), (palette: AppPalette.midnight, mode: ThemeMode.system));
   });

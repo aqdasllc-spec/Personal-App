@@ -10,7 +10,7 @@ import '../domain_highlights.dart';
 import '../domain_tags.dart';
 import '../../../data/sync/synced_store.dart';
 import '../domain_ink.dart';
-import '../domain_reading_stats.dart';
+import '../domain_day.dart';
 import '../domain_ocr.dart';
 import 'ocr.dart';
 
@@ -46,8 +46,6 @@ class StorageReport {
     required this.bookBytes,
     required this.removedCount,
     required this.removedBytes,
-    required this.cloudCount,
-    required this.cloudBytes,
     required this.coverBytes,
     required this.largest,
   });
@@ -55,8 +53,6 @@ class StorageReport {
       bookBytes,
       removedCount,
       removedBytes,
-      cloudCount,
-      cloudBytes,
       coverBytes;
 
   /// The biggest books, largest first.
@@ -146,30 +142,6 @@ class LibraryRepository {
     }
     return ImportResult(ImportStatus.added, name, await book(id));
   }
-
-  /// Registers a PDF that was downloaded from the cloud into [directory] (already verified).
-  Future<void> addDownloaded({
-    required String id,
-    required String title,
-    required String author,
-    required int pages,
-    required int size,
-    required String sha256,
-  }) => _db
-      .into(_db.books)
-      .insert(
-        BooksCompanion.insert(
-          id: id,
-          addedAt: _now().millisecondsSinceEpoch,
-          title: Value(title),
-          author: Value(author),
-          fileName: Value('$title.pdf'),
-          pageCount: Value(pages),
-          sizeBytes: Value(size),
-          sha256: Value(sha256),
-          cloudState: const Value('synced'),
-        ),
-      );
 
   Future<BookRow?> book(String id) =>
       (_db.select(_db.books)..where((b) => b.id.equals(id))).getSingleOrNull();
@@ -317,12 +289,11 @@ class LibraryRepository {
         const BooksCompanion(deletedAt: Value(null)),
       );
 
-  /// What the library takes up on this device and in the cloud.
+  /// What the library takes up on this phone.
   Future<StorageReport> storageReport() async {
     final all = await _db.select(_db.books).get();
     final live = all.where((b) => b.deletedAt == null).toList();
     final removed = all.where((b) => b.deletedAt != null).toList();
-    final synced = live.where((b) => b.cloudState == 'synced').toList();
     var cover = 0;
     final coverDir = Directory(p.join(directory.path, 'covers'));
     if (await coverDir.exists()) {
@@ -337,8 +308,6 @@ class LibraryRepository {
       bookBytes: live.fold(0, (n, b) => n + b.sizeBytes),
       removedCount: removed.length,
       removedBytes: removed.fold(0, (n, b) => n + b.sizeBytes),
-      cloudCount: synced.length,
-      cloudBytes: synced.fold(0, (n, b) => n + b.sizeBytes),
       coverBytes: cover,
       largest: largest.take(5).toList(),
     );
@@ -449,7 +418,7 @@ class LibraryRepository {
     await setTextState(bookId, 'scanned');
   }
 
-  // ------------------------------------------------------- reading statistics
+  // ------------------------------------------------------- reading history (kept, not shown)
   /// Counts [page] of [bookId] as read today (once per day, however often it is shown).
   Future<void> markPageRead(String bookId, int page) => _db
       .into(_db.readPages)
@@ -465,18 +434,6 @@ class LibraryRepository {
     );
     _db.notifyUpdates({TableUpdate.onTable(_db.readTime, kind: UpdateKind.insert)});
   }
-
-  /// Pages and time per day (days with any reading), live.
-  Stream<List<DayStat>> watchReadingStats() => _db
-      .customSelect(
-        'SELECT d.day AS day, COALESCE(p.n, 0) AS pages, COALESCE(t.seconds, 0) AS seconds '
-        'FROM (SELECT day FROM read_pages UNION SELECT day FROM read_time) d '
-        'LEFT JOIN (SELECT day, COUNT(*) AS n FROM read_pages GROUP BY day) p ON p.day = d.day '
-        'LEFT JOIN read_time t ON t.day = d.day ORDER BY d.day',
-        readsFrom: {_db.readPages, _db.readTime},
-      )
-      .watch()
-      .map((rows) => [for (final r in rows) DayStat(r.read<String>('day'), r.read<int>('pages'), r.read<int>('seconds'))]);
 
   // ------------------------------------------------------------- pen drawings
   /// Saves the strokes of a page; an empty list removes the row.

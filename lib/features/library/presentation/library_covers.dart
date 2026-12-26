@@ -76,13 +76,12 @@ String bookLabel(BookRow b) {
 
 /// The books as covers: two or three beside each other on a phone, more on a wide screen.
 class CoversView extends StatelessWidget {
-  const CoversView({super.key, required this.books, required this.head, required this.onOpen, required this.onMenu, required this.dotOf, required this.selection});
+  const CoversView({super.key, required this.books, required this.head, required this.onOpen, required this.onMenu, required this.selection});
   final List<BookRow> books;
 
   /// Scrolls away with the books: the open book and the count.
   final List<Widget> head;
   final void Function(BookRow) onOpen, onMenu;
-  final Widget? Function(BookRow) dotOf;
   final Set<String>? selection;
 
   @override
@@ -104,7 +103,7 @@ class CoversView extends StatelessWidget {
               itemCount: books.length,
               itemBuilder: (context, i) {
                 final b = books[i];
-                return BookPeekTarget(book: b, onOpen: () => onOpen(b), onMore: () => onMenu(b), selected: selection?.contains(b.id), child: _Tile(book: b, width: w, onOpen: () => onOpen(b), dot: dotOf(b)));
+                return BookPeekTarget(book: b, onOpen: () => onOpen(b), onMore: () => onMenu(b), selected: selection?.contains(b.id), child: _Tile(book: b, width: w, onOpen: () => onOpen(b)));
               },
             ),
           ),
@@ -115,11 +114,10 @@ class CoversView extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.book, required this.width, required this.onOpen, this.dot});
+  const _Tile({required this.book, required this.width, required this.onOpen});
   final BookRow book;
   final double width;
   final VoidCallback onOpen;
-  final Widget? dot;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +126,7 @@ class _Tile extends StatelessWidget {
     return Semantics(
       button: true,
       label: bookLabel(book),
-      excludeSemantics: dot == null,
+      excludeSemantics: true,
       child: InkWell(
         key: Key('book-${book.id}'),
         borderRadius: BorderRadius.circular(Radii.input),
@@ -139,7 +137,6 @@ class _Tile extends StatelessWidget {
             Stack(
               children: [
                 BookFace(book: book, width: width),
-                if (dot != null) Positioned(top: 0, left: 0, right: 0, child: dot!),
                 if (book.favorite == 1)
                   Positioned(
                     right: 6,

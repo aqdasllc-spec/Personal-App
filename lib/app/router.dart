@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/auth/auth_repository.dart';
-import '../features/auth/sign_in_page.dart';
 import '../features/security/lock_screen.dart';
 import '../features/settings/settings_page.dart';
 import 'providers.dart';
@@ -30,7 +28,6 @@ import '../features/vault/presentation/vault_page.dart';
 import '../features/vault/presentation/vault_settings_page.dart';
 
 abstract final class Routes {
-  static const signIn = '/sign-in';
   static const locked = '/locked';
   static const home = '/home';
   static const library = '/library';
@@ -49,7 +46,6 @@ final _rootKey = GlobalKey<NavigatorState>();
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
-  ref.listen(sessionProvider, (_, _) => refresh.value++);
   ref.listen(appLockProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
@@ -59,21 +55,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refresh,
     redirect: (context, state) {
       final lock = ref.read(appLockProvider);
-      final session =
-          ref.read(sessionProvider).value ??
-          ref.read(authRepositoryProvider).current;
       final loc = state.matchedLocation;
       if (lock.enabled && lock.locked) {
         return loc == Routes.locked ? null : Routes.locked;
       }
-      if (session is SignedOutSession) {
-        return loc == Routes.signIn ? null : Routes.signIn;
-      }
-      if (loc == Routes.locked || loc == Routes.signIn) return Routes.home;
+      if (loc == Routes.locked) return Routes.home;
       return null;
     },
     routes: [
-      GoRoute(path: Routes.signIn, builder: (_, _) => const SignInPage()),
       GoRoute(path: Routes.locked, builder: (_, _) => const LockScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AdaptiveShell(shell: shell),

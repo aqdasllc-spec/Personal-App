@@ -7,9 +7,7 @@ import 'tokens.dart';
 
 const _covers = {
   AppPalette.emerald: (Color(0xFF12694F), Color(0xFF073B2C)),
-  AppPalette.plum: (Color(0xFF6A2459), Color(0xFF36102F)),
   AppPalette.midnight: (Color(0xFF24406E), Color(0xFF101D38)),
-  AppPalette.ink: (Color(0xFF3A3938), Color(0xFF191818)),
 };
 
 /// Text over the book's quiet background.

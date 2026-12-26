@@ -30,7 +30,6 @@ class ShelvesView extends StatelessWidget {
     required this.head,
     required this.onOpen,
     required this.onMenu,
-    required this.dotOf,
     required this.selection,
     required this.onShelf,
     required this.onShelfMenu,
@@ -44,7 +43,6 @@ class ShelvesView extends StatelessWidget {
   final bool noShelves;
   final List<Widget> head;
   final void Function(BookRow) onOpen, onMenu;
-  final Widget? Function(BookRow) dotOf;
   final Set<String>? selection;
 
   /// Null: the books on no shelf.
@@ -164,7 +162,7 @@ class ShelvesView extends StatelessWidget {
                   onOpen: () => onOpen(b),
                   onMore: () => onMenu(b),
                   selected: selection?.contains(b.id),
-                  child: _Standing(book: b, width: _w, onOpen: () => onOpen(b), dot: dotOf(b)),
+                  child: _Standing(book: b, width: _w, onOpen: () => onOpen(b)),
                 ),
               );
             },
@@ -177,11 +175,10 @@ class ShelvesView extends StatelessWidget {
 
 /// A book standing on its shelf, its title on the edge below.
 class _Standing extends StatelessWidget {
-  const _Standing({required this.book, required this.width, required this.onOpen, this.dot});
+  const _Standing({required this.book, required this.width, required this.onOpen});
   final BookRow book;
   final double width;
   final VoidCallback onOpen;
-  final Widget? dot;
 
   @override
   Widget build(BuildContext context) {
@@ -190,7 +187,7 @@ class _Standing extends StatelessWidget {
     return Semantics(
       button: true,
       label: bookLabel(book),
-      excludeSemantics: dot == null,
+      excludeSemantics: true,
       child: InkWell(
         key: Key('book-${book.id}'),
         onTap: onOpen,
@@ -200,7 +197,6 @@ class _Standing extends StatelessWidget {
             Stack(
               children: [
                 BookFace(book: book, width: width),
-                if (dot != null) Positioned(top: 0, left: 0, right: 0, child: dot!),
                 if (p > 0) Positioned(left: 0, right: 0, bottom: 0, child: LinearProgressIndicator(value: done ? 1 : p, minHeight: 4, color: done ? c.brass : c.accent, backgroundColor: c.surface)),
                 if (book.favorite == 1)
                   Positioned(

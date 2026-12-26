@@ -14,9 +14,8 @@ typedef FieldHook = Future<void> Function(
   int wallMs,
 );
 
-/// Registry of tables that take part in sync and how each synced field maps to local storage.
-/// Field and column names are allow-listed here, so they can be interpolated into SQL safely.
-/// The server-side allow-list lives in `apply_changes` (supabase/migrations).
+/// The tables written through [SyncedStore] and how each field maps to its column. Names are allow-listed here, so
+/// they can be put into SQL safely.
 class SyncedTable {
   const SyncedTable(
     this.name,
@@ -32,7 +31,7 @@ class SyncedTable {
   /// Replaces the generic column write (for tables that need derived columns).
   final FieldHook? custom;
 
-  /// Runs after a field was applied (local edit or remote change).
+  /// Runs after a field was written.
   final FieldHook? afterApply;
 }
 
@@ -66,7 +65,7 @@ final Map<String, SyncedTable> syncedTables = {
   }),
 };
 
-// ---- small things that sync like rows but are stored elsewhere (a setting, or a table with its own key) ----
+// ---- small things that are written like rows but stored elsewhere (a setting, or a table with its own key) ----
 
 Future<String?> _state(AppDatabase db, String key) async =>
     (await (db.select(db.syncState)..where((t) => t.key.equals(key))).getSingleOrNull())?.value;
@@ -184,8 +183,7 @@ Future<void> _writeHighlight(AppDatabase db, String id, String field, Object? va
   }
 }
 
-/// Settings that follow you to your other devices (and into backups): one synced row per setting
-/// (row id = the setting's key), field `value` = its text. Everything else in `sync_state` stays on this device.
+/// Settings that go into a backup.
 const syncedPrefKeys = {
   'quran_daily_lang',
   'home_lang',
@@ -203,16 +201,11 @@ const syncedPrefKeys = {
   'adhkar_done',
   'prayer_settings',
   'prayer_log',
+  'fast_log',
   'my_home',
 };
 
-Future<void> _writePref(AppDatabase db, String key, String field, Object? value, int wallMs) async {
-  if (!syncedPrefKeys.contains(key)) return; // never let a remote change touch device-only state
-  await _putState(db, key, value is String ? value : '');
-}
-
 final Map<String, SyncedTable> _more = {
-  'prefs': const SyncedTable('prefs', {'value': 'value'}, custom: _writePref),
   'highlights': const SyncedTable('highlights', {'body': 'body', 'color': 'color', 'note': 'note', 'gone': 'gone'}, custom: _writeHighlight),
   'bookmarks': const SyncedTable('bookmarks', {'mark': 'mark'}, custom: _writeBookmark),
   'tag_colors': const SyncedTable('tag_colors', {'color': 'color'}, custom: _writeTagColor),

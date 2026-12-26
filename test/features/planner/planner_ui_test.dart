@@ -344,6 +344,8 @@ void main() {
     testWidgets('editing a task changes only what you touched', (t) async {
       final (env, _) = await openPlanner(t, seed: (r) async => r.saveTask(TaskInput(title: 'Draft', due: d(2026, 11, 6), notes: 'keep me')).then((_) {}));
       final id = (await dbTasks(t, env)).single.id;
+      final written = <String>[];
+      env.store.onWrite = (_, _, field) => written.add(field);
       await t.tap(find.byKey(Key('task-$id')));
       await settleP(t);
       expect(find.text('Edit task'), findsOneWidget);
@@ -354,8 +356,7 @@ void main() {
       await settleP(t);
       final row = (await dbTasks(t, env)).single;
       expect((row.title, row.priority, row.notes), ('Draft v2', 'high', 'keep me'));
-      final outbox = (await t.runAsync(() => env.db.select(env.db.syncOutbox).get()))!;
-      expect(outbox.where((o) => o.field == 'notes').length, 1, reason: 'notes were written once at creation and not re-sent');
+      expect(written, isNot(contains('notes')), reason: 'only what changed is written');
       await dispose(t);
     });
 
@@ -368,9 +369,11 @@ void main() {
       await t.tap(find.text('New task'));
       await settleP(t);
       await t.enterText(find.byKey(const Key('title')), 'Call mum');
+      FocusManager.instance.primaryFocus?.unfocus(); // or the form scrolls back to the title
+      await settleP(t);
       await t.scrollUntilVisible(find.byKey(const Key('reminder')), 200, scrollable: editorScroll());
-      await t.drag(editorScroll(), const Offset(0, -150)); // bring it away from the bottom edge
-      await t.pump();
+      await Scrollable.ensureVisible(t.element(find.byKey(const Key('reminder'))), alignment: .5); // clear of the bar at the bottom
+      await settleP(t); // a list still moving takes no taps
       await t.tap(find.byKey(const Key('reminder')));
       await settleP(t);
       await t.tap(find.text('At the time').last);

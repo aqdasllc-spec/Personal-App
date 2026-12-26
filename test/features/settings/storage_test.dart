@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:auraaq/data/local/app_database.dart';
 import 'package:auraaq/data/local/database_opener.dart';
-import 'package:auraaq/features/auth/auth_repository.dart';
 import 'package:auraaq/features/library/data/library_repository.dart';
 import 'package:auraaq/features/library/domain_format.dart';
 
@@ -48,13 +47,11 @@ void main() {
       src.deleteSync(recursive: true);
     });
 
-    test('totals, cloud copies, removed-but-not-purged, covers, and the largest first', () async {
+    test('totals, removed-but-not-purged, covers, and the largest first', () async {
       final big = (await repo.importPdf(fakePdf(src, 'big.pdf', 5000, pages: 1).path)).book!;
       final mid = (await repo.importPdf(fakePdf(src, 'mid.pdf', 3000, pages: 2).path)).book!;
-      final small = (await repo.importPdf(fakePdf(src, 'small.pdf', 1000, pages: 3).path)).book!;
+      (await repo.importPdf(fakePdf(src, 'small.pdf', 1000, pages: 3).path)).book!;
       final gone = (await repo.importPdf(fakePdf(src, 'gone.pdf', 2000, pages: 4).path)).book!;
-      await (db.update(db.books)..where((b) => b.id.equals(big.id))).write(const BooksCompanion(cloudState: Value('synced')));
-      await (db.update(db.books)..where((b) => b.id.equals(small.id))).write(const BooksCompanion(cloudState: Value('synced')));
       await repo.remove(gone.id);
       Directory('${lib.path}/covers').createSync();
       File('${lib.path}/covers/${big.id}.png').writeAsBytesSync(List.filled(700, 1));
@@ -62,7 +59,6 @@ void main() {
 
       final r = await repo.storageReport();
       expect((r.bookCount, r.bookBytes), (3, 9000), reason: 'removed books are not part of the library');
-      expect((r.cloudCount, r.cloudBytes), (2, 6000));
       expect((r.removedCount, r.removedBytes), (1, 2000));
       expect(r.coverBytes, 1000);
       expect(r.largest.map((b) => b.title).toList(), ['big', 'mid', 'small']);
@@ -89,7 +85,7 @@ void main() {
 
     test('an empty library reports zeros', () async {
       final r = await repo.storageReport();
-      expect((r.bookCount, r.bookBytes, r.cloudCount, r.removedCount, r.coverBytes), (0, 0, 0, 0, 0));
+      expect((r.bookCount, r.bookBytes, r.removedCount, r.coverBytes), (0, 0, 0, 0));
       expect(r.largest, isEmpty);
     });
   });
@@ -105,14 +101,12 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
     }
 
-    Future<(TestEnv, FakeCloudBooks?)> open(WidgetTester t, {bool cloud = true, bool agedBin = false}) async {
+    Future<TestEnv> open(WidgetTester t, {bool agedBin = false}) async {
       t.view.physicalSize = const Size(411, 890);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
-      final env = await TestEnv.create(session: const SignedInSession(userId: 'u', email: 'a@b.co'));
+      final env = await TestEnv.create();
       addTearDown(env.db.close);
-      final fake = cloud ? FakeCloudBooks() : null;
-      env.cloud = fake;
       await t.runAsync(() async {
         final src = Directory.systemTemp.createTempSync('src');
         final repo = LibraryRepository(env.db, directory: env.libraryDir, inspector: FakePdfInspector());
@@ -121,10 +115,6 @@ void main() {
         for (final e in sizes.entries) {
           final b = (await repo.importPdf(fakePdf(src, '${e.key}.pdf', e.value, pages: p++).path)).book!;
           await repo.updateDetails(b.id, title: e.key);
-          if (e.key != 'Small' && fake != null) {
-            fake.files[b.id] = [1];
-            await (env.db.update(env.db.books)..where((x) => x.id.equals(b.id))).write(const BooksCompanion(cloudState: Value('synced')));
-          }
         }
         final removed = (await repo.importPdf(fakePdf(src, 'Old.pdf', 4096, pages: 9).path)).book!;
         await repo.remove(removed.id);
@@ -147,16 +137,12 @@ void main() {
       await io(t, rounds: 15); // the storage figures are read from disk (real time) once the section is on screen
       await t.drag(find.byType(Scrollable).first, const Offset(0, -120));
       await io(t, rounds: 4);
-      return (env, fake);
+      return env;
     }
 
-    testWidgets('shows phone use, cloud use with a meter, covers, removed books and the largest books', (t) async {
-      final (_, cloud) = await open(t);
-      expect(cloud, isNotNull);
+    testWidgets('shows phone use, covers, removed books and the largest books', (t) async {
+      await open(t);
       expect(find.textContaining('3 books ·'), findsOneWidget);
-      expect(find.textContaining('2 books ·'), findsOneWidget, reason: 'two books have a cloud copy');
-      expect(find.textContaining('free plan'), findsOneWidget);
-      expect(find.byKey(const Key('storage-cloud-meter')), findsOneWidget);
       expect(find.textContaining('2 KB · first pages'), findsOneWidget);
       expect(find.textContaining('1 book · 4 KB · kept 30 days'), findsOneWidget, reason: 'the removed book waiting in the bin');
       await t.pumpWidget(const SizedBox());
@@ -164,7 +150,7 @@ void main() {
     });
 
     testWidgets('Clear covers frees the cache', (t) async {
-      final (env, _) = await open(t);
+      final env = await open(t);
       await t.tap(find.byKey(const Key('storage-clear-covers')));
       await io(t);
       expect(find.text('Freed 2 KB.'), findsOneWidget);
@@ -178,7 +164,7 @@ void main() {
     });
 
     testWidgets('Recently removed: shows days left; Restore brings the book back; Delete for good asks first; Empty bin clears', (t) async {
-      final (env, _) = await open(t, agedBin: true);
+      final env = await open(t, agedBin: true);
       await io(t, rounds: 15);
       await t.ensureVisible(find.byKey(const Key('storage-review')));
       await t.pump();
@@ -214,7 +200,7 @@ void main() {
     });
 
     testWidgets('Empty bin deletes everything in it after a confirmation', (t) async {
-      final (env, _) = await open(t);
+      final env = await open(t);
       await io(t, rounds: 15);
       await t.ensureVisible(find.byKey(const Key('storage-review')));
       await t.pump();
@@ -227,38 +213,6 @@ void main() {
       await io(t, rounds: 8);
       expect((await t.runAsync(() => env.db.select(env.db.books).get()))!.where((b) => b.deletedAt != null), isEmpty);
       expect(find.text('Deleted 1 book for good.'), findsOneWidget);
-      await t.pumpWidget(const SizedBox());
-      await t.pump(const Duration(seconds: 1));
-    });
-
-    testWidgets('Remove all cloud copies: asks first, deletes them from the cloud, books stay on the phone', (t) async {
-      final (env, cloud) = await open(t);
-      await t.ensureVisible(find.byKey(const Key('storage-unsync-all')));
-      await t.pump();
-      await t.tap(find.byKey(const Key('storage-unsync-all')));
-      await io(t, rounds: 3);
-      expect(find.text('Remove all cloud copies?'), findsOneWidget);
-      await t.tap(find.text('Cancel'));
-      await io(t, rounds: 3);
-      expect(cloud!.files.length, 2);
-
-      await t.tap(find.byKey(const Key('storage-unsync-all')));
-      await io(t, rounds: 3);
-      await t.tap(find.byKey(const Key('storage-unsync-confirm')));
-      await io(t, rounds: 12);
-      expect(cloud.files, isEmpty);
-      final rows = (await t.runAsync(() => env.db.select(env.db.books).get()))!.where((b) => b.deletedAt == null);
-      expect(rows.every((b) => b.cloudState == 'local'), isTrue);
-      expect(rows.length, 3);
-      expect(find.text('Removed 2 cloud copies.'), findsOneWidget);
-      await t.pumpWidget(const SizedBox());
-      await t.pump(const Duration(seconds: 1));
-    });
-
-    testWidgets('in a build without cloud sync there is no cloud line', (t) async {
-      await open(t, cloud: false);
-      expect(find.byKey(const Key('storage-cloud')), findsNothing);
-      expect(find.byKey(const Key('storage-device')), findsOneWidget);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 1));
     });
