@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 import 'package:auraaq/app/app.dart';
 import 'package:auraaq/app/router.dart';
 import 'package:auraaq/design_system/theme.dart';
+import 'package:auraaq/design_system/tokens.dart' show AppPalette;
 import 'package:auraaq/features/quran/prayer/battery.dart';
 import 'package:auraaq/features/quran/prayer/prayer_page.dart';
 import 'package:auraaq/features/quran/prayer/prayer_providers.dart';
@@ -15,6 +17,7 @@ import 'package:go_router/go_router.dart';
 import '../../helpers.dart';
 import 'package:auraaq/features/quran/prayer/day_check_page.dart';
 import 'package:auraaq/features/quran/prayer/prayer.dart';
+import 'package:auraaq/features/quran/prayer/islamic.dart' show askIdOf;
 import 'package:auraaq/features/quran/prayer/qibla_page.dart';
 
 void main() {
@@ -138,21 +141,37 @@ void main() {
     expect(extraTimes(lahore, DateTime(2027, 2, 20)).ramadan, isTrue);
   });
 
-  test('home-screen widget: the coming prayers are sent as "time|English|Urdu" lines whenever reminders are set', () async {
-    expect(widgetLines([(at: DateTime.fromMillisecondsSinceEpoch(1000), english: 'Salat-ul-Asr', urdu: 'نمازِ عصر')]), '1000|Salat-ul-Asr|نمازِ عصر');
+  test('home-screen widget: it is sent the days, the marks and the colours, and its ticks go into the log', () async {
     final env = await TestEnv.create();
     addTearDown(env.db.close);
-    final sent = <String>[];
-    final c = ProviderContainer(overrides: [...env.overrides, prayerWidgetUpdaterProvider.overrideWithValue((l) async => sent.add(l))]);
+    final sent = <Map<String, dynamic>>[];
+    final c = ProviderContainer(
+      overrides: [
+        ...env.overrides,
+        prayerWidgetUpdaterProvider.overrideWithValue((d) async => sent.add(jsonDecode(d) as Map<String, dynamic>)),
+      ],
+    );
     addTearDown(c.dispose);
     c.read(prayerSettingsProvider.notifier).set(lahore);
-    await pumpEventQueue();
-    final lines = sent.last.split('\n');
-    expect(lines.length, greaterThanOrEqualTo(5 * 21));
-    final first = lines.first.split('|');
-    expect(DateTime.fromMillisecondsSinceEpoch(int.parse(first[0])).isAfter(DateTime.now()), isTrue);
-    expect(first[1], startsWith('Salat-ul-'));
-    expect(lines.any((l) => l.contains('Sunrise')), isFalse);
+    await pumpEventQueue(times: 200);
+    final now = DateTime.now(), today = PrayerLog.dayKey(now);
+    final day = (sent.last['days'] as Map)[today] as Map;
+    expect((sent.last['days'] as Map).length, prayerScheduleDays + 1);
+    expect(day['t'], [for (final p in Prayer.values) prayerDay(lahore, now).times[p]!.millisecondsSinceEpoch]);
+    expect(day['ask'], [for (final p in Prayer.values.where((p) => p.isPrayer)) askIdOf(now, p)]);
+    expect(sent.last['scheme'], AppPalette.active.name);
+    expect(sent.last['log'], isEmpty);
+
+    env.answers.add(('prayed', 'check:fajr:$today'));
+    expect(await c.read(applyPrayerAnswersProvider)(), 1);
+    await pumpEventQueue(times: 200);
+    expect(c.read(prayerLogProvider).on(now, Prayer.fajr), isTrue);
+    expect((sent.last['log'] as Map)[today], {'fajr': true});
+    env.answers.add(('clear', 'check:fajr:$today'));
+    await c.read(applyPrayerAnswersProvider)();
+    expect(c.read(prayerLogProvider).on(now, Prayer.fajr), isNull);
+    await pumpEventQueue(times: 200); // the saving is done before the database closes
+    expect((sent.last['log'] as Map), isEmpty);
   });
 
   group('qaza bank by date', () {

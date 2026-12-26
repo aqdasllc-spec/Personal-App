@@ -10,7 +10,7 @@ import '../features/library/application/book_sync.dart';
 import 'appearance.dart';
 import 'book_show.dart';
 import 'providers.dart';
-import '../features/quran/prayer/prayer_providers.dart' show applyPrayerAnswersProvider;
+import '../features/quran/prayer/prayer_providers.dart' show applyPrayerAnswersProvider, prayerWidgetProvider;
 import '../features/quran/prayer/masjid_quiet.dart';
 import '../features/quran/prayer/prayer_ringer.dart';
 import '../features/quran/prayer/ringing_overlay.dart';
@@ -93,6 +93,7 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
       }
     });
     final look = ref.watch(appearanceProvider);
+    ref.listen(appearanceProvider, (_, _) => ref.read(prayerWidgetProvider)()); // the widget wears the same colours
     return MaterialApp.router(
       title: 'Auraaq',
       debugShowCheckedModeBanner: false,

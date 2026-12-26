@@ -28,6 +28,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // the widget's tests draw its real layout
+    testOptions { unitTests { isIncludeAndroidResources = true } }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "app.auraaq"
@@ -80,3 +83,6 @@ dependencies {
 flutter {
     source = "../.."
 }
+
+// Flutter copies its assets into the same folder, which Gradle wants to be told
+tasks.configureEach { if (name.startsWith("package") && name.endsWith("UnitTestForUnitTest")) dependsOn(tasks.matching { it.name == "copyFlutterAssetsDebug" }) }

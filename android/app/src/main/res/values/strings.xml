@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="prayer_widget_description">The next prayer and how long until it</string>
+    <string name="prayer_widget_description">The time left, the sun on its way, and today\'s five prayers to tick</string>
 </resources>

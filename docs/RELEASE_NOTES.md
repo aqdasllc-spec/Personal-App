@@ -4,6 +4,7 @@ Shown to users under "What's new" when they update. One `## version` per release
 
 ## 1.7.4
 
+- New home-screen widget like the prayer card on Home: live time left, the sun graph and today's five prayers to tick, without opening the app
 - Fixed: Auraaq could stay on its logo and not open, after "Prayed" or "Missed" was tapped on a reminder while the app was closed
 - Masjid: the sound comes back about when you leave the circle you chose (100 m), no longer only well beyond 150 m
 - Dark colours: the bar with the phone's buttons is dark too

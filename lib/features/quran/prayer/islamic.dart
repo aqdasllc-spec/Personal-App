@@ -253,6 +253,9 @@ List<Reminder> prayedChecks(PrayerSettings p, IslamicSettings s, DateTime now, {
 
 String dayKeyOf(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+/// The id of the question "Did you pray?" for [p] on [day].
+int askIdOf(DateTime day, Prayer p) => _id(1, day, p.index);
+
 /// The year's Islamic dates, by the Hijri date (Umm al-Qura, moved by the moon-sighting adjustment).
 enum IslamicDay {
   newYear(1, 1, 'Islamic New Year', 'اسلامی نیا سال', false),

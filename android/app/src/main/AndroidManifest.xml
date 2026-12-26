@@ -32,7 +32,7 @@
          opened elsewhere without its key. Auraaq has its own backups. -->
     <application
         android:label="${appLabel}"
-        android:name="${applicationName}"
+        android:name=".AuraaqApp"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:fullBackupContent="false"
@@ -71,7 +71,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
-        <receiver android:name=".PrayerWidget" android:exported="false" android:label="Auraaq · next prayer">
+        <receiver android:name=".PrayerWidget" android:exported="false" android:label="Auraaq · prayers to tick">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.TIME_SET" />

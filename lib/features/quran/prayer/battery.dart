@@ -54,14 +54,24 @@ final batteryPortProvider = Provider<BatteryPort>((_) => AndroidBattery());
 /// Re-read after coming back from the settings screen.
 final batteryUnrestrictedProvider = FutureProvider.autoDispose<bool?>((ref) => ref.watch(batteryPortProvider).isUnrestricted());
 
-/// What the home-screen widget is given: one line per coming prayer, "epochMillis|English|Urdu".
-String widgetLines(List<({DateTime at, String english, String urdu})> times) =>
-    [for (final t in times) '${t.at.millisecondsSinceEpoch}|${t.english.replaceAll('|', ' ')}|${t.urdu.replaceAll('|', ' ')}'].join('\n');
-
-/// Sends the coming prayer times to the Android home-screen widget (nothing elsewhere).
-final prayerWidgetUpdaterProvider = Provider<Future<void> Function(String lines)>((_) => (lines) async {
+/// Sends the Android home-screen widget what it shows (nothing elsewhere).
+final prayerWidgetUpdaterProvider = Provider<Future<void> Function(String data)>((_) => (data) async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
   try {
-    await const MethodChannel('auraaq/battery').invokeMethod<bool>('widget', {'lines': lines});
+    await const MethodChannel('auraaq/battery').invokeMethod<bool>('widget', {'data': data});
   } catch (_) {}
 });
+
+/// The ticks made on the widget since the last time, as (prayed or clear, "check:asr:2026-12-26").
+Future<List<(String, String)>> takeWidgetTicks() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return const [];
+  try {
+    final all = await const MethodChannel('auraaq/battery').invokeListMethod<String>('widgetTicks') ?? const <String>[];
+    return [
+      for (final e in all)
+        if (e.indexOf('|') case final i when i > 0) (e.substring(0, i), e.substring(i + 1)),
+    ];
+  } catch (_) {
+    return const [];
+  }
+}

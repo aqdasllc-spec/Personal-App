@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../app/providers.dart';
+import '../../../design_system/tokens.dart' show AppPalette;
 import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
 import '../../planner/domain/reminders.dart';
 import 'battery.dart';
@@ -14,6 +15,49 @@ import 'prayer.dart';
 import 'prayer_ringer.dart';
 import 'islamic.dart';
 import '../../planner/data/notification_answers.dart' show takeNotificationAnswers;
+
+/// What the home-screen widget is given: the days from [now] on (times of Fajr, sunrise, Dhuhr, Asr, Maghrib and Isha,
+/// and the ids of "Did you pray?"), what is marked today, and the colours of the prayer card.
+String prayerWidgetData(PrayerSettings s, PrayerLog log, AppPalette palette, DateTime now) {
+  final deep = palette.deep, days = <String, Object>{}, marks = <String, Object>{};
+  for (var i = 0; i <= prayerScheduleDays; i++) {
+    final d = DateTime(now.year, now.month, now.day + i), k = PrayerLog.dayKey(d);
+    if (s.hasLocation) {
+      final t = prayerDay(s, d).times;
+      days[k] = {
+        't': [for (final p in Prayer.values) t[p]!.millisecondsSinceEpoch],
+        'ask': [for (final p in Prayer.values.where((p) => p.isPrayer)) askIdOf(d, p)],
+        if (d.weekday == DateTime.friday) 'fri': true,
+      };
+    }
+    if (log.days[k] case final m?) marks[k] = {for (final e in m.entries) e.key.name: e.value};
+  }
+  return jsonEncode({
+    'scheme': palette.name,
+    'c': {'bottom': deep.bottom.toARGB32(), 'gold': deep.gold.toARGB32(), 'goldLight': deep.goldLight.toARGB32(), 'cream': deep.cream.toARGB32(), 'muted': deep.creamMuted.toARGB32()},
+    if (days.isNotEmpty) 'days': days,
+    'log': marks,
+  });
+}
+
+/// Brings the home-screen widget up to date (called when the times, the marks or the colours change).
+final prayerWidgetProvider = Provider<void Function()>((ref) {
+  var waiting = false;
+  return () {
+    if (waiting) return; // several changes at once are sent once
+    waiting = true;
+    scheduleMicrotask(() async {
+      // never half: without the saved times and marks the widget would lose what it shows
+      await ref.read(prayerSettingsProvider.notifier).ready;
+      if (!ref.mounted) return;
+      await ref.read(prayerLogProvider.notifier).ready;
+      waiting = false;
+      if (!ref.mounted) return;
+      final data = prayerWidgetData(ref.read(prayerSettingsProvider), ref.read(prayerLogProvider), AppPalette.active, DateTime.now());
+      unawaited(ref.read(prayerWidgetUpdaterProvider)(data));
+    });
+  };
+});
 
 /// Prayer-time settings, remembered on this device.
 class PrayerSettingsController extends Notifier<PrayerSettings> {
@@ -61,14 +105,7 @@ class PrayerSettingsController extends Notifier<PrayerSettings> {
     final sched = ref.read(reminderSchedulerProvider);
     final ringer = ref.read(prayerRingerProvider);
     final gen = ++_generation;
-    if (s.hasLocation) {
-      final times = [
-        for (var d = 0; d < days + 1; d++)
-          for (final e in prayerDay(s, DateTime(now.year, now.month, now.day + d)).times.entries)
-            if (e.key.isPrayer && e.value.isAfter(now)) (at: e.value, english: e.key.salahOn(e.value), urdu: e.key.salahUrduOn(e.value)),
-      ];
-      unawaited(ref.read(prayerWidgetUpdaterProvider)(widgetLines(times)));
-    }
+    ref.read(prayerWidgetProvider)();
     unawaited(() async {
       final r = await ringer.replace(ringing).catchError((Object _) => const RingResult(ok: false));
       if (gen != _generation) return;
@@ -170,6 +207,7 @@ class PrayerLogController extends Notifier<PrayerLog> {
     Future<bool> load() async {
       try {
         state = PrayerLog.decode(await ref.read(syncedStoreProvider).state(key));
+        ref.read(prayerWidgetProvider)();
         return true;
       } catch (_) {
         return false;
@@ -187,6 +225,7 @@ class PrayerLogController extends Notifier<PrayerLog> {
       ref.read(syncedStoreProvider).setState(key, v.encode());
     } catch (_) {}
     ref.read(islamicRemindersProvider.notifier).resync(); // no "Did you pray?" for what is marked now
+    ref.read(prayerWidgetProvider)();
   }
 }
 
@@ -244,8 +283,8 @@ class IslamicRemindersController extends Notifier<IslamicSettings> {
 
 final islamicRemindersProvider = NotifierProvider<IslamicRemindersController, IslamicSettings>(IslamicRemindersController.new);
 
-/// Where answers given with notification buttons come from (a function so tests can give their own).
-final notificationAnswersProvider = Provider<Future<List<(String, String)>> Function()>((_) => takeNotificationAnswers);
+/// Where answers given with notification buttons and on the home-screen widget come from (a function so tests can give their own).
+final notificationAnswersProvider = Provider<Future<List<(String, String)>> Function()>((_) => () async => [...await takeNotificationAnswers(), ...await takeWidgetTicks()]);
 
 /// Puts the "Did you pray?" answers (Prayed / Missed, possibly given while the app was closed) into the prayer log.
 /// Then closes the days that are over. Returns how many answers were applied.
@@ -260,11 +299,11 @@ Future<int> applyPrayerAnswers(Ref ref) async {
   var log = ref.read(prayerLogProvider);
   for (final (action, payload) in answers) {
     final p = payload.split(':');
-    if (p.length != 3 || p[0] != 'check' || (action != 'prayed' && action != 'missed')) continue;
+    if (p.length != 3 || p[0] != 'check' || !const {'prayed', 'missed', 'clear'}.contains(action)) continue;
     final prayer = Prayer.values.where((x) => x.name == p[1] && x.isPrayer).firstOrNull;
     final d = DateTime.tryParse(p[2]);
     if (prayer == null || d == null) continue;
-    log = log.mark(d, prayer, action == 'prayed');
+    log = log.mark(d, prayer, action == 'clear' ? null : action == 'prayed');
     n++;
   }
   if (n > 0) ref.read(prayerLogProvider.notifier).set(log);

@@ -160,9 +160,10 @@ class MainActivity : AudioServiceFragmentActivity() {
                     if (lat == null || lng == null) result.success(null) else result.success(declination(lat, lng).toDouble())
                 }
                 "widget" -> {
-                    PrayerWidget.save(this, call.argument<String>("lines") ?: "")
+                    PrayerWidget.save(this, call.argument<String>("data") ?: "{}")
                     result.success(true)
                 }
+                "widgetTicks" -> result.success(PrayerWidget.take(this))
                 "openAppSettings" -> {
                     result.success(open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))))
                 }
