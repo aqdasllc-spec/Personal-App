@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with: { persist-credentials: false }
@@ -29,7 +29,7 @@ jobs:
       - name: Build
         # the map servers are busy at times; what was fetched already is kept
         run: |
-          for i in 1 2 3 4; do python3 tool/masjids/build.py "$RUNNER_TEMP/masjids" && exit 0; sleep 120; done; exit 1
+          for i in 1 2 3 4 5 6 7 8 9 10; do python3 tool/masjids/build.py "$RUNNER_TEMP/masjids" && exit 0; sleep 120; done; exit 1
       - run: python3 tool/masjids/check.py before.bin android/app/src/main/assets/masjids.bin
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: masjids, path: android/app/src/main/assets/masjids.bin, retention-days: 14 }
