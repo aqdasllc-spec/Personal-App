@@ -36,9 +36,9 @@ import org.json.JSONObject
 /**
  * The phone goes quiet at a masjid and gets its sound back on leaving: one message on arriving, one on leaving, once a prayer.
  *
- * It looks only at prayer time (the app sends these times), and as long as a visit goes on. Then it asks every few
- * minutes where the phone is. Only when the phone comes close to a masjid (or Android reports it near one) does
- * MasjidWatch look every few seconds, and it stops again when the phone goes away or stays where it was, as at home.
+ * It looks only at prayer time (the app sends these times), and as long as a visit goes on. Then MasjidWatch waits for the
+ * phone to move (a sensor that costs next to nothing tells it) and looks the more often the closer a masjid is, down to
+ * every five seconds. A phone that lies still, as at home, is not looked for. Every few minutes there is a look in any case.
  * Once a visit is over, nothing runs until the next prayer.
  * Rules: a phone that is already quiet is left alone, and sound comes back only if nobody changed it meanwhile.
  */
@@ -59,6 +59,7 @@ object MasjidQuiet {
     private const val NOTE_LEFT = 0x3a51d
     private const val BACK_MS = 10 * 60_000L // back at the same masjid this soon: the same visit
     private const val PRAYED_MS = 10 * 60_000L // a visit this long was the prayer
+    private const val THERE_MS = 5 * 60_000L // shorter is passing by, not praying there
     private const val JUMUAH_MS = 25 * 60_000L // and this long on Friday
     private const val NOTE_FRIDAY = 0x3a51f
     private const val NOTE_ASK = 0x3a520
@@ -82,6 +83,15 @@ object MasjidQuiet {
     private const val NEAR_TICK_MS = 2 * 60_000L
     private const val LONG_MS = 3 * 60 * 60_000L // no stay is longer: the leaving was missed
     private const val EDGE = 20f
+    private const val PASS_MS = 10_000L
+    private const val LIST_AGAIN_MS = 60_000L
+    private const val MOVING_MS = 90_000L // the sensor speaks once in a while, not all the time, when its owner walks
+    private const val GOT_UP = 35f // metres from where its owner prayed
+    private const val LOOKS = 3 // so many in a row must say that the masjid was left
+
+    /** The time; tests set their own. */
+    internal var now: () -> Long = System::currentTimeMillis
+    internal var ticks: () -> Long = SystemClock::elapsedRealtime
 
     /** Outside for sure: beyond the circle, also if the phone is wrong by as much as it says it may be. Several looks in
      *  a row have to say so before a visit ends, so this needs no wide belt around the circle. */
@@ -119,7 +129,7 @@ object MasjidQuiet {
             "watch" to p.getString("watch", ""),
             "ask" to p.getBoolean("ask", true),
             "visits" to JSONArray(visits(c)).toString(),
-            "here" to seen?.takeIf { System.currentTimeMillis() - it.time < FRESH_MS }?.let { listOf(it.latitude, it.longitude) },
+            "here" to seen?.takeIf { this.now() - it.time < FRESH_MS }?.let { listOf(it.latitude, it.longitude) },
         )
     }
 
@@ -135,10 +145,10 @@ object MasjidQuiet {
 
     /** [how]: what the phone did: "vibrate", "silent", "already" quiet, or "refused". */
     private fun logArrival(c: Context, name: String, how: String) =
-        saveVisits(c, closed(c) + JSONObject().put("name", name).put("in", System.currentTimeMillis() - STAY_MS).put("how", how))
+        saveVisits(c, closed(c) + JSONObject().put("name", name).put("in", this.now() - 20_000L).put("how", how))
 
     /** Every visit with an end: only one can be going on. */
-    private fun closed(c: Context) = visits(c).onEach { if (!it.has("out")) it.put("out", System.currentTimeMillis()) }
+    private fun closed(c: Context) = visits(c).onEach { if (!it.has("out")) it.put("out", this.now()) }
 
     /** Forgets the visits, except one that is going on. */
     fun clearVisits(c: Context) = saveVisits(c, visits(c).filter { !it.has("out") && inside(c).isNotEmpty() })
@@ -196,7 +206,7 @@ object MasjidQuiet {
         val at = at(c) ?: return true
         val p = prefs(c)
         if (metres(l.latitude, l.longitude, at[0], at[1]) > 700 || p.getInt("listOf", 0) != version(c)) return true
-        return p.getBoolean("online", true) && System.currentTimeMillis() - p.getLong("asked", 0) > LIST_MS
+        return p.getBoolean("online", true) && this.now() - p.getLong("asked", 0) > LIST_MS
     }
 
     @Suppress("DEPRECATION")
@@ -214,7 +224,7 @@ object MasjidQuiet {
     }
 
     private fun add(c: Context, l: Location, name: String) {
-        val o = JSONObject().put("id", "own-${System.currentTimeMillis()}").put("name", name).put("lat", l.latitude).put("lng", l.longitude).put("own", true)
+        val o = JSONObject().put("id", "own-${this.now()}").put("name", name).put("lat", l.latitude).put("lng", l.longitude).put("own", true)
         // it may be on the list already, without its name
         save(c, list(c).filter { it.optBoolean("own") || it.getString("id") in inside(c) || metres(it, o) >= 60 } + o)
         saveAsked(c, asked(c).filter { metres(it, o) > KNOWN_NO })
@@ -258,7 +268,7 @@ object MasjidQuiet {
     internal fun wonder(c: Context, l: Location) {
         wondering = false
         val p = prefs(c)
-        val now = System.currentTimeMillis()
+        val now = this.now()
         val q = three(c, "question")
         if (q != null && metres(q[0], q[1], l.latitude, l.longitude) - l.accuracy > KNOWN_NO) forgetQuestion(c) // gone from there
         if (!p.getBoolean("ask", true) || inside(c).isNotEmpty() || l.accuracy > 60) return
@@ -297,7 +307,7 @@ object MasjidQuiet {
         val q = three(c, "question")
         forgetQuestion(c)
         if (q == null) return
-        val l = Location("asked").apply { latitude = q[0]; longitude = q[1]; accuracy = 20f; time = System.currentTimeMillis() }
+        val l = Location("asked").apply { latitude = q[0]; longitude = q[1]; accuracy = 20f; time = now() }
         if (yes) add(c, l, "")
         else saveAsked(c, asked(c).onEach { if (metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) <= KNOWN_NO) it.put("no", true) })
     }
@@ -340,7 +350,7 @@ object MasjidQuiet {
         // those switched off elsewhere are remembered, so that home stays home after a journey
         val away = off.filter { o -> !o.optBoolean("own") && (stays + fresh).none { it.getString("id") == o.getString("id") || metres(it, o) < 40 } }
         save(c, stays + fresh + away)
-        prefs(c).edit().putString("at", "${l.latitude},${l.longitude}").putLong("asked", System.currentTimeMillis()).apply()
+        prefs(c).edit().putString("at", "${l.latitude},${l.longitude}").putLong("asked", this.now()).apply()
     }
 
     private fun metres(a: JSONObject, b: JSONObject) = metres(a.getDouble("lat"), a.getDouble("lng"), b.getDouble("lat"), b.getDouble("lng"))
@@ -353,12 +363,12 @@ object MasjidQuiet {
         PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0),
     )
 
-    /** The times to watch, [start, end, 1 on Friday noon], soonest first. */
+    /** The times to watch, [start, end, 1 on Friday noon, when the prayer at a masjid is over], soonest first. */
     private fun windows(c: Context): List<LongArray> = try {
-        JSONArray(prefs(c).getString("windows", "[]")).let { a -> List(a.length()) { i -> a.getJSONArray(i).let { longArrayOf(it.getLong(0), it.getLong(1), it.optLong(2)) } } }
+        JSONArray(prefs(c).getString("windows", "[]")).let { a -> List(a.length()) { i -> a.getJSONArray(i).let { longArrayOf(it.getLong(0), it.getLong(1), it.optLong(2), it.optLong(3)) } } }
     } catch (e: Exception) {
         emptyList()
-    }.filter { it[1] > System.currentTimeMillis() && it[0] != prefs(c).getLong("done", 0) }
+    }.filter { it[1] > this.now() && it[0] != prefs(c).getLong("done", 0) }
 
     /** The app's prayer times for the coming weeks. */
     fun setWindows(c: Context, json: String) {
@@ -368,13 +378,13 @@ object MasjidQuiet {
     }
 
     /** The prayer whose time it is, if any. */
-    private fun current(c: Context) = windows(c).firstOrNull()?.takeIf { it[0] <= System.currentTimeMillis() }
+    private fun current(c: Context) = windows(c).firstOrNull()?.takeIf { it[0] <= this.now() }
     private fun watchNow(c: Context) = inside(c).isNotEmpty() || current(c) != null
 
     /** Prayed and left ten minutes ago: nothing more to watch until the next prayer. */
     private fun finish(c: Context) {
         val w = current(c) ?: return
-        if (prayed(c, w) && System.currentTimeMillis() - visits(c).last().getLong("out") > BACK_MS) prefs(c).edit().putLong("done", w[0]).apply()
+        if (prayed(c, w) && this.now() - visits(c).last().getLong("out") > BACK_MS) prefs(c).edit().putLong("done", w[0]).apply()
     }
 
     private fun prayed(c: Context, w: LongArray): Boolean {
@@ -397,19 +407,34 @@ object MasjidQuiet {
         val s = still
         if (s == null || metres(s.latitude, s.longitude, l.latitude, l.longitude) > maxOf(STILL, l.accuracy)) {
             still = l
-            stillSince = System.currentTimeMillis()
+            stillSince = this.now()
         }
     }
 
-    /** Milliseconds between two looks of [MasjidWatch]; null when it may stop. */
+    private var track = MasjidTrack()
+
+    /** Whether the phone can say that it is being carried; tests set their own. */
+    internal var senses: (Context) -> Boolean = { c -> MasjidWatch.sensor(c) != null }
+    private var moved = -MOVING_MS
+
+    fun carried() {
+        moved = ticks()
+    }
+
+    private fun moving(c: Context) = !senses(c) || ticks() - moved < MOVING_MS
+
+    /** Milliseconds between two looks of [MasjidWatch]: 0 to wait until the phone moves, null when it may stop. */
     fun pace(c: Context): Long? {
         if (!prefs(c).getBoolean("enabled", false) || !fine(c)) return null
-        if (inside(c).isNotEmpty()) return if (outs > 0) 5000L else 15_000L
+        if (inside(c).isNotEmpty()) return if (outs > 0 || (senses(c) && moving(c))) 5000L else 15_000L
         if (current(c) == null) return null
         val m = nearest ?: return 5000L
         val r = prefs(c).getInt("radius", 100)
-        if (m > r + 2 * RING || (m > r && System.currentTimeMillis() - stillSince > REST_MS)) return null
-        return 5000L
+        val rests = this.now() - stillSince > REST_MS
+        if (m <= r + 2 * RING && !(rests && (m > r || senses(c)))) return 5000L
+        if (!senses(c)) return null
+        // the farther, the longer it takes to get there, even in a car
+        return if (moving(c)) ((m - r) / 15 * 1000).toLong().coerceIn(5000L, 30_000L) else 0L
     }
 
     /** Close to a masjid and walking there? Then [MasjidWatch] takes over. */
@@ -428,27 +453,62 @@ object MasjidQuiet {
 
     private var outs = 0
 
+    /** Where its owner settled down in the masjid, from the looks of the first minutes: [latitude, longitude, looks]. */
+    private var seat: DoubleArray? = null
+
+    private fun sit(c: Context, l: Location) {
+        val v = going(c) ?: return
+        if (this.now() - v.getLong("in") > 5 * 60_000L || (senses(c) && ticks() - moved < 8000)) return
+        val s = seat
+        seat = if (s == null) doubleArrayOf(l.latitude, l.longitude, 1.0)
+        else doubleArrayOf((s[0] * s[2] + l.latitude) / (s[2] + 1), (s[1] * s[2] + l.longitude) / (s[2] + 1), s[2] + 1)
+    }
+
+    /** The prayer is over, and its owner has got up and gone from where they prayed: no need to wait for the edge of the circle. */
+    private fun gotUp(c: Context, l: Location, metres: Float): Boolean {
+        val s = seat ?: return false
+        val w = current(c) ?: return false
+        val v = going(c) ?: return false
+        val now = this.now()
+        return w[3] > 0 && now >= w[3] && now - v.getLong("in") >= PRAYED_MS && ticks() - moved < MOVING_MS && metres > 40 &&
+            metres(s[0], s[1], l.latitude, l.longitude) - l.accuracy > GOT_UP
+    }
+
+    /** While driving, the list is soon about another place. */
+    private var refreshed = -LIST_AGAIN_MS
+
+    private fun follow(c: Context, l: Location) {
+        if (inside(c).isNotEmpty() || current(c) == null || ticks() - refreshed < LIST_AGAIN_MS || !stale(c, l)) return
+        refreshed = ticks()
+        findAround(c, l) {}
+    }
+
     /** When [fix] last ran. While it does, only it may end a visit: it asks several times, everyone else only once. */
     private var fixed = -FIXED_MS
-    private fun fixing() = SystemClock.elapsedRealtime() - fixed < FIXED_MS
+    private fun fixing() = ticks() - fixed < FIXED_MS
 
     /** One of the looks of [MasjidWatch]. */
     fun fix(c: Context, l: Location) {
-        fixed = SystemClock.elapsedRealtime()
+        fixed = ticks()
         placed(c, l)
+        track.add(this.now(), l)
+        follow(c, l)
         look(c, l, wait = true, often = true)
+        if (inside(c).isNotEmpty()) sit(c, l)
         val all = entered(c)
         if (all.length() > 0) {
             val r = prefs(c).getInt("radius", 100)
-            val now = System.currentTimeMillis()
+            val now = this.now()
             val near = list(c).associateBy { it.getString("id") }
             val gone = all.keys().asSequence().toList().filter { id -> near[id].let { it == null || metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) - l.accuracy > r } }
             if (gone.isNotEmpty()) {
                 gone.forEach { all.remove(it) } // only passing by
                 prefs(c).edit().putString("entered", all.toString()).apply()
             }
-            // walking past takes longer than a minute too: it must also have come to rest
-            if (now - stillSince >= STAY_MS) arrive(c, all.keys().asSequence().toList().filter { now - all.getLong(it) >= STAY_MS }, l)
+            // walking past takes a while too: it must also have come to rest
+            if (l.accuracy <= r) arrive(c, all.keys().asSequence().toList().filter { id ->
+                now - all.getLong(id) >= PASS_MS && near[id]?.let { track.settled(now, metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")), r) } == true
+            }, l)
         }
         if (pace(c) == null) rested(c, l)
     }
@@ -503,7 +563,7 @@ object MasjidQuiet {
             if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(android.app.Notification.FOREGROUND_SERVICE_IMMEDIATE)
             return b.build()
         }
-        return note(c, false, "Close to a masjid", "Your phone goes quiet when you are there.").setOngoing(true).build()
+        return note(c, false, "Watching for a masjid", "It is prayer time: your phone goes quiet when you arrive.").setOngoing(true).build()
     }
 
     /** For [MasjidWatch], which Android lets run only with a note. */
@@ -514,7 +574,7 @@ object MasjidQuiet {
         val w = current(c)?.takeIf { it[2] == 1L } ?: return
         if (prefs(c).getLong("friday", 0) == w[0]) return
         prefs(c).edit().putLong("friday", w[0]).apply()
-        val now = System.currentTimeMillis()
+        val now = this.now()
         if (inside(c).isNotEmpty() || now - w[0] > 30 * 60_000L) return
         val until = android.text.format.DateFormat.getTimeFormat(c).format(java.util.Date(w[1]))
         val b = note(c, true, "Jumu'ah Mubarak", "Until $until your phone goes quiet when you reach a masjid.").setAutoCancel(true)
@@ -534,21 +594,23 @@ object MasjidQuiet {
         if (inside(c).isNotEmpty() && going(c) == null) leave(c, inside(c).toList())
         finish(c)
         if (!watchNow(c)) {
+            MasjidWatch.stop(c)
             register(c)
             return finished()
         }
         friday(c)
+        if (senses(c) && current(c) != null) MasjidWatch.start(c) // from the first second
         LocationServices.getFusedLocationProviderClient(c)
             .getCurrentLocation(CurrentLocationRequest.Builder().setPriority(Priority.PRIORITY_HIGH_ACCURACY).setDurationMillis(7000).setMaxUpdateAgeMillis(30_000).build(), null)
             .addOnCompleteListener {
                 val l = if (it.isSuccessful) it.result else null
-                looked = SystemClock.elapsedRealtime()
+                looked = ticks()
                 // so long, and no place to be had: the leaving was missed. With a place, look() knows better
-                if (l == null && (going(c)?.let { v -> System.currentTimeMillis() - v.getLong("in") > LONG_MS } == true)) leave(c, inside(c).toList())
+                if (l == null && (going(c)?.let { v -> this.now() - v.getLong("in") > LONG_MS } == true)) leave(c, inside(c).toList())
                 val then = {
                     if (l != null) {
                         placed(c, l)
-                        if (approaching(c, l)) MasjidWatch.start(c)
+                        if (approaching(c, l) || (senses(c) && current(c) != null)) MasjidWatch.start(c)
                         wonder(c, l)
                     }
                     if (ringed) plan(c) else register(c)
@@ -567,14 +629,14 @@ object MasjidQuiet {
     /** When to look next. */
     private fun plan(c: Context) {
         finish(c)
-        val now = System.currentTimeMillis()
+        val now = this.now()
         val w = windows(c).firstOrNull()
         val ms = when {
             inside(c).isNotEmpty() -> NEAR_TICK_MS
             w == null -> return
             w[0] > now -> w[0] - now + 1000
             // just switched on, or opened: now
-            SystemClock.elapsedRealtime() - looked >= TICK_MS -> 1000
+            ticks() - looked >= TICK_MS -> 1000
             else -> minOf(if (wondering || (nearest ?: Float.MAX_VALUE) <= NEAR) NEAR_TICK_MS else TICK_MS, w[1] - now + 1000)
         }
         later(c, TICK, 6, ms, wake = true)
@@ -641,12 +703,20 @@ object MasjidQuiet {
         if (!p.getBoolean("enabled", false)) return
         val r = p.getInt("radius", 100)
         val far = list(c).associate { it.getString("id") to metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) }
-        val gone = inside(c).filter { outside(far[it] ?: Float.MAX_VALUE, l.accuracy, r) }
+        val up = often && gotUp(c, l, inside(c).minOfOrNull { far[it] ?: Float.MAX_VALUE } ?: 0f)
+        // out of the circle by a little, with a phone that lies still, is the GPS and not its owner
+        val gone = inside(c).filter {
+            val m = far[it] ?: Float.MAX_VALUE
+            up || (outside(m, l.accuracy, r) && (!often || moving(c) || outs >= LOOKS - 1 || m - l.accuracy > r + 40))
+        }
         // one stray reading indoors must not bring the sound back in the prayer: several in a row say it
         outs = if (gone.isEmpty()) 0 else outs + 1
-        if (!(often || (fixing() && !here)) || outs >= 4) {
+        if (!(often || (fixing() && !here)) || outs >= LOOKS) {
+            val left = gone.isNotEmpty()
             leave(c, gone)
             outs = 0
+            // prayed, and gone while still inside the circle: this prayer needs no more watching
+            if (left && up && inside(c).isEmpty()) current(c)?.let { prefs(c).edit().putLong("done", it[0]).apply() }
         }
         if (l.accuracy > r || !(here || watchNow(c))) return // too vague to say, or not around prayer
         val there = list(c).filter { !it.optBoolean("off") && far[it.getString("id")]!! <= r }.map { it.getString("id") }
@@ -664,7 +734,7 @@ object MasjidQuiet {
         val all = entered(c)
         val new = ids.filter { !all.has(it) && it !in inside(c) }
         if (new.isEmpty()) return
-        new.forEach { all.put(it, System.currentTimeMillis()) }
+        new.forEach { all.put(it, this.now()) }
         prefs(c).edit().putString("entered", all.toString()).apply()
         later(c, STAYED, 5, STAY_MS + 2000L, wake = true)
     }
@@ -679,7 +749,7 @@ object MasjidQuiet {
             .addOnCompleteListener {
                 val l = if (it.isSuccessful) it.result else null
                 val all = entered(c)
-                val now = System.currentTimeMillis()
+                val now = this.now()
                 val due = all.keys().asSequence().toList().filter { id -> now - all.getLong(id) >= STAY_MS - 1000 }
                 due.forEach { id -> all.remove(id) }
                 prefs(c).edit().putString("entered", all.toString()).apply()
@@ -705,7 +775,7 @@ object MasjidQuiet {
         when (e.geofenceTransition) {
             Geofence.GEOFENCE_TRANSITION_ENTER -> if (current(c) != null && l != null) {
                 placed(c, l)
-                if (approaching(c, l) || (l.speed < 5 && System.currentTimeMillis() - stillSince < REST_MS)) MasjidWatch.start(c)
+                if (approaching(c, l) || (l.speed < 5 && this.now() - stillSince < REST_MS)) MasjidWatch.start(c)
             }
             Geofence.GEOFENCE_TRANSITION_EXIT -> {
                 val r = prefs(c).getInt("radius", 100)
@@ -718,13 +788,22 @@ object MasjidQuiet {
 
     // ---- quiet and back ----
 
+    /** At a masjid now, as far as the phone knows. */
+    fun visiting(c: Context) = inside(c).isNotEmpty()
+
+    /** At a masjid now, or for a while since [from]: a prayer whose time began then was very likely prayed there. */
+    fun wasThere(c: Context, from: Long): Boolean = visiting(c) || visits(c).any {
+        val out = it.optLong("out", 0)
+        out > from && out - maxOf(from, it.getLong("in")) >= THERE_MS
+    }
+
     private fun inside(c: Context) = prefs(c).getStringSet("inside", emptySet())!!.toSet()
 
     private fun arrive(c: Context, ids: List<String>, at: Location?, here: Boolean = false) {
         if (ids.isEmpty()) return
         val p = prefs(c)
         val all = list(c)
-        val now = System.currentTimeMillis()
+        val now = this.now()
         if (inside(c).isNotEmpty()) {
             // was the leaving of the last one missed?
             val old = going(c)
@@ -757,6 +836,7 @@ object MasjidQuiet {
             return show(c)
         }
         p.edit().remove("undone").apply()
+        seat = null
         logArrival(c, named, goQuiet(c, named))
         // one message a prayer
         val prayer = w?.get(0) ?: now
@@ -876,7 +956,7 @@ object MasjidQuiet {
     /** Auraaq's own adhan plays like an alarm, even on a quiet phone: not inside a masjid. Only the next 90 minutes, so
      *  that a mistake can never cost tomorrow's Fajr. Other apps' alarms are not touched. */
     private fun holdAdhan(c: Context) = try {
-        val now = System.currentTimeMillis()
+        val now = this.now()
         val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         AlarmStorage(c).getSavedAlarms().filter { it.dateTime.time in now..now + HOLD_MS }.forEach { a -> adhanIntent(c, a.id)?.let { am.cancel(it) } }
         prefs(c).edit().putBoolean("held", true).apply()
@@ -891,7 +971,7 @@ object MasjidQuiet {
     }
 
     private fun dropPassed(c: Context) = try {
-        val now = System.currentTimeMillis()
+        val now = this.now()
         if (prefs(c).getBoolean("held", false)) {
             val s = AlarmStorage(c)
             s.getSavedAlarms().filter { it.dateTime.time in now - HOLD_MS..now }.forEach { a -> if (a.id !in AlarmService.ringingAlarmIds) s.unsaveAlarm(a.id) }
@@ -903,7 +983,7 @@ object MasjidQuiet {
     private fun adhanBack(c: Context) = try {
         dropPassed(c)
         if (prefs(c).getBoolean("held", false)) {
-            val now = System.currentTimeMillis()
+            val now = this.now()
             AlarmStorage(c).getSavedAlarms().filter { it.dateTime.time in now + 10_000..now + 2 * HOLD_MS }.forEach { AlarmScheduler.schedule(c, it) }
             prefs(c).edit().putBoolean("held", false).apply()
         }

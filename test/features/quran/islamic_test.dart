@@ -1,12 +1,19 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:auraaq/app/notification_taps.dart' show routeForNotification;
 import 'package:auraaq/app/router.dart' show Routes;
 import 'package:auraaq/features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
 import 'package:auraaq/features/planner/data/reminder_scheduler.dart';
+import 'package:auraaq/features/quran/application/quran_downloads.dart';
+import 'package:auraaq/features/quran/application/quran_providers.dart';
+import 'package:auraaq/features/quran/data/quran_data.dart';
 import 'package:auraaq/features/quran/prayer/islamic.dart';
 import 'package:auraaq/features/quran/prayer/prayer.dart';
 import 'package:auraaq/features/quran/prayer/prayer_providers.dart';
+import 'package:auraaq/features/quran/prayer/prayer_voice.dart';
 
 import '../../helpers.dart';
 
@@ -63,7 +70,7 @@ void main() {
   });
 
   test('"Did you pray?": after each prayer, before the next one begins; not for prayers already marked', () {
-    const s = IslamicSettings(askPrayed: true, askAfterMinutes: 120);
+    const s = IslamicSettings(askPrayed: true, askAfterMinutes: 120, voice: false);
     final r = prayedChecks(lahore, s, now, days: 2);
     final day = prayerDay(lahore, DateTime(2026, 11, 12));
     final fajr = r.singleWhere((x) => x.payload == 'check:fajr:2026-11-12');
@@ -110,6 +117,84 @@ void main() {
     }
     expect(fastingForbidden(upcomingIslamicDates(now, 0).firstWhere((e) => e.day == IslamicDay.eidFitr).date, 0), isTrue);
     expect(r.map((x) => x.id).toSet().length, r.length);
+  });
+
+  test('the last question: half an hour before the time is over, Isha before sleeping, the first one well before it', () {
+    const s = IslamicSettings();
+    final day = DateTime(2026, 11, 12);
+    final t = prayerDay(lahore, day).times;
+    AskTimes of(Prayer p, [IslamicSettings x = s]) => askTimes(lahore, x, day, p);
+    const half = Duration(minutes: 30);
+    expect(of(Prayer.fajr).again, t[Prayer.sunrise]!.subtract(half));
+    expect(of(Prayer.dhuhr).again, t[Prayer.asr]!.subtract(half));
+    expect(of(Prayer.asr).again, t[Prayer.maghrib]!.subtract(half));
+    expect(of(Prayer.maghrib).again, t[Prayer.isha]!.subtract(half));
+    expect(of(Prayer.isha).again, DateTime(2026, 11, 12, 22, 30), reason: 'nobody is woken before Fajr');
+    const london = PrayerSettings(lat: 51.5, lng: -0.1);
+    expect(askTimes(london, s.copyWith(ishaAt: (hour: 0, minute: 15)), day, Prayer.isha).again, DateTime(2026, 11, 13, 0, 15));
+    expect(askTimes(london, s.copyWith(ishaAt: (hour: 17, minute: 0)), day, Prayer.isha).again, prayerDay(london, day).times[Prayer.isha]!.add(const Duration(minutes: 85)), reason: 'not before the first one');
+    for (final p in Prayer.values.where((p) => p.isPrayer)) {
+      final x = of(p);
+      expect(x.first!.isAfter(x.from), isTrue);
+      expect(x.again!.difference(x.first!).inMinutes, greaterThanOrEqualTo(25), reason: p.name);
+      expect(x.again!.isBefore(x.end), isTrue);
+    }
+    expect(of(Prayer.asr, s.copyWith(voice: false)).again, isNull);
+    final v = IslamicSettings.decode(s.copyWith(voice: false, voiceBefore: 20, ishaAt: (hour: 23, minute: 15)).encode());
+    expect((v.voice, v.voiceBefore, v.ishaAt), (false, 20, (hour: 23, minute: 15)));
+
+    final all = lastQuestions(lahore, s, now, days: 3);
+    expect(all.map((x) => x.first).toSet().length, all.length);
+    final log = const PrayerLog().mark(day, Prayer.asr, false);
+    expect(lastQuestions(lahore, s, now, days: 3, log: log).length, all.length - 1);
+    expect(lastQuestions(lahore, s.copyWith(askPrayed: false), now), isEmpty);
+    expect(lastQuestions(const PrayerSettings(), s, now), isEmpty);
+    final asked = prayedChecks(lahore, s, now, days: 3).singleWhere((x) => x.payload == 'check:asr:2026-11-12');
+    expect(all.singleWhere((x) => x.first == 'check:asr:2026-11-12')[4], asked.id, reason: 'the last question takes the place of the first');
+  });
+
+  test('the phone gets the questions and ayat at once, then the recordings; a failed download is tried again', () async {
+    final env = await TestEnv.create();
+    addTearDown(env.db.close);
+    final dir = Directory.systemTemp.createTempSync('voice');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    env.voice.on = true;
+    env.voice.ready = false;
+    var online = false;
+    final got = <String>[];
+    await env.store.setState('prayer_settings', lahore.encode());
+    final c = ProviderContainer(overrides: [
+      ...env.overrides,
+      quranBaseProvider.overrideWith((_) async => QuranData.fromJson(jsonDecode(utf8.decode(gzip.decode(File('assets/quran/quran.json.gz').readAsBytesSync()))) as Map<String, dynamic>)),
+      quranAudioDirProvider.overrideWith((_) async => dir),
+      fileFetcherProvider.overrideWithValue((u, f) async {
+        if (!online) throw const SocketException('off');
+        got.add(u.toString());
+        f.writeAsStringSync('x');
+      }),
+    ]);
+    addTearDown(c.dispose);
+    final sync = c.read(prayerVoiceProvider.notifier);
+    await sync.sync();
+    expect(c.read(prayerVoiceProvider), isFalse);
+    final asr = env.voice.sent.last['ayat']['asr'] as List;
+    expect((asr[0] as Map)['s'], endsWith('107:4-5'));
+    expect(((asr[0] as Map)['f'] as List).map((f) => f.toString().substring(dir.path.length)), ['/ar.alafasy/6201.mp3', '/ar.alafasy/6202.mp3', '/ur.khan/6201.mp3', '/ur.khan/6202.mp3']);
+    expect((asr[1] as Map)['ur'], contains('نماز'));
+    expect(env.voice.sent.last['asks'], isNotEmpty);
+    online = true;
+    await sync.sync();
+    expect(got.length, 26);
+    expect(got, contains('https://cdn.islamic.network/quran/audio/64/ur.khan/2309.mp3'));
+    await sync.sync();
+    expect(got.length, 26, reason: 'once is enough');
+    await c.read(islamicRemindersProvider.notifier).set(const IslamicSettings(voice: false));
+    await sync.sync();
+    expect(env.voice.sent.last, isEmpty);
+    env.answers.add(('prayed', 'check:asr:2026-11-11'));
+    env.voice.heard!();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(c.read(prayerLogProvider).on(DateTime(2026, 11, 11), Prayer.asr), isTrue, reason: 'answered on the last question while the app is open');
   });
 
   test('Prayed / Missed answers (given while the app was closed) go into the prayer log', () async {

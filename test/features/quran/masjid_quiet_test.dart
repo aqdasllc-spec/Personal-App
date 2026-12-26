@@ -207,13 +207,15 @@ void main() {
     expect(isha[1] - isha[0], 105 * 60000);
     final khutbah = DateTime(2026, 11, 13, 13, 30).millisecondsSinceEpoch;
     expect(jumuah[0] <= khutbah - hour ~/ 2 && jumuah[1] >= khutbah + hour, isTrue);
-    expect(asr.length, 2);
+    expect(asr[2], 0);
+    expect(asr[3], greaterThan(asr[0]));
+    expect(asr[3], lessThan(asr[1]));
     // a place where noon is noon on this machine's clock
     final here = PrayerSettings(lat: 20, lng: DateTime(2026, 11, 13).timeZoneOffset.inMinutes / 4);
-    List<int> friday((int, int) k) => masjidWindows(here, IslamicSettings(khutbahAt: (hour: k.$1, minute: k.$2)), now, days: 4).singleWhere((x) => x.length == 3);
+    List<int> friday((int, int) k) => masjidWindows(here, IslamicSettings(khutbahAt: (hour: k.$1, minute: k.$2)), now, days: 4).singleWhere((x) => x[2] == 1);
     int at(int h, int m) => DateTime(2026, 11, 13, h, m).millisecondsSinceEpoch;
-    expect(friday((12, 30)), [at(11, 0), at(14, 0), 1], reason: '11 to 2');
-    expect(friday((13, 30)), [at(11, 0), at(14, 30), 1], reason: 'a later khutbah: an hour from it');
+    expect(friday((12, 30)), [at(11, 0), at(14, 0), 1, at(12, 55)], reason: '11 to 2');
+    expect(friday((13, 30)), [at(11, 0), at(14, 30), 1, at(13, 55)], reason: 'a later khutbah: an hour from it');
     expect(w.every((x) => x[1] > now.millisecondsSinceEpoch), isTrue);
     expect(masjidWindows(const PrayerSettings(), const IslamicSettings(), now), isEmpty);
   });

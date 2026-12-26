@@ -55,6 +55,7 @@ class PrayerWidget : AppWidgetProvider() {
         fun save(c: Context, data: String) {
             prefs(c).edit().putString(DATA, data).apply()
             refreshAll(c)
+            PrayerVoice.check(c)
         }
 
         fun refreshAll(c: Context) {
@@ -128,6 +129,21 @@ class PrayerWidget : AppWidgetProvider() {
             val how = if (was == true) "clear" else "prayed"
             prefs(c).edit().putString(TICKED, ticked(c).put("$how|check:$prayer:$day").toString()).apply()
             if (how == "prayed") hush(c, today.ask.optInt(i))
+            refreshAll(c)
+            PrayerVoice.check(c)
+        }
+
+        /** Whether the prayer of "check:asr:2026-12-26" is marked prayed or missed, here or in the app; null when it is open. */
+        fun marked(c: Context, what: String): Boolean? {
+            val p = what.split(':')
+            if (p.size != 3) return null
+            return known(c, data(c)).optJSONObject(p[2])?.let { if (it.has(p[1])) it.getBoolean(p[1]) else null }
+        }
+
+        /** An answer to PrayerVoice's question: kept like a tick, until the app writes it down. */
+        @Synchronized fun answer(c: Context, how: String, what: String, ask: Int) {
+            prefs(c).edit().putString(TICKED, ticked(c).put("$how|$what").toString()).apply()
+            hush(c, ask)
             refreshAll(c)
         }
 
@@ -320,7 +336,12 @@ class PrayerWidget : AppWidgetProvider() {
 
 /** Keeps the widget in step with the buttons of "Did you pray?", which are answered without opening the app. */
 class AuraaqApp : Application() {
-    private val heard = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == PrayerWidget.ANSWERS) PrayerWidget.refreshAll(this) }
+    private val heard = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> 
+        if (key == PrayerWidget.ANSWERS) {
+            PrayerWidget.refreshAll(this)
+            PrayerVoice.check(this)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()

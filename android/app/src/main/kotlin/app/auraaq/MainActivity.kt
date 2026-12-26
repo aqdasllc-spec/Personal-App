@@ -143,6 +143,20 @@ class MainActivity : AudioServiceFragmentActivity() {
                 result.error("masjid", e.message, null)
             }
         }
+        // The last "Did you pray?" and the ayat when there is no answer.
+        val voice = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/voice")
+        PrayerVoice.heard = { voice.invokeMethod("answered", null) }
+        voice.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "set" -> {
+                    PrayerVoice.set(this, call.arguments as? String ?: "{}")
+                    result.success(PrayerVoice.ready(this))
+                }
+                "try" -> result.success(PrayerVoice.tryIt(this, call.argument<String>("prayer")!!, call.argument<String>("title")!!))
+                "stop" -> { PrayerVoice.stop(this); result.success(null) }
+                else -> result.notImplemented()
+            }
+        }
         // Prayer alarms: phones that "optimise" an app's battery may hold its alarms back.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/battery").setMethodCallHandler { call, result ->
             when (call.method) {

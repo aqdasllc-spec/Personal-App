@@ -424,6 +424,26 @@ void main() {
       await endIt(t);
     });
 
+    testWidgets('no answer: ask again and recite; its times, "Hear it now", and why it stays quiet', (t) async {
+      final (env, _) = await open(t);
+      env.voice.on = true;
+      await toPrayerPageWithPlace(t, env);
+      await to(t, 'reminders-open');
+      await center(t, find.byKey(const Key('voice-try')));
+      expect(find.text('30 min before it ends'), findsOneWidget);
+      await to(t, 'voice-try');
+      expect(find.textContaining('It begins in two seconds'), findsOneWidget);
+      env.voice.why = 'quiet';
+      await to(t, 'voice-try');
+      expect(find.textContaining('on silent or vibrate'), findsOneWidget);
+      expect(env.voice.tried.length, 2);
+      await center(t, find.byKey(const Key('voice')));
+      await to(t, 'voice');
+      expect(await t.runAsync(() => env.store.state('islamic_reminders')), contains('"voice":false'));
+      expect(find.byKey(const Key('voice-try')), findsNothing);
+      await endIt(t);
+    });
+
     testWidgets('Sunnah and Islamic dates: "Did you pray?" asks after the prayers; the coming dates are listed', (t) async {
       final (env, sched) = await open(t);
       await toPrayerPageWithPlace(t, env);

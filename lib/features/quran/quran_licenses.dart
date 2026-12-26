@@ -23,7 +23,9 @@ Junagarhi, Mahmood-ul-Hassan, Abul A'la Maududi (also in Roman Urdu), Ahmed Ali;
 Hadith: Sahih al-Bukhari in Arabic, English (Muhammad Muhsin Khan) and Urdu; for the texts about prayer also Sahih Muslim,
 Jami at-Tirmidhi and Sunan an-Nasa'i.
 Collected from the open datasets github.com/fawazahmed0/quran-api and github.com/fawazahmed0/hadith-api; the texts are
-used verbatim; in the texts about prayer only the narrated words are shown and stray marks were removed. Recitation audio is streamed from cdn.islamic.network (Islamic Network).''');
+used verbatim; in the texts about prayer only the narrated words are shown and stray marks were removed. Recitation audio comes from cdn.islamic.network (Islamic Network).
+The ayat after an unanswered "Did you pray?" are recited by Mishary Rashid Alafasy, the Urdu translation is read by
+Shamshad Ali Khan; the recordings remain the copyright of their reciters.''');
     yield const LicenseEntryWithLineBreaks(['Masjid list'], '''
 Contains information from OpenStreetMap, © OpenStreetMap contributors, made available under the Open Database License 1.0
 (openstreetmap.org/copyright, opendatacommons.org/licenses/odbl/1-0), and from Overture Maps Foundation places

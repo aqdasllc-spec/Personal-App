@@ -2,6 +2,13 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.7.7
+
+- "Did you pray?" with no answer: your phone asks once more 30 minutes before the next prayer (for Isha at 10:30 PM). A minute later it recites an ayah about leaving prayer, and a minute after that one about coming back, in Arabic and Urdu
+- Not if you were at a masjid for that prayer, in a call, or on a quiet phone. Prayed, Missed or Stop ends it at once
+- Times, an off switch and "Hear it now": Prayer times, Reminders, Every day
+- Masjid: goes quiet sooner when you arrive, and after the prayer the sound comes back sooner when you leave. A small silent note stays while your phone watches at prayer time
+
 ## 1.7.6
 
 - Nearly every masjid in Saudi Arabia: the list now includes the official one of the Ministry of Islamic Affairs and KACST. About 72,000 masjids in the Kingdom (19,000 before), and 7,800 in Riyadh (3,600 before)

@@ -17,6 +17,7 @@ import 'prayer.dart';
 import 'prayer_providers.dart';
 import 'prayer_ringer.dart';
 import 'prayer_ui.dart';
+import 'prayer_voice.dart';
 
 /// Lets the user choose a sound file (e.g. an Azan) and keeps a copy for the alarm. Returns the copy's path relative to
 /// the app's documents folder, or null if nothing was chosen. A function so tests need no file picker.
@@ -406,6 +407,34 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
                 ],
               ),
             ),
+            if (i.askPrayed && ref.watch(prayerVoicePortProvider).available)
+              SwitchRow(
+                switchKey: const Key('voice'),
+                title: 'No answer: ask again, then recite',
+                subtitle: 'An ayah about leaving prayer, then one about coming back, in Arabic and Urdu. Not if you were at a masjid',
+                value: i.voice,
+                onChanged: (v) => seti(curi().copyWith(voice: v)),
+                details: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text('Ask again', style: body),
+                        _Choose(key: const Key('voice-before'), value: i.voiceBefore, options: const [15, 20, 30, 45, 60], label: (m) => '$m min before it ends', onChanged: (m) => seti(curi().copyWith(voiceBefore: m))),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Expanded(child: Text('For Isha, at', style: body)),
+                        ClockButton(key: const Key('voice-isha'), value: i.ishaAt, onPicked: (v) => seti(curi().copyWith(ishaAt: v))),
+                      ],
+                    ),
+                    const VoiceTry(),
+                  ],
+                ),
+              ),
             _timed(const Key('evening-check'), const Key('evening-check-at'), 'Fill in the day, and Surah Al-Mulk', i.review, i.reviewAt, (v) => seti(curi().copyWith(review: v)), (v) => seti(curi().copyWith(reviewAt: v))),
             if (i.review || i.askPrayed)
               SwitchRow(
@@ -461,6 +490,54 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
     onChanged: changed,
     details: Align(alignment: AlignmentDirectional.centerStart, child: ClockButton(key: timeKey, value: at, onPicked: picked)),
   );
+}
+
+/// "Hear it now", and whether the recordings are on the phone yet.
+class VoiceTry extends ConsumerStatefulWidget {
+  const VoiceTry({super.key});
+  @override
+  ConsumerState<VoiceTry> createState() => _VoiceTryState();
+}
+
+class _VoiceTryState extends ConsumerState<VoiceTry> {
+  String? _said;
+
+  Future<void> _try() async {
+    final now = DateTime.now();
+    final p = prayerNow(ref.read(prayerSettingsProvider), now).current ?? Prayer.asr;
+    String? why;
+    try {
+      why = await ref.read(prayerVoicePortProvider).tryIt(p.name, askTitle(p, now));
+    } catch (_) {
+      why = 'refused';
+    }
+    if (why == 'files') unawaited(ref.read(prayerVoiceProvider.notifier).sync());
+    if (!mounted) return;
+    setState(
+      () => _said = switch (why) {
+        null => 'It begins in two seconds. Stop it from the notification.',
+        'quiet' => 'Your phone is on silent or vibrate, so it stays quiet. Turn the sound on and try again.',
+        'masjid' => 'You are at a masjid, so it stays quiet.',
+        'call' => 'Not during a call.',
+        'files' => 'The recordings are not on this phone yet. Connect to the internet and try again in a minute.',
+        _ => 'Your phone did not let it start. Try again.',
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).extension<AuraaqColors>()!;
+    final ready = ref.watch(prayerVoiceProvider);
+    final said = _said ?? (ready == false ? 'The recordings are not on this phone yet. They come when there is internet.' : null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextButton.icon(key: const Key('voice-try'), onPressed: _try, icon: const Icon(Icons.play_arrow_rounded), label: const Text('Hear it now')),
+        if (said != null) Text(said, key: const Key('voice-said'), style: TextStyle(fontSize: 14, color: c.textMuted)),
+      ],
+    );
+  }
 }
 
 class _Choose extends StatelessWidget {

@@ -196,7 +196,11 @@ List<List<int>> masjidWindows(PrayerSettings p, IslamicSettings s, DateTime now,
         if (eleven.isBefore(from)) from = eleven;
         if (two.isAfter(to)) to = two;
       }
-      if (to.isAfter(now)) out.add([from.millisecondsSinceEpoch, to.millisecondsSinceEpoch, if (friday) 1]);
+      // when those who prayed at the masjid begin to leave
+      final over = friday
+          ? DateTime(day.year, day.month, day.day, s.khutbahAt.hour, s.khutbahAt.minute + 25)
+          : t[pr]!.add(Duration(minutes: p.iqamahAfter(pr) + 5));
+      if (to.isAfter(now)) out.add([from.millisecondsSinceEpoch, to.millisecondsSinceEpoch, friday ? 1 : 0, over.millisecondsSinceEpoch]);
     }
   }
   return out..sort((a, b) => a[0].compareTo(b[0]));

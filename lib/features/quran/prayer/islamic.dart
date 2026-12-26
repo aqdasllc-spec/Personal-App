@@ -31,6 +31,9 @@ class IslamicSettings {
     this.mulkAt = (hour: 21, minute: 30),
     this.askPrayed = true,
     this.askAfterMinutes = 60,
+    this.voice = true,
+    this.voiceBefore = 30,
+    this.ishaAt = (hour: 22, minute: 30),
     this.review = true,
     this.reviewAt = (hour: 21, minute: 0),
     this.autoQaza = true,
@@ -50,6 +53,12 @@ class IslamicSettings {
   /// "Did you pray?" this long after each prayer time, with Prayed / Missed buttons that fill in the prayer log.
   final bool askPrayed;
   final int askAfterMinutes;
+
+  /// Still no answer: asked once more [voiceBefore] minutes before the prayer's time is over, and a minute later an ayah
+  /// about leaving prayer and one about coming back are recited. Isha's time ends at Fajr, so for Isha it is [ishaAt].
+  final bool voice;
+  final int voiceBefore;
+  final Clock ishaAt;
 
   /// Every evening: fill in today's prayers and recite Surah Al-Mulk.
   final bool review;
@@ -74,6 +83,9 @@ class IslamicSettings {
     Clock? mulkAt,
     bool? askPrayed,
     int? askAfterMinutes,
+    bool? voice,
+    int? voiceBefore,
+    Clock? ishaAt,
     bool? review,
     Clock? reviewAt,
     bool? autoQaza,
@@ -91,6 +103,9 @@ class IslamicSettings {
     mulkAt: mulkAt ?? this.mulkAt,
     askPrayed: askPrayed ?? this.askPrayed,
     askAfterMinutes: askAfterMinutes ?? this.askAfterMinutes,
+    voice: voice ?? this.voice,
+    voiceBefore: voiceBefore ?? this.voiceBefore,
+    ishaAt: ishaAt ?? this.ishaAt,
     review: review ?? this.review,
     reviewAt: reviewAt ?? this.reviewAt,
     autoQaza: autoQaza ?? this.autoQaza,
@@ -110,6 +125,9 @@ class IslamicSettings {
     'mulkAt': clockText(mulkAt),
     'ask': askPrayed,
     'askAfter': askAfterMinutes,
+    'voice': voice,
+    'voiceBefore': voiceBefore,
+    'ishaAt': clockText(ishaAt),
     'review': review,
     'reviewAt': clockText(reviewAt),
     'autoQaza': autoQaza,
@@ -138,6 +156,9 @@ class IslamicSettings {
         reviewAt: _clock(j['reviewAt']) ?? d.reviewAt,
         autoQaza: j['autoQaza'] as bool? ?? d.autoQaza,
         askAfterMinutes: ((j['askAfter'] as num?) ?? d.askAfterMinutes).toInt().clamp(10, 180),
+        voice: j['voice'] as bool? ?? d.voice,
+        voiceBefore: ((j['voiceBefore'] as num?) ?? d.voiceBefore).toInt().clamp(10, 60),
+        ishaAt: _clock(j['ishaAt']) ?? d.ishaAt,
         jumuah: j['jumuah'] as bool? ?? d.jumuah,
         khutbahAt: _clock(j['khutbah']) ?? d.khutbahAt,
         jumuahBefore: ((j['before'] as num?) ?? d.jumuahBefore).toInt().clamp(5, 120),
@@ -214,41 +235,82 @@ List<Reminder> eveningChecks(PrayerSettings p, IslamicSettings s, DateTime now, 
   return out;
 }
 
+/// When it is asked about one prayer. [again] is the last question, followed by the ayat; null when that is switched off or
+/// there is no room for it. [first] is null when only the last one still fits.
+typedef AskTimes = ({DateTime from, DateTime end, DateTime? first, DateTime? again});
+
+AskTimes askTimes(PrayerSettings p, IslamicSettings s, DateTime day, Prayer pr) {
+  final t = prayerDay(p, day).times;
+  final start = t[pr]!;
+  // the prayer's time ends at the next one (Fajr at sunrise, Isha at the next Fajr)
+  final end = switch (pr) {
+    Prayer.fajr => t[Prayer.sunrise]!,
+    Prayer.dhuhr => t[Prayer.asr]!,
+    Prayer.asr => t[Prayer.maghrib]!,
+    Prayer.maghrib => t[Prayer.isha]!,
+    _ => prayerDay(p, DateTime(day.year, day.month, day.day + 1)).times[Prayer.fajr]!,
+  };
+  DateTime? again;
+  if (s.voice) {
+    var at = end.subtract(Duration(minutes: s.voiceBefore));
+    if (pr == Prayer.isha) {
+      // before sleeping, not shortly before Fajr; an hour after midnight belongs to the same night
+      final c = s.ishaAt;
+      final bed = DateTime(day.year, day.month, day.day + (c.hour < 12 ? 1 : 0), c.hour, c.minute);
+      final soonest = start.add(Duration(minutes: s.askAfterMinutes + _askGap));
+      final late = bed.isBefore(soonest) ? soonest : bed;
+      if (late.isBefore(at)) at = late;
+    }
+    final soonest = start.add(const Duration(minutes: 15));
+    if (at.isBefore(soonest)) at = soonest;
+    if (at.isBefore(end.subtract(const Duration(minutes: 5)))) again = at;
+  }
+  var first = start.add(Duration(minutes: s.askAfterMinutes));
+  final latest = again?.subtract(const Duration(minutes: _askGap)) ?? end.subtract(const Duration(minutes: 10));
+  if (first.isAfter(latest)) first = latest;
+  return (from: start, end: end, first: first.isAfter(start) ? first : null, again: again);
+}
+
+/// Minutes between the two questions, at least.
+const _askGap = 25;
+
+String askTitle(Prayer p, DateTime day) => 'Did you pray ${p.salahOn(day)}? · کیا آپ نے ${p.salahUrduOn(day)} ادا کی؟';
+
+const _five = [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha];
+
 /// "Did you pray?" after each of the five prayers over the next [days] days (asked before the next prayer begins).
 List<Reminder> prayedChecks(PrayerSettings p, IslamicSettings s, DateTime now, {int days = 7, PrayerLog? log}) {
   if (!s.askPrayed || !p.hasLocation) return const [];
   final out = <Reminder>[];
   for (var d = 0; d < days; d++) {
     final day = DateTime(now.year, now.month, now.day + d);
-    final t = prayerDay(p, day).times;
-    final next = prayerDay(p, DateTime(day.year, day.month, day.day + 1)).times;
-    const order = [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha];
-    for (final pr in order) {
-      final start = t[pr]!;
-      // the prayer's time ends at the next one (Fajr at sunrise, Isha at the next Fajr): ask before that
-      final end = switch (pr) {
-        Prayer.fajr => t[Prayer.sunrise]!,
-        Prayer.dhuhr => t[Prayer.asr]!,
-        Prayer.asr => t[Prayer.maghrib]!,
-        Prayer.maghrib => t[Prayer.isha]!,
-        _ => next[Prayer.fajr]!,
-      };
-      var at = start.add(Duration(minutes: s.askAfterMinutes));
-      final latest = end.subtract(const Duration(minutes: 10));
-      if (at.isAfter(latest)) at = latest;
-      if (!at.isAfter(start) || !at.isAfter(now)) continue;
+    for (final pr in _five) {
+      final at = askTimes(p, s, day, pr).first;
+      if (at == null || !at.isAfter(now)) continue;
       if (log?.on(day, pr) != null) continue; // already marked: no need to ask
-      final name = pr.salahOn(day);
       out.add(Reminder(
         id: _id(1, day, pr.index),
         at: at,
-        title: 'Did you pray $name? · کیا آپ نے ${pr.salahUrduOn(day)} ادا کی؟',
+        title: askTitle(pr, day),
         body: 'Missed goes into your Qaza bank. · ادا نہ کی ہو تو قضا میں لکھی جائے گی۔',
         payload: 'check:${pr.name}:${dayKeyOf(day)}',
       ));
     }
   }
   return out;
+}
+
+/// The last questions of the coming days for the phone: [what, from, at, end, id of the first question, title].
+/// Those just missed are sent as well: the phone knows best whether it has asked them.
+List<List<Object>> lastQuestions(PrayerSettings p, IslamicSettings s, DateTime now, {int days = 21, PrayerLog? log}) {
+  if (!s.askPrayed || !s.voice || !p.hasLocation) return const [];
+  return [
+    for (var d = -1; d < days; d++)
+      for (final pr in _five)
+        if ((day: DateTime(now.year, now.month, now.day + d), pr: pr) case final x)
+          if (askTimes(p, s, x.day, pr) case final t when t.again != null && t.end.isAfter(now) && log?.on(x.day, pr) == null)
+            ['check:${pr.name}:${dayKeyOf(x.day)}', t.from.millisecondsSinceEpoch, t.again!.millisecondsSinceEpoch, t.end.millisecondsSinceEpoch, _id(1, x.day, pr.index), askTitle(pr, x.day)],
+  ];
 }
 
 String dayKeyOf(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

@@ -42,9 +42,33 @@ class MasjidQuietTest {
         put("nearest", null)
         put("still", null)
         put("stillSince", 0L)
+        put("track", MasjidTrack())
+        put("seat", null)
+        put("moved", -90_000L)
+        put("refreshed", -60_000L)
+        MasjidQuiet.now = System::currentTimeMillis
+        MasjidQuiet.ticks = android.os.SystemClock::elapsedRealtime
+        MasjidQuiet.senses = { false }
+        walk = null
     }
 
     private fun put(field: String, v: Any?) = MasjidQuiet::class.java.getDeclaredField(field).apply { isAccessible = true }.set(MasjidQuiet, v)
+    /** Seconds since the test began; null while the real clock runs. */
+    private var walk: Double? = null
+    private fun byHand(): Long {
+        val begin = System.currentTimeMillis()
+        walk = 0.0
+        MasjidQuiet.now = { begin + (walk!! * 1000).toLong() }
+        MasjidQuiet.ticks = { 1_000_000L + (walk!! * 1000).toLong() }
+        put("fixed", 0L)
+        put("moved", 0L)
+        put("refreshed", Long.MAX_VALUE / 2)
+        return begin
+    }
+    private fun settle(lat: Double) {
+        byHand()
+        repeat(6) { MasjidQuiet.fix(c, at(lat)); walk = walk!! + 5 }
+    }
     private fun rested(minutes: Int) = put("stillSince", System.currentTimeMillis() - minutes * 60_000L)
     /** The visit that is over took [minutes], and ended [ago] minutes ago. */
     private fun visited(minutes: Int, ago: Int) = visits().let { a ->
@@ -234,8 +258,8 @@ class MasjidQuietTest {
         MasjidQuiet.fix(c, at(31.5195))
         MasjidQuiet.fix(c, at(31.5202))
         assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
-        rested(2)
-        MasjidQuiet.fix(c, at(31.5202))
+        put("track", MasjidTrack())
+        settle(31.5202)
         assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
     }
 
@@ -250,8 +274,7 @@ class MasjidQuietTest {
         MasjidQuiet.fix(c, at(31.5202))
         assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
         entered(61)
-        rested(2)
-        MasjidQuiet.fix(c, at(31.5202))
+        settle(31.5202)
         assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
         MasjidQuiet.fix(c, at(31.5225))
         MasjidQuiet.fix(c, at(31.5202))
@@ -415,5 +438,108 @@ class MasjidQuietTest {
         prefs.edit().putBoolean("enabled", false).commit()
         look(31.53)
         assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+    }
+
+    // ---- a whole visit, second by second ----
+
+    private class Way(val quiet: Double?, val back: Double?, val door: Double, val out: Double, val up: Double)
+
+    /** A phone carried along [path] (metres east and north of the masjid, indoors, being carried), with a GPS that drifts and is
+     *  worse indoors. Returns when the phone went quiet and when the sound came back. */
+    private fun go(rng: java.util.Random, end: Double, begins: Double, path: (Double) -> List<Double>): Pair<Double?, Double?> {
+        setUp()
+        val begin = byHand()
+        MasjidQuiet.senses = { true }
+        prefs.edit().putString("at", "31.52,74.36").putInt("listOf", 0).putString("windows", "[[${begin - (begins * 1000).toLong()},${begin + 7200_000},0,${begin - (begins * 1000).toLong() + 25 * 60_000}]]").commit()
+        val e = doubleArrayOf(0.0, 0.0)
+        var quiet: Double? = null
+        var t = rng.nextDouble() * 12
+        var spoke = -99.0
+        while (t < end) {
+            walk = t
+            val (x, y, indoors, carried) = path(t)
+            if (carried == 1.0 && t - spoke > 12) { // the sensor speaks some seconds after the first steps, then now and then
+                spoke = t
+                MasjidQuiet.carried()
+            }
+            val acc = if (indoors == 1.0) 12 + rng.nextDouble() * 16 else 4 + rng.nextDouble() * 8
+            for (i in 0..1) e[i] = .8 * e[i] + .6 * rng.nextGaussian() * acc * .66
+            val l = Location("test").apply {
+                latitude = 31.52 + (y + e[1]) / 111_000
+                longitude = 74.36 + (x + e[0]) / (111_320 * Math.cos(Math.toRadians(31.52)))
+                accuracy = acc.toFloat()
+                time = MasjidQuiet.now()
+            }
+            MasjidQuiet.fix(c, l)
+            val loud = audio.ringerMode == AudioManager.RINGER_MODE_NORMAL
+            if (quiet == null && !loud) quiet = t
+            if (quiet != null && loud) return quiet to t
+            t += (MasjidQuiet.pace(c) ?: 5000L).let { if (it == 0L) 5.0 else it / 1000.0 }
+        }
+        return quiet to null
+    }
+
+    private operator fun <T> List<T>.component4() = this[3]
+
+    private fun visit(rng: java.util.Random): Way {
+        val from = rng.nextDouble() * 6.28
+        val to = rng.nextDouble() * 6.28
+        val start = 200 + rng.nextDouble() * 250
+        val stay = 1260 + rng.nextDouble() * 600
+        val r = rng.nextDouble() * 18
+        val off = listOf(rng.nextGaussian() * 14, rng.nextGaussian() * 14) // the point on the map is not exact either
+        val there = (start - r) / 1.3
+        val (q, b) = go(rng, there + stay + 500, 300.0) { t ->
+            val d = if (t < there) start - 1.3 * t else if (t < there + stay) r else r + 1.3 * (t - there - stay)
+            val a = if (t < there + stay) from else to
+            listOf(off[0] + d * Math.cos(a), off[1] + d * Math.sin(a), if (d < 25) 1.0 else 0.0, if (t < there || t > there + stay) 1.0 else 0.0)
+        }
+        return Way(q, b, (start - 25) / 1.3, there + stay + (25 - r) / 1.3, there + stay)
+    }
+
+    @Test fun `sixty walks to the masjid and back, quiet and loud again within seconds, never loud in the prayer`() {
+        val rng = java.util.Random(7)
+        val all = List(60) { visit(rng) }
+        val quiet = all.map { it.quiet!! - it.door }.sorted()
+        val back = all.map { it.back!! - it.out }.sorted()
+        println("VISITS quiet median ${quiet[30].toInt()} s, 9 of 10 ${quiet[53].toInt()} s; back median ${back[30].toInt()} s, 9 of 10 ${back[53].toInt()} s")
+        assertEquals(emptyList<Double>(), all.filter { it.back!! < it.up }.map { it.back })
+        assertEquals(true, quiet[30] < 45 && quiet[53] < 110)
+        assertEquals(true, back[30] < 45 && back[53] < 75)
+    }
+
+    @Test fun `a red light, driving past and walking past at some distance are not visits`() {
+        val rng = java.util.Random(3)
+        fun car(waits: Int) = (1..40).count { go(rng, 300.0, 300.0) { t -> listOf(if (t < 30) 300 - 10 * t else if (t < 30 + waits) 0.0 else -10 * (t - 30 - waits), 55.0, 0.0, 1.0) }.first != null }
+        val past = (1..40).count { go(rng, 460.0, 300.0) { t -> listOf(300 - 1.3 * t, 60.0, 0.0, 1.0) }.first != null }
+        println("PAST red light ${car(40)} of 40, driving ${car(0)}, walking $past")
+        assertEquals(0, car(40))
+        assertEquals(0, car(0))
+        assertEquals(true, past <= 4)
+    }
+
+    @Test fun `before the prayer is over, moving about inside does not bring the sound back`() {
+        val rng = java.util.Random(5)
+        repeat(20) {
+            val (q, b) = go(rng, 1200.0, 60.0) { t -> listOf(if (t < 150) 200 - 1.3 * t else if (t < 800) 5.0 else minOf(60.0, 5 + 1.3 * (t - 800)), 0.0, 1.0, if (t < 150 || t in 800.0..850.0) 1.0 else 0.0) }
+            assertEquals(true, q != null)
+            assertEquals(null, b)
+        }
+    }
+
+    @Test fun `a phone that lies still is not looked for, a walk wakes it, and farther away it looks less often`() {
+        byHand()
+        MasjidQuiet.senses = { true }
+        put("moved", -90_000L)
+        MasjidQuiet.fix(c, at(31.518))
+        assertEquals(5000L, MasjidQuiet.pace(c))
+        walk = 200.0
+        assertEquals(0L, MasjidQuiet.pace(c))
+        MasjidQuiet.carried()
+        assertEquals(true, MasjidQuiet.pace(c)!! in 5000L..10_000L)
+        MasjidQuiet.fix(c, at(31.51))
+        assertEquals(30_000L, MasjidQuiet.pace(c))
+        window(30, 90)
+        assertEquals(null, MasjidQuiet.pace(c))
     }
 }

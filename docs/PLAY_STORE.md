@@ -93,3 +93,5 @@ an APK installed by hand and the Play version cannot replace each other (Android
 2. Build number raised; bundle built with the release key (§1); check it with
    `jarsigner -verify -verbose build/app/outputs/bundle/release/app-release.aab`.
 3. Upload to an **internal testing** track first, install from Play on your phone, check prayer alarms, then promote.
+
+**Recitations.** The recordings (Alafasy; Shamshad Ali Khan for Urdu) are free for personal use; the source gives no written permission for other uses. Ask for it before a store release, or leave the spoken reminder out there. It uses a `mediaPlayback` foreground service, which the Play Console asks to explain.

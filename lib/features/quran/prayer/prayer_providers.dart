@@ -12,6 +12,7 @@ import '../../planner/domain/reminders.dart';
 import 'battery.dart';
 import 'masjid_quiet.dart';
 import 'prayer.dart';
+import 'prayer_voice.dart';
 import 'prayer_ringer.dart';
 import 'islamic.dart';
 import '../../planner/data/notification_answers.dart' show takeNotificationAnswers;
@@ -276,6 +277,7 @@ class IslamicRemindersController extends Notifier<IslamicSettings> {
       ...islamicDateReminders(s, p.hijriOffset, t),
     ];
     unawaited(ref.read(reminderSchedulerProvider).replaceIslamicReminders(all).catchError((Object _) {}));
+    unawaited(ref.read(prayerVoiceProvider.notifier).sync());
     final masjid = ref.read(masjidPortProvider);
     if (masjid.available) unawaited(masjid.call('windows', {'windows': jsonEncode(masjidWindows(p, s, t))}));
   }

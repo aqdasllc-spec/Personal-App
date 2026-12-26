@@ -49,6 +49,7 @@ import 'package:auraaq/features/security/app_lock.dart';
 import 'package:auraaq/features/quran/application/quran_audio.dart';
 import 'package:auraaq/features/quran/prayer/masjid_quiet.dart';
 import 'package:auraaq/features/quran/prayer/battery.dart';
+import 'package:auraaq/features/quran/prayer/prayer_voice.dart';
 import 'package:auraaq/features/quran/presentation/quran_style.dart' show QuranTranslation;
 import 'package:auraaq/features/library/application/open_with.dart';
 import 'package:auraaq/features/library/data/pdf_outline.dart';
@@ -515,6 +516,7 @@ class TestEnv {
   List<PdfChapter> chapters = const [];
   final battery = FakeBattery();
   final masjids = FakeMasjids();
+  final voice = FakeVoice();
 
   /// Replace the sync controller (e.g. to add sign-in gating).
   SyncController Function()? syncControllerFactory;
@@ -558,6 +560,7 @@ class TestEnv {
         pdfOutlineReaderProvider.overrideWithValue((_) async => chapters),
         batteryPortProvider.overrideWithValue(battery),
         masjidPortProvider.overrideWithValue(masjids),
+        prayerVoicePortProvider.overrideWithValue(voice),
         pageThumbsBuilderProvider.overrideWithValue((context, {required file, required pageCount, required current, required bookmarked, required drawn, required onPick}) => PageThumbGrid(
               pageCount: pageCount,
               current: current,
@@ -698,6 +701,29 @@ class FakeRinger implements PrayerRinger {
     stopped.add(id);
     _ringing.add(const []);
   }
+}
+
+class FakeVoice implements PrayerVoicePort {
+  bool on = false, ready = true;
+  String? why;
+  final sent = <Map<String, dynamic>>[], tried = <String>[];
+  void Function()? heard;
+  @override
+  bool get available => on;
+  @override
+  Future<bool> set(String data) async {
+    sent.add(jsonDecode(data) as Map<String, dynamic>);
+    return ready;
+  }
+
+  @override
+  Future<String?> tryIt(String prayer, String title) async {
+    tried.add(prayer);
+    return why;
+  }
+
+  @override
+  void onAnswer(void Function() h) => heard = h;
 }
 
 class FakeMasjids implements MasjidPort {
