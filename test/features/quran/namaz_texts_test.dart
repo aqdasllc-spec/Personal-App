@@ -111,6 +111,7 @@ void main() {
   testWidgets('choosing another sound for a prayer; the texts can be switched off', (t) async {
     final env = await _open(t);
     await _tap(t, 'reminders-open', 'prayer-page');
+    await _tap(t, 'open-adhan-on', 'prayer-reminders');
     await t.tap(find.byKey(const Key('adhan-sound')));
     await io(t);
     expect(find.byKey(const Key('sound-sheet')), findsOneWidget);
@@ -119,7 +120,7 @@ void main() {
     final saved = PrayerSettings.decode((await t.runAsync<String?>(() => env.store.state('prayer_settings')))!)!;
     expect(saved.toneOf(Prayer.fajr), PrayerTone.bayati);
     expect(ProviderScope.containerOf(t.element(find.byType(Scaffold).first), listen: false).read(soundPreviewProvider), isNull);
-    await _tap(t, 'adhan-text', 'prayer-reminders');
+    await _tap(t, 'adhan-text', 'reminder-page');
     expect(PrayerSettings.decode((await t.runAsync<String?>(() => env.store.state('prayer_settings')))!)!.texts, isFalse);
     await close(t);
   });

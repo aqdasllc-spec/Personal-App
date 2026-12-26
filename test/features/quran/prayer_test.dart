@@ -313,7 +313,7 @@ void main() {
 
     Future<void> center(WidgetTester t, Finder f) async {
       var page = find.byKey(const Key('prayer-page'));
-      for (final k in ['prayer-reminders', 'islamic-dates-card', 'prayer-place-page']) {
+      for (final k in ['prayer-reminders', 'reminder-page', 'islamic-dates-card', 'prayer-place-page']) {
         if (find.byKey(Key(k)).evaluate().isNotEmpty) page = find.byKey(Key(k));
       }
       if (f.evaluate().isEmpty && page.evaluate().isNotEmpty) {
@@ -349,6 +349,9 @@ void main() {
       await toPrayerPageWithPlace(t, env);
       expect(env.ringer.alarms.firstWhere((r) => r.payload == 'prayer:isha').sound, qanunSound);
       await to(t, 'reminders-open');
+      expect(find.byType(FilterChip), findsNothing, reason: 'the list only says what is set');
+      expect(find.textContaining('Qanun, maqam Hijaz'), findsOneWidget);
+      await to(t, 'open-adhan-on');
       expect(t.widget<Text>(find.byKey(const Key('adhan-sound-name'))).data, 'Qanun, maqam Hijaz');
       await to(t, 'adhan-sound');
       await t.tap(find.byKey(const Key('sound-own')));
@@ -368,6 +371,7 @@ void main() {
       await toPrayerPageWithPlace(t, env);
       await to(t, 'reminders-open');
       await to(t, 'prayer-second');
+      await to(t, 'open-prayer-second');
       Iterable<Reminder> again() => env.ringer.alarms.where((r) => r.payload.startsWith('prayer-again:'));
       expect(again().first.sound, qanunSound, reason: 'the same sound unless you choose words');
       await to(t, 'before-plus');
@@ -429,8 +433,10 @@ void main() {
       env.voice.on = true;
       await toPrayerPageWithPlace(t, env);
       await to(t, 'reminders-open');
+      expect(find.text('Asks twice, then recites'), findsOneWidget);
+      await to(t, 'open-ask-prayed');
       await center(t, find.byKey(const Key('voice-try')));
-      expect(find.text('30 min before'), findsWidgets);
+      expect(find.text('30 min before end'), findsWidgets);
       await to(t, 'voice-try');
       expect(find.textContaining('It begins in two seconds'), findsOneWidget);
       env.voice.why = 'quiet';
@@ -525,6 +531,7 @@ void main() {
       // the one before the iqamah can be tried at once
       await to(t, 'reminders-open');
       await to(t, 'prayer-second');
+      await to(t, 'open-prayer-second');
       await to(t, 'prayer-test-second');
       expect(env.ringer.tests.single.insistent, isTrue);
       expect(env.ringer.tests.single.sound, qanunSound);
@@ -532,8 +539,13 @@ void main() {
       await to(t, 'second-ring-once');
       await to(t, 'prayer-test-second');
       expect((env.ringer.tests.last.insistent, env.ringer.tests.last.times), (false, 1));
+      await t.pageBack();
+      await wait(t, 6);
+      await to(t, 'open-adhan-on');
       await to(t, 'first-ring-twice');
       expect(env.ringer.alarms.where((r) => r.payload == 'prayer:asr').every((r) => r.times == 2 && !r.insistent), isTrue);
+      await t.pageBack();
+      await wait(t, 6);
       await t.pageBack();
       await wait(t, 6);
 

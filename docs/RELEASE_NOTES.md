@@ -6,7 +6,8 @@ Shown to users under "What's new" when they update. One `## version` per release
 
 - "Did you pray?" with no answer: your phone asks once more 30 minutes before the next prayer (for Isha at 10:30 PM). A minute later it recites an ayah about leaving prayer, and a minute after that one about coming back, in Arabic and Urdu
 - Not if you were at a masjid for that prayer, in a call, or on a quiet phone. Prayed, Missed or Stop ends it at once
-- Times, an off switch and "Hear it now": Prayer times, Reminders, Every day
+- Times, an off switch and "Hear it now": Prayer times, Reminders, "Did you pray?"
+- The Reminders page is a short, clean list: each reminder says in one line what is set; tap it for its choices
 - Masjid: goes quiet sooner when you arrive, and after the prayer the sound comes back sooner when you leave. A small silent note stays while your phone watches at prayer time
 
 ## 1.7.6
