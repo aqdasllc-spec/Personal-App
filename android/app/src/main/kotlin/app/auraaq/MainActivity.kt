@@ -25,11 +25,14 @@ class MainActivity : AudioServiceFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         takePdf(intent)?.let { pendingPdf = it }
         MasjidQuiet.opened(applicationContext)
+        // not when opened again from the recent apps, which hands over the old answer
+        if (savedInstanceState == null && intent?.action == Safar.OVER && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) Safar.over(applicationContext)
         super.onCreate(savedInstanceState)
     }
 
     override fun onNewIntent(intent: Intent) {
         val path = takePdf(intent)
+        if (intent.action == Safar.OVER) Safar.over(applicationContext)
         super.onNewIntent(intent)
         if (path != null) {
             val ch = openChannel
@@ -158,31 +161,16 @@ class MainActivity : AudioServiceFragmentActivity() {
             }
         }
         // The always-on screen.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/quiet").setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/safar").setMethodCallHandler { call, result ->
             when (call.method) {
-                "state" -> result.success(AdhanQuiet.state(this))
-                "configure" -> {
-                    AdhanQuiet.configure(this, call.argument<Number>("until")?.toLong() ?: 0, call.argument<Boolean>("follow") ?: true, call.argument<Boolean>("calendar") ?: false, call.argument<Boolean>("fajr") ?: true)
-                    result.success(AdhanQuiet.state(this))
-                }
-                "plan" -> { AdhanQuiet.plan(applicationContext, call.arguments as String); result.success(null) }
-                "askCalendar" -> {
-                    val seen = getPreferences(MODE_PRIVATE)
-                    // refused for good: the phone does not ask again, only its settings help
-                    if (seen.getBoolean("calendar_asked", false) && !shouldShowRequestPermissionRationale(android.Manifest.permission.READ_CALENDAR)) {
-                        startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
-                    } else requestPermissions(arrayOf(android.Manifest.permission.READ_CALENDAR), 7303)
-                    seen.edit().putBoolean("calendar_asked", true).apply()
+                "set" -> {
+                    Safar.set(applicationContext, call.argument<Boolean>("on") ?: false, call.argument<String>("home") ?: "", call.argument<String>("placed") ?: "")
                     result.success(null)
                 }
-                "addTile" -> {
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(
-                            android.content.ComponentName(this, QuietTile::class.java), "Quiet adhan",
-                            android.graphics.drawable.Icon.createWithResource(this, R.drawable.state_vibrate), mainExecutor,
-                        ) {}
-                        result.success(true)
-                    } else result.success(false)
+                "news" -> Safar.look(applicationContext) { result.success(Safar.state(applicationContext)) }
+                "allow" -> {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                    result.success(null)
                 }
                 else -> result.notImplemented()
             }

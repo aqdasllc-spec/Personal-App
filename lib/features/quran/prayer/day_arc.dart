@@ -3,31 +3,35 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../presentation/quran_style.dart';
+import 'night.dart';
 import 'prayer.dart';
 import 'prayer_ui.dart';
 
 /// The day as light: dark before Fajr, a first glow at sunrise, full light at noon, fading to sunset and night. The
 /// sun (by night a moon) stands where the day is now, and the five prayers are marked on its way.
 class DayArc extends StatelessWidget {
-  const DayArc({super.key, required this.day, required this.now, this.mark, this.mini = false});
+  const DayArc({super.key, required this.day, required this.now, this.mark, this.height = 176, this.urdu = false});
   final PrayerDay day;
   final DateTime now;
 
   /// The prayer to point out: the one whose time it is, or else the next.
   final Prayer? mark;
+  final double height;
 
-  /// Only the line, the light and the sun, for a small place.
-  final bool mini;
+  /// In Urdu, and running from right to left.
+  final bool urdu;
 
   @override
   Widget build(BuildContext context) {
-    final labels = {for (final p in Prayer.values) p: p.isPrayer ? p.shownOn(now) : p.english};
-    final scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
-    final colors = AppColorsKey.of();
-    Widget at(double shown) => CustomPaint(painter: _ArcPainter(day, now, mark, colors, labels, scale, shown, mini));
+    final labels = {for (final p in Prayer.values) p: urdu ? p.urdu : (p.isPrayer ? p.shownOn(now) : p.english)};
+    final edges = [
+      for (final (p, name) in [(Prayer.sunrise, urdu ? 'طلوع' : 'Sunrise'), (Prayer.maghrib, urdu ? 'غروب' : 'Sunset')]) (name, urdu ? urduClock(day.times[p]!) : hm(context, day.times[p]!)),
+    ];
+    final scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15);
+    Widget at(double shown) => CustomPaint(painter: _ArcPainter(day, now, mark, labels, edges, scale, shown, urdu));
     return ExcludeSemantics(
       child: SizedBox(
-        height: mini ? 64 : 212,
+        height: height,
         width: double.infinity,
         child: RepaintBoundary(
           // the sun rises to its place when the page opens
@@ -37,20 +41,6 @@ class DayArc extends StatelessWidget {
     );
   }
 }
-
-/// The colours the arc is drawn with (part of deciding whether to draw again).
-class AppColorsKey {
-  const AppColorsKey(this.line, this.glow, this.dot, this.under);
-  factory AppColorsKey.of() => AppColorsKey(QuranColors.creamMuted, QuranColors.goldLight, QuranColors.cream, QuranColors.velvetDeep);
-  final Color line, glow, dot, under;
-  @override
-  bool operator ==(Object other) => other is AppColorsKey && other.line == line && other.glow == glow && other.dot == dot && other.under == under;
-  @override
-  int get hashCode => Object.hash(line, glow, dot, under);
-}
-
-/// Room above the arc for the sun at noon and its light.
-const _head = 60.0;
 
 const _rise = .18, _set = .76;
 
@@ -75,29 +65,30 @@ double arcHeight(double x) {
 }
 
 class _ArcPainter extends CustomPainter {
-  _ArcPainter(this.day, this.now, this.mark, this.k, this.labels, this.scale, this.shown, this.mini);
+  _ArcPainter(this.day, this.now, this.mark, this.labels, this.edges, this.scale, this.shown, this.urdu);
   final PrayerDay day;
   final DateTime now;
   final Prayer? mark;
-  final AppColorsKey k;
   final Map<Prayer, String> labels;
-  final TextScaler scale;
 
-  final bool mini;
+  /// Sunrise and sunset: the word and the time.
+  final List<(String, String)> edges;
+  final TextScaler scale;
+  final bool urdu;
 
   /// 0 to 1 while the picture opens.
   final double shown;
 
-  static const _light = [Color(0xFFB9793A), Color(0xFFD99A4A), Color(0xFFF0C06A), Color(0xFFFFD983), Color(0xFFFFEBA6), Color(0xFFFFD983), Color(0xFFF0C06A), Color(0xFFD99A4A), Color(0xFFB9793A)];
+  static const _light = [Color(0xFF6E7C95), Color(0xFFE9A860), Color(0xFFFFD27A), Color(0xFFFFE08F), Color(0xFFFFE9A8), Color(0xFFFFDC86), Color(0xFFF7B463), Color(0xFFEE8A5A), Color(0xFF6E7C95)];
   static const _stops = [.08, _rise, .27, .37, .47, .57, .67, _set, .9];
-  static const _stars = [(.03, .14), (.07, .42), (.12, .22), (.16, .08), (.82, .10), (.86, .34), (.91, .18), (.95, .46), (.98, .08)];
+  static const _stars = [(.03, .14), (.07, .42), (.12, .22), (.16, .08), (.30, .12), (.62, .06), (.82, .10), (.86, .34), (.91, .18), (.95, .46), (.98, .08)];
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, head = mini ? 14.0 : _head, horizon = size.height - (mini ? 16 : 58), up = horizon - head;
+    final w = size.width, head = scale.scale(34.0), horizon = size.height - scale.scale(48), up = horizon - head;
     Offset at(double x) {
       final h = arcHeight(x);
-      return Offset(w * x, horizon - (h > 0 ? up : (mini ? 7 : 26)) * h);
+      return Offset(w * x, horizon - (h > 0 ? up : 24) * h);
     }
 
     Path path(double a, double b) {
@@ -108,13 +99,18 @@ class _ArcPainter extends CustomPainter {
       return p..lineTo(at(b).dx, at(b).dy);
     }
 
-    final target = arcAcross(now, day), here = target * shown, o = at(here), high = arcHeight(here);
-    final box = Offset.zero & size;
+    final here = arcAcross(now, day) * shown, o = at(here), high = arcHeight(here), box = Offset.zero & size;
     Shader light(double alpha) => LinearGradient(colors: [for (final c in _light) c.withValues(alpha: alpha)], stops: _stops).createShader(box);
+    void glow(Offset c, double r, Color color) => canvas.drawCircle(c, r, Paint()..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: c, radius: r)));
 
+    canvas.save();
+    if (urdu) {
+      canvas.translate(w, 0);
+      canvas.scale(-1, 1);
+    }
     // stars, at night
-    for (final (x, y) in high > 0 || mini ? const <(double, double)>[] : _stars) {
-      canvas.drawCircle(Offset(w * x, horizon * y), x * 10 % 1 > .5 ? 1.4 : 1, Paint()..color = k.dot.withValues(alpha: .7));
+    for (final (x, y) in high > 0 ? const <(double, double)>[] : _stars) {
+      canvas.drawCircle(Offset(w * x, horizon * y), x * 10 % 1 > .5 ? 1.4 : 1, Paint()..color = Night.soft.withValues(alpha: .7));
     }
 
     // the light of the day under the arc: clear up to now, faint for what is still to come
@@ -133,62 +129,71 @@ class _ArcPainter extends CustomPainter {
     }
 
     final split = here.clamp(_rise, _set);
-    fill(_rise, split, .8);
-    fill(split, _set, .16);
+    fill(_rise, split, high >= 0 ? .62 : .24); // the day is over: only a memory of its light
+    fill(split, _set, .1);
 
-    canvas.drawLine(Offset(0, horizon), Offset(w, horizon), Paint()..color = k.line.withValues(alpha: .2));
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(path(0, 1), line..color = k.line.withValues(alpha: .4));
-    canvas.drawPath(path(_rise, _set), line
-      ..strokeWidth = 2
-      ..color = const Color(0xFFFFFFFF)
-      ..shader = light(1));
+    canvas.drawLine(Offset(0, horizon), Offset(w, horizon), Paint()..color = Night.muted.withValues(alpha: .28));
+    canvas.drawPath(
+      path(0, 1),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round
+        ..shader = light(1),
+    );
+
+    // the prayers and the sunrise, each in the light of its hour
+    for (final p in Prayer.values) {
+      final d = at(arcAcross(day.times[p]!, day));
+      final color = switch (p) { Prayer.fajr || Prayer.isha => Night.muted, Prayer.sunrise || Prayer.dhuhr => Night.goldLight, Prayer.asr => const Color(0xFFF7B463), _ => Night.dusk };
+      if (p != Prayer.fajr && p != Prayer.isha) glow(d, 11, color.withValues(alpha: .4));
+      canvas.drawCircle(d, p == mark ? 5.5 : 4.5, Paint()..color = color);
+    }
 
     // the sun shines more the higher it stands
     if (high >= 0) {
-      final r = mini ? 14 + 6 * high : 32 + 26 * high;
-      canvas.drawCircle(o, r, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFF3C4).withValues(alpha: .55 + .35 * high), const Color(0x00FFD27A)]).createShader(Rect.fromCircle(center: o, radius: r)));
+      glow(o, 26 + 14 * high, const Color(0xFFFFE7A0).withValues(alpha: .55 + .35 * high));
+      canvas.drawCircle(o, 10, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFF6D0), Color(0xFFFFCB52)]).createShader(Rect.fromCircle(center: o, radius: 10)));
     } else {
-      if (!mini) canvas.drawCircle(o, 26, Paint()..shader = RadialGradient(colors: [k.dot.withValues(alpha: .35), k.dot.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: o, radius: 26)));
+      glow(o, 24, const Color(0xFF8FA6FF).withValues(alpha: .45));
+      canvas.drawCircle(o, 11, Paint()..color = Night.bottom);
+      canvas.drawPath(Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: o, radius: 9.5)), Path()..addOval(Rect.fromCircle(center: o + const Offset(5, -4), radius: 8))), Paint()..color = const Color(0xFFFFF1CF));
+    }
+    canvas.restore();
+
+    // the words, never mirrored
+    void put(TextPainter t, double x, double y) {
+      final left = urdu ? w - x - t.width : x;
+      t.paint(canvas, Offset(left.clamp(0, math.max(0, w - t.width)), math.max(0, y)));
     }
 
-    // the prayers, and when the sun rises and sets
     for (final p in Prayer.values.where((p) => p.isPrayer)) {
-      final x = arcAcross(day.times[p]!, day), d = at(x), on = p == mark;
-      canvas.drawCircle(d, mini ? 3 : (on ? 6.5 : 5), Paint()..color = k.under);
-      canvas.drawCircle(d, mini ? 1.8 : (on ? 4.5 : 3), Paint()..color = on ? k.glow : k.dot);
-      if (mini) continue;
-      final t = _text(labels[p]!, on ? k.glow : k.line, 13, on ? FontWeight.w700 : FontWeight.w500);
-      // out of the light, and clear of the sun when it stands here
-      final sun = (o - d).distance < 26 ? 14 : 0;
-      final Offset to = switch (p) {
-        Prayer.fajr || Prayer.isha => Offset(d.dx - t.width / 2, d.dy + 11 + sun / 2),
-        Prayer.dhuhr => Offset(d.dx - t.width / 2, d.dy - t.height - 11 - sun),
-        Prayer.maghrib when sun > 0 => Offset(d.dx + 6, d.dy - t.height - 14),
-        _ => Offset(d.dx + 9 + sun, d.dy - t.height - 2),
+      final d = at(arcAcross(day.times[p]!, day)), on = p == mark;
+      final t = _text(labels[p]!, on ? Night.goldLight : Night.soft, 13, on ? FontWeight.w700 : FontWeight.w500);
+      // clear of the sun when it stands here
+      final sun = (o - d).distance < 26 ? 8.0 : 0.0;
+      final (double x, double y) = switch (p) {
+        Prayer.fajr || Prayer.isha => (d.dx - t.width / 2, d.dy + 8 + sun / 2),
+        Prayer.dhuhr => (d.dx - t.width / 2, d.dy - t.height - 8 - sun),
+        _ => (d.dx + 10 + sun, d.dy - t.height - (p == Prayer.maghrib ? 5 : -2)),
       };
-      t.paint(canvas, Offset(to.dx.clamp(4, math.max(4, w - t.width - 4)), math.max(0, to.dy)));
+      put(t, x, y);
     }
-    if (!mini) {
-      final rise = at(_rise), a = _text(labels[Prayer.sunrise]!, k.line, 13, FontWeight.w500);
-      a.paint(canvas, Offset(rise.dx + ((o - rise).distance < 26 ? 16 : 6), horizon + 6));
-    }
-    final body = mini ? .55 : 1.0; // the sun and the moon are smaller on the small one
-
-    if (high >= 0) {
-      canvas.drawCircle(o, 11 * body, Paint()..shader = const RadialGradient(colors: [Color(0xFFFFFDF2), Color(0xFFFFD45E)]).createShader(Rect.fromCircle(center: o, radius: 11 * body)));
-    } else {
-      final moon = Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: o, radius: 10 * body)), Path()..addOval(Rect.fromCircle(center: o + const Offset(5, -4) * body, radius: 8.5 * body)));
-      canvas.drawCircle(o, 12 * body, Paint()..color = k.under);
-      canvas.drawPath(moon, Paint()..color = k.dot);
+    for (final (i, (name, time)) in edges.indexed) {
+      final a = _text(name, Night.muted, 12, FontWeight.w500), b = _text(time, Night.text, 13, FontWeight.w600), x = at(i == 0 ? _rise : _set).dx;
+      final wide = math.max(a.width, b.width), left = i == 0 ? x - 6 : x + 6 - wide;
+      put(a, left + (wide - a.width) / 2, horizon + 7);
+      put(b, left + (wide - b.width) / 2, horizon + 7 + a.height + (urdu ? 3 : 0));
     }
   }
 
-  TextPainter _text(String s, Color c, double size, FontWeight weight) => TextPainter(text: TextSpan(text: s, style: prayerText(size, c, weight: weight)), textDirection: TextDirection.ltr, textScaler: scale, maxLines: 1)..layout();
+  TextPainter _text(String s, Color c, double size, FontWeight weight) => TextPainter(
+    text: TextSpan(text: s, style: urdu ? urduText(size - 2, color: c, weight: weight).copyWith(height: 1.5) : prayerText(size, c, weight: weight)),
+    textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
+    textScaler: scale,
+    maxLines: 1,
+  )..layout();
 
   @override
-  bool shouldRepaint(_ArcPainter o) => o.now != now || o.shown != shown || o.mark != mark || o.k != k || o.scale != scale || o.day.date != day.date || o.day.times[Prayer.fajr] != day.times[Prayer.fajr] || o.labels.toString() != labels.toString();
+  bool shouldRepaint(_ArcPainter o) => o.now != now || o.shown != shown || o.mark != mark || o.urdu != urdu || o.scale != scale || o.day.date != day.date || o.day.times[Prayer.fajr] != day.times[Prayer.fajr] || o.labels.toString() != labels.toString() || o.edges.toString() != edges.toString();
 }

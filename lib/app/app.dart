@@ -10,6 +10,7 @@ import '../features/library/application/book_sync.dart';
 import 'appearance.dart';
 import 'book_show.dart';
 import 'providers.dart';
+import '../features/quran/prayer/occasion.dart' show occasionProvider;
 import '../features/quran/prayer/prayer_providers.dart' show applyPrayerAnswersProvider, prayerWidgetProvider;
 import '../features/quran/prayer/masjid_quiet.dart';
 import '../features/quran/prayer/prayer_ringer.dart';
@@ -51,6 +52,7 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
         followNotificationTaps(ref);
         followOpenWith(ref);
         unawaited(ref.read(applyPrayerAnswersProvider)().catchError((Object _) => 0));
+        unawaited(ref.read(occasionProvider.notifier).follow());
         unawaited(ref.read(prayerRingerProvider).start());
         ref.read(masjidQuietProvider); // Android forgets the masjids it watches when location was off
       },
@@ -75,6 +77,7 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
         lock.onResumed();
         ref.read(vaultProvider.notifier).onResumed();
         unawaited(ref.read(applyPrayerAnswersProvider)().catchError((Object _) => 0)); // answered from a notification
+        unawaited(ref.read(occasionProvider.notifier).follow());
         ref.read(syncControllerProvider.notifier).syncNow();
         ref.invalidate(
           cloudOnlyCountProvider,

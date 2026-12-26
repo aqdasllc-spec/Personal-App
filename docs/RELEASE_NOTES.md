@@ -4,9 +4,11 @@ Shown to users under "What's new" when they update. One `## version` per release
 
 ## 1.7.8
 
-- New always-on screen: when your phone's screen goes off, a dark page shows the time, the date and the Islamic date, the weather, the sun graph with the time left of this prayer and the next one, your battery and your next alarm. Off until you switch it on: Prayer times, Always-on screen
+- New always-on screen: when your phone's screen goes off, a page over the lock screen shows the time, both dates, the weather, the sun on its way, the time left of this prayer, the five prayers, your battery and your next alarm. Its sky changes with the day: gold at noon, orange towards sunset, black at night. Off until you switch it on: Prayer times, Always-on screen
 - At a masjid, the widget and the always-on screen show its name and that your phone is on vibrate or silent; outside, that the sound is on (with "Quiet at the masjid" on)
-- New: Quiet adhan, for a meeting or a journey. The phone vibrates and shows the prayer instead of sounding. For some hours or until you turn it off, and by itself when your phone is quiet, during calls and, if you want, during calendar events. Fajr still sounds
+- New: "In safar" and "In meeting", two switches on Home and in Settings. While one is on you hear only a short sound at each adhan and once more 30 minutes before the next; all other prayer reminders wait. In meeting ends by itself after 2 hours
+- In safar: when you open Auraaq in another city, the prayer times are for that place. When you are back home, or once a day while you stay in one place, your phone asks if your safar is finished
+- Prayer times has a new look, on Home, on its own page and on the widget: night blue and gold, a small picture for each prayer, and the way to the Qibla
 - At a masjid you now feel three pulses when the phone goes quiet, and hear a small chime when the sound is back
 
 ## 1.7.7

@@ -9,7 +9,6 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
-    <uses-permission android:name="android.permission.READ_CALENDAR"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <!-- "Update available": hands a downloaded new version of this app to Android's installer, which asks the user -->
@@ -103,26 +102,13 @@
         <service android:name=".AlwaysOnService" android:foregroundServiceType="specialUse" android:exported="false">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Waits for the screen to turn off to show the user's always-on prayer times screen, which the user switched on."/>
         </service>
-        <!-- the adhan only vibrates in a meeting or on a journey -->
-        <receiver android:name=".AdhanQuietReceiver" android:exported="false">
+        <!-- "In safar": looks every half hour whether its owner is home again, and asks if the journey is over -->
+        <receiver android:name=".SafarReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
-                <action android:name="android.intent.action.TIME_SET"/>
-                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
             </intent-filter>
         </receiver>
-        <service
-            android:name=".QuietTile"
-            android:exported="true"
-            android:icon="@drawable/state_vibrate"
-            android:label="Quiet adhan"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE"/>
-            </intent-filter>
-            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true"/>
-        </service>
         <receiver android:name=".AlwaysOnReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

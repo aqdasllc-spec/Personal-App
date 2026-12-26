@@ -16,11 +16,11 @@ import kotlin.math.sin
 
 /** The card colours the app sends. */
 internal class Colors(o: JSONObject?) {
-    val bottom = o.color("bottom", 0xFF062519)
-    val gold = o.color("gold", 0xFFE0B54A)
-    val goldLight = o.color("goldLight", 0xFFF6E7A6)
-    val cream = o.color("cream", 0xFFF8F1DC)
-    val muted = o.color("muted", 0xFFC9D8CC)
+    val bottom = o.color("bottom", 0xFF0A1122)
+    val gold = o.color("gold", 0xFFF5B83D)
+    val goldLight = o.color("goldLight", 0xFFFFD983)
+    val cream = o.color("cream", 0xFFFFFFFF)
+    val muted = o.color("muted", 0xFF9DAAC1)
 
     private fun JSONObject?.color(name: String, or: Long) = (this?.optLong(name, or) ?: or).toInt()
 }
@@ -29,7 +29,7 @@ internal class Colors(o: JSONObject?) {
 internal object SunArc {
     private const val RISE = .18f
     private const val SET = .76f
-    private val LIGHT = intArrayOf(0xFFB9793A.toInt(), 0xFFD99A4A.toInt(), 0xFFF0C06A.toInt(), 0xFFFFD983.toInt(), 0xFFFFEBA6.toInt(), 0xFFFFD983.toInt(), 0xFFF0C06A.toInt(), 0xFFD99A4A.toInt(), 0xFFB9793A.toInt())
+    private val LIGHT = longArrayOf(0xFF6E7C95, 0xFFE9A860, 0xFFFFD27A, 0xFFFFE08F, 0xFFFFE9A8, 0xFFFFDC86, 0xFFF7B463, 0xFFEE8A5A, 0xFF6E7C95).map { it.toInt() }.toIntArray()
     private val STOPS = floatArrayOf(.08f, RISE, .27f, .37f, .47f, .57f, .67f, SET, .9f)
 
     private fun fade(c: Int, a: Float) = Color.argb((a * 255).toInt().coerceIn(0, 255), Color.red(c), Color.green(c), Color.blue(c))

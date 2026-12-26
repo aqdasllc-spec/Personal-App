@@ -171,8 +171,11 @@ class AlwaysOnTest {
         v.layout(0, 0, 1233, tall)
         val b = Bitmap.createBitmap(1233, tall, Bitmap.Config.ARGB_8888)
         v.draw(Canvas(b))
-        fun black(y: Int) = (0 until 1233).all { b.getPixel(it, y) == 0xFF000000.toInt() }
-        assertEquals("the edges stay black", true, black(6) && black(tall - 7) && (0 until tall).all { b.getPixel(4, it) == 0xFF000000.toInt() && b.getPixel(1228, it) == 0xFF000000.toInt() })
+        // no letter is cut off at an edge; by night (after Isha, before Fajr) they are black, but for a breath of moonlight
+        val hour = Calendar.getInstance().apply { timeInMillis = now }.let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+        val night = hour < 5 * 60 + 11 || hour >= 18 * 60 + 42
+        fun quiet(x: Int, y: Int) = b.getPixel(x, y).let { maxOf(android.graphics.Color.red(it), android.graphics.Color.green(it), android.graphics.Color.blue(it)) < (if (night) 0x20 else 0x9C) }
+        assertEquals("nothing at the edges", true, (0 until 1233).all { quiet(it, 6) && quiet(it, tall - 7) } && (0 until tall).all { quiet(4, it) && quiet(1228, it) })
         System.getenv("WIDGET_SHOTS")?.let { File(it, "$name.png").outputStream().use { o -> b.compress(Bitmap.CompressFormat.PNG, 100, o) } }
         return v
     }
@@ -240,6 +243,7 @@ class AlwaysOnTest {
         assertEquals(true, shot("always-masjid", at(12, 10)).contentDescription.contains("Masjid Alsalman · on vibrate"))
         c.getSharedPreferences("auraaq_masjid", 0).edit().remove("inside").commit()
         audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+        shot("always-dawn", at(6, 30)); shot("always-dusk", at(17, 0)); shot("always-late", at(3, 10))
         assertEquals(true, shot("always-night", at(21, 5)).contentDescription.contains("Sound on"))
         c.getSharedPreferences("auraaq_prayer_widget", 0).edit().clear().commit()
         assertEquals("Open Auraaq once for new prayer times", shot("always-empty", at(12, 0)).lines().single())

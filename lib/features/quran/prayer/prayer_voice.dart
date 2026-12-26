@@ -10,6 +10,7 @@ import '../application/quran_downloads.dart';
 import '../application/quran_providers.dart';
 import '../data/quran_data.dart';
 import 'islamic.dart';
+import 'occasion.dart';
 import 'prayer.dart';
 import 'prayer_providers.dart';
 
@@ -98,10 +99,11 @@ class PrayerVoiceController extends Notifier<bool?> {
   Future<void> _send() async {
     // never from settings or marks that have not been read yet
     await ref.read(prayerSettingsProvider.notifier).ready;
+    await ref.read(occasionProvider.notifier).ready;
     if (!await ref.read(prayerLogProvider.notifier).ready || !ref.mounted) return;
     final p = ref.read(prayerSettingsProvider), s = ref.read(islamicRemindersProvider);
     final port = ref.read(prayerVoicePortProvider);
-    final asks = lastQuestions(p, s, DateTime.now(), log: ref.read(prayerLogProvider));
+    final asks = lastQuestions(p, s, DateTime.now(), log: ref.read(prayerLogProvider), shortUntil: ref.read(occasionProvider).shortUntil(DateTime.now()));
     if (asks.isEmpty) {
       await port.set('{}');
       return;

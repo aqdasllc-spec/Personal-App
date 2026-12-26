@@ -12,6 +12,7 @@ import '../data/quran_data.dart';
 import '../presentation/quran_style.dart' show activeQuranScript;
 import '../domain/daily.dart';
 import '../domain/khatm.dart';
+import '../prayer/occasion.dart';
 import '../domain/quran_search.dart';
 
 /// The bundled Quran (Arabic + English + Urdu). Loaded once, on first use.
@@ -410,6 +411,7 @@ class DailyAyahNotify extends Notifier<({int hour, int minute})?> {
         final p = (raw ?? '').split(':');
         final h = p.length == 2 ? int.tryParse(p[0]) : null, m = p.length == 2 ? int.tryParse(p[1]) : null;
         state = h != null && m != null ? (hour: h.clamp(0, 23), minute: m.clamp(0, 59)) : null;
+        await ref.read(occasionProvider.notifier).ready;
         await resync();
       } catch (_) {}
     }
@@ -442,11 +444,12 @@ class DailyAyahNotify extends Notifier<({int hour, int minute})?> {
     final q = await ref.read(quranDataProvider.future);
     final urdu = ref.read(dailyLangProvider) == DailyLang.urdu;
     final t = now ?? DateTime.now();
+    final short = ref.read(occasionProvider).shortUntil(t); // nothing else on a journey or in a meeting
     final out = <Reminder>[];
     final days = defaultTargetPlatform == TargetPlatform.android ? 21 : 7; // iOS allows only 64 pending in all
     for (var d = 0; d < days; d++) {
       final when = DateTime(t.year, t.month, t.day + d, at.hour, at.minute);
-      if (!when.isAfter(t)) continue;
+      if (!when.isAfter(t) || (short != null && when.isBefore(short))) continue;
       final a = dailyAyah(q, when);
       final text = (urdu ? a.urdu : a.english).join(' ');
       out.add(

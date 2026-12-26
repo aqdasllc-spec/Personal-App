@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:auraaq/design_system/tokens.dart';
-import 'package:auraaq/features/quran/prayer/quiet_adhan.dart';
+import 'package:auraaq/features/quran/prayer/islamic.dart';
+import 'package:auraaq/features/quran/prayer/occasion.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -456,41 +456,91 @@ void main() {
 
     test('what the widget and the always-on screen are sent: the Islamic date, and the place only roughly', () {
       final now = DateTime(2026, 12, 26, 12);
-      final d = jsonDecode(prayerWidgetData(const PrayerSettings(lat: 51.50735, lng: -0.12776, hijriOffset: -1), const PrayerLog(), AppPalette.active, now)) as Map<String, dynamic>;
+      final d = jsonDecode(prayerWidgetData(const PrayerSettings(lat: 51.50735, lng: -0.12776, hijriOffset: -1), const PrayerLog(), now)) as Map<String, dynamic>;
       expect(d['at'], [51.5, -0.1]);
       expect(((d['days'] as Map)['2026-12-26'] as Map)['h'], hijriEnglish(now, -1));
       expect(jsonEncode(d), isNot(contains('51.507')));
-      expect((jsonDecode(prayerWidgetData(const PrayerSettings(), const PrayerLog(), AppPalette.active, now)) as Map).containsKey('at'), isFalse);
+      expect((jsonDecode(prayerWidgetData(const PrayerSettings(), const PrayerLog(), now)) as Map).containsKey('at'), isFalse);
     });
 
-    testWidgets('quiet adhan: for an hour, for a journey, by itself, and what the phone is told', (t) async {
-      final (env, _) = await open(t, before: (e) => e.quiet.on = true);
+    test('in safar or in a meeting: a short adhan, one message half an hour before the next, and nothing else', () {
+      const p = PrayerSettings(lat: 24.71, lng: 46.68, alerts: {Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha}, iqamahOn: true, firstRing: Ring.untilStopped);
+      final now = DateTime(2026, 12, 26, 6), t = prayerDay(p, now).times, always = const Occasion(safar: true).shortUntil(now);
+      final all = prayerAlarms(p, now, days: 2, shortUntil: always);
+      expect(all.every((r) => r.tone == 'short' && !r.insistent && r.sound == null && r.payload.startsWith('prayer:')), isTrue);
+      expect(all.length, 9);
+      // Fajr's own rule: before sunrise; the others before the next adhan; Isha at bedtime
+      final asks = shortAsks(p, const IslamicSettings(askPrayed: false), now, always!, days: 1);
+      expect(asks.firstWhere((r) => r.payload.startsWith('check:dhuhr')).at, t[Prayer.asr]!.subtract(const Duration(minutes: 30)));
+      expect(asks.firstWhere((r) => r.payload.startsWith('check:maghrib')).at, t[Prayer.isha]!.subtract(const Duration(minutes: 30)));
+      expect(shortAsks(p, const IslamicSettings(), now, always, days: 1, log: const PrayerLog().mark(now, Prayer.dhuhr, true)).any((r) => r.payload.startsWith('check:dhuhr')), isFalse);
+      expect(lastQuestions(p, const IslamicSettings(askPrayed: true), now, shortUntil: always), isEmpty);
+      // a meeting over Dhuhr only: from its end on, everything as usual
+      final end = t[Prayer.dhuhr]!.add(const Duration(minutes: 1));
+      final day = prayerAlarms(p, now, days: 1, shortUntil: end);
+      expect(day.firstWhere((r) => r.payload == 'prayer:dhuhr').tone, 'short');
+      expect(day.firstWhere((r) => r.payload == 'prayer:asr').tone, 'qanun');
+      expect(day.where((r) => r.payload.startsWith('prayer-again:')).length, 4);
+      expect(shortAsks(p, const IslamicSettings(), now, end, days: 1), isEmpty);
+      expect(Occasion(meetingUntil: end).shortUntil(end), isNull);
+      expect(prayerAlarms(p, now, days: 1).any((r) => r.tone == 'short'), isFalse);
+      // a journey is kept, with the way home
+      const h = (lat: 24.7, lng: 46.6, place: 'Riyadh', offsets: {Prayer.asr: 3});
+      final back = Occasion.decode(const Occasion(safar: true, home: h).encode());
+      expect((back.safar, back.home!.place, back.home!.offsets[Prayer.asr]), (true, 'Riyadh', 3));
+      expect(Occasion.decode('x').safar, isFalse);
+      expect(kmBetween(24.7136, 46.6753, 21.4858, 39.1925), closeTo(847, 8));
+    });
+
+    testWidgets('In safar: the times come along, home brings them back, and "Yes" ends it; In meeting for two hours', (t) async {
+      final (env, _) = await open(t, before: (e) => e.safar.on = true);
       await toPrayerPageWithPlace(t, env);
+      await t.pageBack();
+      await wait(t, 6);
+      final r = ProviderScope.containerOf(t.element(find.byType(Scaffold).first), listen: false);
+      expect(env.ringer.alarms, isNotEmpty);
+      await to(t, 'home-meeting');
+      expect(find.textContaining('Until '), findsWidgets);
+      expect(find.byKey(const Key('home-occasion')), findsOneWidget);
+      await to(t, 'home-meeting');
+      expect(find.byKey(const Key('home-occasion')), findsNothing);
+
+      env.safar.now = (over: false, lat: 33.6844, lng: 73.0479, allowed: true);
+      await to(t, 'home-safar');
       await wait(t, 4);
-      final plan = jsonDecode(env.quiet.planned!) as List;
-      expect(plan.length, env.ringer.alarms.length);
-      expect(plan.where((x) => (x as List)[2] == true).length, env.ringer.alarms.where((r) => r.payload.endsWith(':fajr')).length);
-      expect(find.text('For a meeting or a journey'), findsOneWidget);
-      await to(t, 'quiet-open');
-      await t.tap(find.byKey(const Key('quiet-1')));
+      expect(env.ringer.alarms, isEmpty, reason: 'only short messages');
+      expect((env.safar.watching, env.safar.home, env.safar.placed), (true, '31.5204,74.3587', '33.6844,73.0479'));
+      expect(r.read(prayerSettingsProvider).place, OccasionController.awayPlace);
+      expect(await t.runAsync(() => env.store.state('occasion')), contains('"safar":true'));
+
+      env.safar.now = (over: false, lat: 31.55, lng: 74.35, allowed: true);
+      unawaited(r.read(occasionProvider.notifier).follow());
       await wait(t, 4);
-      expect(env.quiet.now.isOn(DateTime.now()), isTrue);
-      expect(find.textContaining('Only vibrates until'), findsOneWidget);
-      await t.tap(find.byKey(const Key('quiet-sound')));
+      expect(r.read(prayerSettingsProvider).lat, 31.5204, reason: 'near home: the times of home');
+      expect(r.read(occasionProvider).safar, isTrue, reason: 'until its owner says so');
+
+      env.safar.now = (over: true, lat: 33.6844, lng: 73.0479, allowed: true);
+      unawaited(r.read(occasionProvider.notifier).follow());
       await wait(t, 4);
-      expect(env.quiet.now.until, 0);
-      await t.tap(find.byKey(const Key('quiet-travel')));
       await wait(t, 4);
-      expect(find.text('Only vibrates until you turn it off'), findsOneWidget);
-      expect(find.byKey(const Key('quiet-place')), findsOneWidget);
-      await to(t, 'quiet-calendar');
-      expect((env.quiet.now.calendar, env.quiet.asked), (true, 1));
-      expect(find.byKey(const Key('quiet-calendar-refused')), findsOneWidget);
-      await to(t, 'quiet-follow');
-      await to(t, 'quiet-fajr');
-      expect((env.quiet.now.follow, env.quiet.now.fajr, env.quiet.now.until), (false, false, QuietAdhan.always));
-      await to(t, 'quiet-tile');
-      expect(find.textContaining('Pull down your quick settings'), findsOneWidget);
+      expect((r.read(occasionProvider).safar, env.safar.watching, r.read(prayerSettingsProvider).lat), (false, false, 31.5204));
+      expect(env.ringer.alarms, isNotEmpty);
+      await endIt(t);
+    });
+
+    testWidgets('Settings: both switches, and the location permission when it is missing', (t) async {
+      final (env, _) = await open(t, before: (e) => e.safar.on = true);
+      await toPrayerPageWithPlace(t, env);
+      await t.pageBack();
+      await wait(t, 6);
+      GoRouter.of(t.element(find.byType(Scaffold).first)).go(Routes.settings);
+      await wait(t, 6);
+      env.safar.now = (over: false, lat: null, lng: null, allowed: false);
+      await to(t, 'settings-safar');
+      await to(t, 'safar-allow');
+      expect(env.safar.allowed, 1);
+      await to(t, 'settings-meeting');
+      expect(find.textContaining('Only short alerts until '), findsOneWidget);
       await endIt(t);
     });
 

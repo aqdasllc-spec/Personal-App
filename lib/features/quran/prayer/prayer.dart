@@ -396,6 +396,12 @@ Reminder adhanReminder(PrayerSettings s, Prayer p, DateTime at, {required int id
   );
 }
 
+/// The adhan on a journey or in a meeting: a message with a sound of a second or two.
+Reminder shortAdhan(PrayerSettings s, Prayer p, DateTime at, {required int id}) {
+  final r = adhanReminder(s, p, at, id: id);
+  return Reminder(id: id, at: at, title: r.title, body: r.body, payload: r.payload, tone: 'short');
+}
+
 /// The reminder before [p]'s iqamah ([at] is when it comes): the adhan's sound again, or the user's own words.
 Reminder iqamahReminder(PrayerSettings s, Prayer p, DateTime at, {required int id, String? payload}) {
   final name = p.salahOn(at), nameUrdu = p.salahUrduOn(at);
@@ -449,8 +455,9 @@ NamazText namazTextFor(Prayer p, DateTime d) {
 
 /// Reminders over the next [days] days (from [now] on): one at the adhan of each prayer with a bell, and one before the
 /// iqamah where that is on.
-List<Reminder> prayerAlarms(PrayerSettings s, DateTime now, {int days = 7}) {
-  if (!s.hasReminders) return const [];
+/// Before [shortUntil] (a journey or a meeting) only the adhan comes, as a short sound.
+List<Reminder> prayerAlarms(PrayerSettings s, DateTime now, {int days = 7, DateTime? shortUntil}) {
+  if (!s.hasReminders && (shortUntil == null || !s.hasLocation)) return const [];
   final out = <Reminder>[];
   for (var d = 0; d < days; d++) {
     final date = DateTime(now.year, now.month, now.day + d);
@@ -459,9 +466,10 @@ List<Reminder> prayerAlarms(PrayerSettings s, DateTime now, {int days = 7}) {
     final base = prayerNotificationIds + (dayNo % 4000) * 16; // 16 ids a day: 0-5 at the time, 8-13 before iqamah
     for (final p in Prayer.values.where((p) => p.isPrayer)) {
       final at = day.times[p]!;
-      if (s.alerts.contains(p) && at.isAfter(now)) out.add(adhanReminder(s, p, at, id: base + p.index));
+      final short = shortUntil != null && at.isBefore(shortUntil);
+      if ((s.alerts.contains(p) || (short && s.alerts.isEmpty)) && at.isAfter(now)) out.add(short ? shortAdhan(s, p, at, id: base + p.index) : adhanReminder(s, p, at, id: base + p.index));
       final later = at.add(Duration(minutes: s.remindAfter(p)));
-      if (s.iqamahOn && !s.iqamahOff.contains(p) && later.isAfter(now)) out.add(iqamahReminder(s, p, later, id: base + 8 + p.index));
+      if (s.iqamahOn && !s.iqamahOff.contains(p) && later.isAfter(now) && (shortUntil == null || !later.isBefore(shortUntil))) out.add(iqamahReminder(s, p, later, id: base + 8 + p.index));
     }
   }
   out.sort((a, b) => a.at.compareTo(b.at));

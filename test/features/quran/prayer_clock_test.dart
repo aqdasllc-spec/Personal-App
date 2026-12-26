@@ -107,9 +107,9 @@ void main() {
     await io(t);
     String text(String key) => t.widget<Text>(find.byKey(Key(key))).data!;
     Finder spent(Prayer p) => find.descendant(of: find.byKey(Key('prayer-row-${p.name}')), matching: find.byKey(const Key('prayer-spent')));
-    expect(text('prayer-next'), 'Asr ends in');
+    expect(text('prayer-now'), 'Asr ends in');
     expect((text('left-h'), text('left-m'), text('left-s')), ('1', '00', '02'));
-    expect(text('prayer-then'), startsWith('Maghrib at'));
+    expect(text('prayer-next'), startsWith('Next: Maghrib at'));
     expect(spent(Prayer.asr), findsOneWidget);
     // every time ends on one line, sunrise too
     double right(Prayer p) => t.getTopRight(find.byKey(Key('prayer-time-${p.name}'))).dx;
@@ -124,13 +124,13 @@ void main() {
     now = day.times[Prayer.maghrib]!;
     await t.pump(const Duration(seconds: 1));
     await t.pump();
-    expect(text('prayer-next'), 'Maghrib ends in', reason: 'at once, without waiting for the page');
+    expect(text('prayer-now'), 'Maghrib ends in', reason: 'at once, without waiting for the page');
     expect(spent(Prayer.maghrib), findsOneWidget);
     expect(spent(Prayer.asr), findsNothing);
     now = day.times[Prayer.sunrise]!.add(const Duration(hours: 1));
     await t.pump(const Duration(seconds: 31));
     await t.pump();
-    expect(text('prayer-next'), 'Until Dhuhr', reason: "between sunrise and noon it is no prayer's time");
+    expect(text('prayer-now'), 'Until Dhuhr', reason: "between sunrise and noon it is no prayer's time");
     expect(find.byKey(const Key('prayer-spent')), findsNothing);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());

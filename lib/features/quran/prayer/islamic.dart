@@ -300,15 +300,29 @@ List<Reminder> prayedChecks(PrayerSettings p, IslamicSettings s, DateTime now, {
   return out;
 }
 
+/// On a journey or in a meeting, up to [until]: one more message half an hour before the next adhan, if the prayer is not
+/// marked yet (after Isha at the user's bedtime for it).
+List<Reminder> shortAsks(PrayerSettings p, IslamicSettings s, DateTime now, DateTime until, {int days = 7, PrayerLog? log}) {
+  if (!p.hasLocation) return const [];
+  final plain = s.copyWith(voice: true, voiceBefore: 30);
+  return [
+    for (var d = -1; d < days; d++)
+      for (final pr in _five)
+        if ((day: DateTime(now.year, now.month, now.day + d), pr: pr) case final x)
+          if (askTimes(p, plain, x.day, pr).again case final at? when at.isAfter(now) && at.isBefore(until) && log?.on(x.day, pr) == null)
+            Reminder(id: _id(1, x.day, pr.index), at: at, title: askTitle(pr, x.day), body: 'Its time is almost over. · اس کا وقت ختم ہونے والا ہے۔', payload: 'check:${pr.name}:${dayKeyOf(x.day)}', tone: 'short'),
+  ];
+}
+
 /// The last questions of the coming days for the phone: [what, from, at, end, id of the first question, title].
 /// Those just missed are sent as well: the phone knows best whether it has asked them.
-List<List<Object>> lastQuestions(PrayerSettings p, IslamicSettings s, DateTime now, {int days = 21, PrayerLog? log}) {
+List<List<Object>> lastQuestions(PrayerSettings p, IslamicSettings s, DateTime now, {int days = 21, PrayerLog? log, DateTime? shortUntil}) {
   if (!s.askPrayed || !s.voice || !p.hasLocation) return const [];
   return [
     for (var d = -1; d < days; d++)
       for (final pr in _five)
         if ((day: DateTime(now.year, now.month, now.day + d), pr: pr) case final x)
-          if (askTimes(p, s, x.day, pr) case final t when t.again != null && t.end.isAfter(now) && log?.on(x.day, pr) == null)
+          if (askTimes(p, s, x.day, pr) case final t when t.again != null && !(shortUntil != null && t.again!.isBefore(shortUntil)) && t.end.isAfter(now) && log?.on(x.day, pr) == null)
             ['check:${pr.name}:${dayKeyOf(x.day)}', t.from.millisecondsSinceEpoch, t.again!.millisecondsSinceEpoch, t.end.millisecondsSinceEpoch, _id(1, x.day, pr.index), askTitle(pr, x.day)],
   ];
 }

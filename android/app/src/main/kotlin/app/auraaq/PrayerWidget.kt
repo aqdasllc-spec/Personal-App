@@ -190,7 +190,7 @@ class PrayerWidget : AppWidgetProvider() {
         }
 
         /** What [now] is: the prayer whose time it is and when it ends. [times]: Fajr, sunrise, Dhuhr, Asr, Maghrib, Isha. */
-        internal class Moment(val title: String, val nextName: String, val nextAt: Long?, val lit: Int, val times: LongArray)
+        internal class Moment(val title: String, val nextName: String, val nextAt: Long?, val lit: Int, val times: LongArray, val marks: List<Boolean?> = emptyList(), val fajr: Long? = null, val names: List<String> = emptyList())
 
         private fun moment(today: Day, tomorrow: Day?, now: Long): Moment {
             // the prayer whose time it is, and the next one; between sunrise and Dhuhr there is none
@@ -210,7 +210,11 @@ class PrayerWidget : AppWidgetProvider() {
         /** The same for the always-on screen; null when the app has not sent today's times. */
         internal fun moment(c: Context, now: Long): Moment? {
             val d = data(c)
-            return moment(day(d, key(now)) ?: return null, day(d, key(now, 1)), now)
+            val tomorrow = day(d, key(now, 1))
+            val today = day(d, key(now)) ?: return null
+            val m = moment(today, tomorrow, now)
+            val log = known(c, d).optJSONObject(key(now))
+            return Moment(m.title, m.nextName, m.nextAt, m.lit, m.times, PRAYERS.map { if (log?.has(it) == true) log.getBoolean(it) else null }, tomorrow?.at(0), PRAYERS.indices.map { today.name(it) })
         }
 
         /** The Islamic date of [now], as the app has it (moved to the owner's moon sighting). */
@@ -218,9 +222,6 @@ class PrayerWidget : AppWidgetProvider() {
 
         /** Where the prayer times are for, to about 10 km. */
         internal fun place(c: Context): Pair<Double, Double>? = data(c).optJSONArray("at")?.takeIf { it.length() == 2 }?.let { it.getDouble(0) to it.getDouble(1) }
-
-        /** The app's card colours on another [ground]. */
-        internal fun colors(c: Context, ground: Int) = Colors((data(c).optJSONObject("c") ?: JSONObject()).put("bottom", ground.toLong()))
 
         /** The widget at [now] for a place of [w] x [h] dp. */
         internal fun build(c: Context, now: Long, w: Int, h: Int): RemoteViews {
@@ -234,12 +235,7 @@ class PrayerWidget : AppWidgetProvider() {
             val row = !small && h < 95 + 53 * letters && today != null
             val v = RemoteViews(c.packageName, if (small) R.layout.prayer_widget_small else if (row) R.layout.prayer_widget_row else R.layout.prayer_widget)
             val k = Colors(d.optJSONObject("c"))
-            v.setInt(R.id.w_root, "setBackgroundResource", when (d.optString("scheme")) {
-                "plum" -> R.drawable.prayer_widget_plum
-                "midnight" -> R.drawable.prayer_widget_midnight
-                "ink" -> R.drawable.prayer_widget_ink
-                else -> R.drawable.prayer_widget_emerald
-            })
+            v.setInt(R.id.w_root, "setBackgroundResource", R.drawable.prayer_widget_night)
             val open = Intent(c, MainActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
                 data = Uri.parse("auraaq://app/home/prayer")

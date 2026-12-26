@@ -229,6 +229,11 @@ class LocalNotificationsScheduler implements ReminderScheduler {
     macOS: fln.DarwinNotificationDetails(),
   );
 
+  static const _askActions = [
+    fln.AndroidNotificationAction('prayed', 'Prayed ✓ · ادا کی'),
+    fln.AndroidNotificationAction('missed', 'Missed · قضا'),
+  ];
+
   /// "Did you pray?" with two buttons that answer without opening the app.
   static const _askDetails = fln.NotificationDetails(
     android: fln.AndroidNotificationDetails(
@@ -237,10 +242,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
       channelDescription: 'Asks after each prayer time; the answer goes into your prayer log',
       importance: fln.Importance.defaultImportance,
       styleInformation: fln.BigTextStyleInformation(''),
-      actions: [
-        fln.AndroidNotificationAction('prayed', 'Prayed ✓ · ادا کی'),
-        fln.AndroidNotificationAction('missed', 'Missed · قضا'),
-      ],
+      actions: _askActions,
     ),
     iOS: fln.DarwinNotificationDetails(),
     macOS: fln.DarwinNotificationDetails(),
@@ -259,7 +261,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
   );
 
   /// Android fixes a channel's sound when it is created, so each tone has its own channel.
-  static fln.NotificationDetails _prayerTone(String tone, {bool insistent = false}) {
+  static fln.NotificationDetails _prayerTone(String tone, {bool insistent = false, bool asks = false}) {
     final (id, name, sound, usage, play) = switch (tone) {
       'alarm' => (
         'prayer_alarm',
@@ -273,6 +275,13 @@ class LocalNotificationsScheduler implements ReminderScheduler {
         'Prayer times (ringtone)',
         const fln.UriAndroidNotificationSound('content://settings/system/ringtone') as fln.AndroidNotificationSound?,
         fln.AudioAttributesUsage.notificationRingtone,
+        true,
+      ),
+      'short' => (
+        'prayer_short',
+        'Prayer times (short, in safar or a meeting)',
+        const fln.RawResourceAndroidNotificationSound('adhan_short') as fln.AndroidNotificationSound?,
+        fln.AudioAttributesUsage.notification,
         true,
       ),
       'vibrate' => ('prayer_vibrate', 'Prayer times (vibrate)', null, fln.AudioAttributesUsage.notification, false),
@@ -291,6 +300,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
         audioAttributesUsage: usage,
         category: tone == 'alarm' ? fln.AndroidNotificationCategory.alarm : fln.AndroidNotificationCategory.reminder,
         styleInformation: const fln.BigTextStyleInformation(''),
+        actions: asks ? _askActions : null,
         // FLAG_INSISTENT: the sound repeats until the notification is opened or dismissed
         additionalFlags: insistent ? Int32List.fromList([4]) : null,
       ),
@@ -324,7 +334,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
     exactWanted: true,
     what: 'Islamic reminders',
     detailsOf: (r) => r.payload.startsWith('check:')
-        ? _askDetails
+        ? (r.tone == 'short' ? _prayerTone('short', asks: true) : _askDetails)
         : (r.tone == 'alarm' ? _prayerTone('alarm') : _islamicDetails),
   );
 

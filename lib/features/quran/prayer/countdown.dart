@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../presentation/quran_style.dart';
+import 'night.dart';
 import 'prayer_ui.dart';
 
 /// Rebuilds [builder] every second with the time left until [until]; only this, not the page around it. [onDone] is
@@ -58,7 +59,7 @@ String clockLeft(Duration d, {bool urdu = false}) {
   return '$h:$m:$s'.split('').map((x) => x == ':' ? x : urduDigits(int.parse(x))).join();
 }
 
-/// Hours, minutes and seconds, big.
+/// "2:13:00", big; in the last hour "13:00".
 class BigClock extends StatelessWidget {
   const BigClock({super.key, required this.left, this.size = 54});
   final Duration left;
@@ -66,9 +67,9 @@ class BigClock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final digits = prayerText(size, QuranColors.cream, weight: FontWeight.w600).copyWith(height: 1.1, letterSpacing: -size / 56);
-    final unit = prayerText(size < 50 ? 15 : 18, QuranColors.creamMuted);
-    List<Widget> part(String key, String n, String name) => [Text(n, key: Key(key), style: digits), const SizedBox(width: 3), Text(name, style: unit)];
+    final style = prayerText(size, Night.text, weight: FontWeight.w700).copyWith(height: 1.1, letterSpacing: -size / 110);
+    Text part(String key, String n) => Text(n, key: Key(key), style: style);
+    final colon = Text(':', style: style);
     return Semantics(
       label: '${leftText(left, false)} left',
       excludeSemantics: true,
@@ -77,13 +78,12 @@ class BigClock extends StatelessWidget {
         alignment: AlignmentDirectional.centerStart,
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
+          textDirection: TextDirection.ltr,
           children: [
-            if (left.inHours > 0) ...[...part('left-h', '${left.inHours}', 'hr'), SizedBox(width: size / 5)],
-            ...part('left-m', _two(left.inMinutes % 60), 'min'),
-            SizedBox(width: size / 5),
-            ...part('left-s', _two(left.inSeconds % 60), 'sec'),
+            if (left.inHours > 0) ...[part('left-h', '${left.inHours}'), colon],
+            part('left-m', _two(left.inMinutes % 60)),
+            colon,
+            part('left-s', _two(left.inSeconds % 60)),
           ],
         ),
       ),

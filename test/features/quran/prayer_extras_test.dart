@@ -8,7 +8,6 @@ import 'package:sensors_plus/sensors_plus.dart';
 import 'package:auraaq/app/app.dart';
 import 'package:auraaq/app/router.dart';
 import 'package:auraaq/design_system/theme.dart';
-import 'package:auraaq/design_system/tokens.dart' show AppPalette;
 import 'package:auraaq/features/quran/prayer/battery.dart';
 import 'package:auraaq/features/quran/prayer/prayer_page.dart';
 import 'package:auraaq/features/quran/prayer/prayer_providers.dart';
@@ -159,7 +158,7 @@ void main() {
     expect((sent.last['days'] as Map).length, prayerScheduleDays + 1);
     expect(day['t'], [for (final p in Prayer.values) prayerDay(lahore, now).times[p]!.millisecondsSinceEpoch]);
     expect(day['ask'], [for (final p in Prayer.values.where((p) => p.isPrayer)) askIdOf(now, p)]);
-    expect(sent.last['scheme'], AppPalette.active.name);
+    expect((sent.last['c'] as Map)['gold'], 0xFFF5B83D, reason: 'the gold of the card in the app');
     expect(sent.last['log'], isEmpty);
 
     env.answers.add(('prayed', 'check:fajr:$today'));

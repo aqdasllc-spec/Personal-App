@@ -2,4 +2,4 @@
 <!-- Release builds strip resources that are only referenced by NAME at runtime. The notification icon is
      one of them: if it is removed, scheduled notifications silently never appear. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@mipmap/ic_launcher*,@drawable/*,@raw/keep,@raw/sound_back" />
+    tools:keep="@mipmap/ic_launcher*,@drawable/*,@raw/keep,@raw/sound_back,@raw/adhan_short" />

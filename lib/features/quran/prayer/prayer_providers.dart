@@ -6,22 +6,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../app/providers.dart';
-import '../../../design_system/tokens.dart' show AppPalette;
 import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
 import '../../planner/domain/reminders.dart';
 import 'battery.dart';
 import 'masjid_quiet.dart';
+import 'night.dart';
 import 'prayer.dart';
 import 'prayer_voice.dart';
 import 'prayer_ringer.dart';
-import 'quiet_adhan.dart';
+import 'occasion.dart';
 import 'islamic.dart';
 import '../../planner/data/notification_answers.dart' show takeNotificationAnswers;
 
 /// What the home-screen widget is given: the days from [now] on (times of Fajr, sunrise, Dhuhr, Asr, Maghrib and Isha,
 /// and the ids of "Did you pray?"), what is marked today, and the colours of the prayer card.
-String prayerWidgetData(PrayerSettings s, PrayerLog log, AppPalette palette, DateTime now) {
-  final deep = palette.deep, days = <String, Object>{}, marks = <String, Object>{};
+String prayerWidgetData(PrayerSettings s, PrayerLog log, DateTime now) {
+  final days = <String, Object>{}, marks = <String, Object>{};
   for (var i = 0; i <= prayerScheduleDays; i++) {
     final d = DateTime(now.year, now.month, now.day + i), k = PrayerLog.dayKey(d);
     if (s.hasLocation) {
@@ -36,8 +36,7 @@ String prayerWidgetData(PrayerSettings s, PrayerLog log, AppPalette palette, Dat
     if (log.days[k] case final m?) marks[k] = {for (final e in m.entries) e.key.name: e.value};
   }
   return jsonEncode({
-    'scheme': palette.name,
-    'c': {'bottom': deep.bottom.toARGB32(), 'gold': deep.gold.toARGB32(), 'goldLight': deep.goldLight.toARGB32(), 'cream': deep.cream.toARGB32(), 'muted': deep.creamMuted.toARGB32()},
+    'c': {'bottom': Night.bottom.toARGB32(), 'gold': Night.gold.toARGB32(), 'goldLight': Night.goldLight.toARGB32(), 'cream': Night.text.toARGB32(), 'muted': Night.muted.toARGB32()},
     // for the weather on the always-on screen: only to about 10 km
     if (s.hasLocation) 'at': [for (final x in [s.lat!, s.lng!]) (x * 10).round() / 10],
     if (days.isNotEmpty) 'days': days,
@@ -58,7 +57,7 @@ final prayerWidgetProvider = Provider<void Function()>((ref) {
       await ref.read(prayerLogProvider.notifier).ready;
       waiting = false;
       if (!ref.mounted) return;
-      final data = prayerWidgetData(ref.read(prayerSettingsProvider), ref.read(prayerLogProvider), AppPalette.active, DateTime.now());
+      final data = prayerWidgetData(ref.read(prayerSettingsProvider), ref.read(prayerLogProvider), DateTime.now());
       unawaited(ref.read(prayerWidgetUpdaterProvider)(data));
     });
   };
@@ -75,6 +74,7 @@ class PrayerSettingsController extends Notifier<PrayerSettings> {
         final raw = await ref.read(syncedStoreProvider).state(key);
         final s = raw == null ? null : PrayerSettings.decode(raw);
         if (s != null) state = s;
+        await ref.read(occasionProvider.notifier).ready;
         resync();
       } catch (_) {}
     }
@@ -103,10 +103,11 @@ class PrayerSettingsController extends Notifier<PrayerSettings> {
     final days = android ? prayerScheduleDays : 1; // iOS allows only 64 pending in all
     final now = DateTime.now();
     final s = state;
-    final all = [...prayerAlarms(s, now, days: days), ..._tests.where((r) => r.at.isAfter(now))]..sort((a, b) => a.at.compareTo(b.at));
+    final short = ref.read(occasionProvider).shortUntil(now);
+    final all = [...prayerAlarms(s, now, days: days, shortUntil: short), ..._tests.where((r) => r.at.isAfter(now))]..sort((a, b) => a.at.compareTo(b.at));
     bool rings(Reminder r) => PrayerTone.values.where((t) => t.name == r.tone).firstOrNull?.rings ?? false;
     final ringing = all.where(rings).toList(), quiet = all.where((r) => !rings(r)).toList();
-    final nudge = [if (android && s.hasReminders) prayerRenewalNudge(now, days)];
+    final nudge = [if (android && (s.hasReminders || (short != null && s.hasLocation))) prayerRenewalNudge(now, days)];
     final sched = ref.read(reminderSchedulerProvider);
     final ringer = ref.read(prayerRingerProvider);
     final gen = ++_generation;
@@ -114,8 +115,6 @@ class PrayerSettingsController extends Notifier<PrayerSettings> {
     unawaited(() async {
       final r = await ringer.replace(ringing).catchError((Object _) => const RingResult(ok: false));
       if (gen != _generation) return;
-      final quietly = ref.mounted ? ref.read(quietAdhanPortProvider) : null;
-      if (quietly != null && quietly.available) await quietly.plan(quietAdhanPlan(r.ok ? ringing : const [])).catchError((Object _) {});
       final fallback = r.ok ? const <Reminder>[] : [for (final a in ringing) _asNotification(a)];
       await sched.replacePrayerAlarms([...quiet, ...fallback, ...nudge]).catchError((Object _) {});
       if (!ref.mounted) return;
@@ -249,6 +248,7 @@ class IslamicRemindersController extends Notifier<IslamicSettings> {
       try {
         state = IslamicSettings.decode(await ref.read(syncedStoreProvider).state(key));
         await ref.read(prayerLogProvider.notifier).ready; // what is answered is not asked again
+        await ref.read(occasionProvider.notifier).ready;
         resync();
       } catch (_) {}
     }
@@ -276,11 +276,16 @@ class IslamicRemindersController extends Notifier<IslamicSettings> {
     final t = now ?? DateTime.now();
     final s = state;
     final p = ref.read(prayerSettingsProvider);
+    final short = ref.read(occasionProvider).shortUntil(t), log = ref.read(prayerLogProvider);
     final all = [
-      ...sunnahReminders(s, t),
-      ...eveningChecks(p, s, t, log: ref.read(prayerLogProvider)),
-      ...prayedChecks(p, s, t, log: ref.read(prayerLogProvider)),
-      ...islamicDateReminders(s, p.hijriOffset, t),
+      if (short != null) ...shortAsks(p, s, t, short, log: log),
+      for (final r in [
+        ...sunnahReminders(s, t),
+        ...eveningChecks(p, s, t, log: log),
+        ...prayedChecks(p, s, t, log: log),
+        ...islamicDateReminders(s, p.hijriOffset, t),
+      ])
+        if (short == null || !r.at.isBefore(short)) r,
     ];
     unawaited(ref.read(reminderSchedulerProvider).replaceIslamicReminders(all).catchError((Object _) {}));
     unawaited(ref.read(prayerVoiceProvider.notifier).sync());

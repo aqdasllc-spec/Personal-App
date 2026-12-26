@@ -358,6 +358,7 @@ class AlwaysOnView(c: Context) : View(c) {
     }
     private val regular = font("Regular")
     private val medium = font("Medium")
+    private val bold = font("SemiBold")
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textAlign = Paint.Align.CENTER; fontFeatureSettings = "tnum" }
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 1.7f; strokeCap = Paint.Cap.ROUND }
 
@@ -385,118 +386,183 @@ class AlwaysOnView(c: Context) : View(c) {
         return a.triggerTime.takeIf { it - now in 0..86_400_000L && a.showIntent?.creatorPackage != context.packageName }
     }
 
+    private val brush = Paint(Paint.ANTI_ALIAS_FLAG)
+
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(Color.BLACK)
         val d = resources.displayMetrics.density
         // everything has its place on a page of this height; a lower screen shows it smaller
-        val fit = d * minOf(1f, height / d / 700)
+        val fit = d * minOf(1f, height / d / 720)
         val w = width / fit
         val h = height / fit
         val minute = now / 60_000
+        val m = PrayerWidget.moment(context, now)
+        val sky = m?.let { DaySky(it, now) }
+        val said = lines()
+        val room = minOf(w - 44, 350f)
+        val weather = if (AlwaysOn.weather(context)) Weather.at(context, now) else null
+        val state = MasjidQuiet.sound(context)
+        // by night the letters are dim, as everything is
+        val white = DaySky.mix(0xFFC9C0AE.toInt(), Color.WHITE, sky?.light ?: 0f)
+        val soft = DaySky.mix(0xFF98938A.toInt(), 0xFFC3CCDC.toInt(), sky?.light ?: 0f)
+        val gold = DaySky.mix(0xFFD8B777.toInt(), 0xFFFFC552.toInt(), sky?.light ?: 0f)
+
+        val none = (if (weather == null) 34 else 0) + (if (state == null) 26 else 0) + (if (m == null) 280 else 0) // what is not there leaves no hole
+        var y = (h - 628 + none) / 2 + 62
+        val foot = y + if (weather == null) 66 else 100 // the curve begins here
+
         canvas.save()
         canvas.scale(fit, fit)
+        sky?.ground(canvas, w, h, foot + 176)
         canvas.translate(((minute % 7) - 3) * 3f, ((minute / 7 % 9) - 4) * 4f)
-        val k = PrayerWidget.colors(context, Color.BLACK)
-        val m = PrayerWidget.moment(context, now)
-        val said = lines()
-        val room = minOf(w - 48, 340f)
-        fun text(s: String, y: Float, size: Float, color: Int, face: Typeface) {
+
+        fun text(s: String, y: Float, size: Float, color: Int, face: Typeface, x: Float = w / 2, most: Float = room) {
             ink.typeface = face
             ink.color = color
             ink.textSize = size
             val wide = ink.measureText(s)
-            if (wide > room) ink.textSize = size * room / wide
-            canvas.drawText(s, w / 2, y, ink)
+            if (wide > most) ink.textSize = size * most / wide
+            canvas.drawText(s, x, y, ink)
         }
 
-        /** Words with a small picture of [box] before them, together in the middle at [x]. */
-        fun pictured(s: String, x: Float, y: Float, size: Float, color: Int, box: Float, picture: (Canvas) -> Unit) {
+        /** Things side by side in the middle: each a small picture, 24 wide, and words. */
+        fun row(y: Float, size: Float, color: Int, vararg items: Pair<String, ((Canvas) -> Unit)?>) {
             ink.typeface = medium
             ink.color = color
-            ink.textSize = size
-            val gap = box + 8
-            val wide = ink.measureText(s)
-            if (wide > room - gap) ink.textSize = size * (room - gap) / wide
-            val half = (ink.measureText(s) + gap) / 2
-            canvas.drawText(s, x + gap / 2, y, ink)
-            canvas.save()
-            canvas.translate(x - half, y - size * .36f - box / 2)
-            canvas.scale(box / 24, box / 24)
-            picture(canvas)
-            canvas.restore()
+            val apart = 18f
+            var z = size
+            fun box(i: Pair<String, ((Canvas) -> Unit)?>) = if (i.second == null) 0f else z * 1.15f + 6
+            fun wide(): Float { ink.textSize = z; return items.sumOf { (ink.measureText(it.first) + box(it)).toDouble() }.toFloat() + apart * (items.size - 1) }
+            while (wide() > room && z > 9) z -= .5f
+            var x = w / 2 - wide() / 2
+            ink.textAlign = Paint.Align.LEFT
+            for (i in items) {
+                i.second?.let { draw ->
+                    canvas.save()
+                    canvas.translate(x, y - z * .36f - z * .575f)
+                    canvas.scale(z * 1.15f / 24, z * 1.15f / 24)
+                    draw(canvas)
+                    canvas.restore()
+                }
+                canvas.drawText(i.first, x + box(i), y, ink)
+                x += box(i) + ink.measureText(i.first) + apart
+            }
+            ink.textAlign = Paint.Align.CENTER
         }
 
         // the time, large, with a small AM or PM
-        val weather = if (AlwaysOn.weather(context)) Weather.at(context, now) else null
-        val state = MasjidQuiet.sound(context)
-        val none = (if (weather == null) 48 else 0) + (if (state == null) 34 else 0) // lines that are not there leave no hole
-        var y = (h - 568 + none) / 2 + 58
         val full = DateFormat.is24HourFormat(context)
         val digits = SimpleDateFormat(if (full) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(now))
         val half = if (full) "" else SimpleDateFormat("a", Locale.getDefault()).format(Date(now))
         ink.typeface = medium
-        ink.textSize = 20f
+        ink.textSize = 22f
         val small = if (full) 0f else ink.measureText(half) + 7
         ink.typeface = regular
-        ink.textSize = 78f
-        ink.color = k.cream
+        ink.textSize = 80f
+        ink.color = white
         val big = ink.measureText(digits)
         canvas.drawText(digits, w / 2 - small / 2, y, ink)
         if (!full) {
             ink.typeface = medium
-            ink.textSize = 20f
-            ink.color = k.muted
+            ink.textSize = 22f
+            ink.color = soft
             canvas.drawText(half, w / 2 + big / 2 + 3.5f, y, ink)
         }
         val date = written("EEEEdMMMM")
         val islamic = PrayerWidget.islamic(context, now)
-        text(date, y + 36, 19f, k.cream, regular)
-        if (islamic != null) text(islamic, y + 62, 16f, k.gold, medium)
-        val sky = weather?.let { "${it.degrees}°C  ${it.words}" + (it.rain?.let { r -> " · rain about ${time(r)}" } ?: "") }
-        if (weather != null) pictured(sky!!, w / 2, y + 102, 17f, k.cream, 24f) { Weather.draw(it, weather, k.gold, k.cream) }
+        text(listOfNotNull(date, islamic).joinToString("  ·  "), y + 34, 16.5f, white, regular)
+        val air = weather?.let { "${it.degrees}°C  ${it.words}" + (it.rain?.let { r -> " · rain about ${time(r)}" } ?: "") }
+        if (weather != null) row(y + 68, 16f, white, air!! to { it: Canvas -> Weather.draw(it, weather, gold, white) })
 
-        // the prayer
-        val tall = room / 2
-        val top = y + if (weather == null) 86 else 134
-        if (m != null) {
-            canvas.save()
-            canvas.translate((w - room) / 2, top)
-            val s = room / 190f
-            canvas.scale(s, s)
-            SunArc.draw(canvas, 190f, 95f, m.times, now, k)
-            canvas.restore()
+        if (m != null && sky != null) sky.curve(canvas, w, foot, 176f, m) { s, t, x, top, on ->
+            // a name and its time by its dot, clear of the edges
+            ink.typeface = medium
+            ink.textSize = 14.5f
+            val half2 = maxOf(ink.measureText(s), ink.measureText(time(t)) * .93f) / 2
+            val at = x.coerceIn(half2 + 14, w - half2 - 14)
+            text(s, top + 13, 14.5f, if (on) gold else white, medium, at)
+            text(time(t), top + 29, 13.5f, soft, regular, at)
         }
-        y = top + tall + 28
-        text(said[0], y, 18f, k.muted, regular)
+
+        // how long the prayer lasts
+        y = foot + if (m == null) 60 else 216
+        if (said.size == 3 && sky != null && sky.warm > .05f) {
+            brush.shader = null
+            brush.style = Paint.Style.FILL
+            brush.color = DaySky.fade(0xFF9FB2D8.toInt(), .13f * sky.warm)
+            canvas.drawRoundRect(w / 2 - room / 2, y - 27, w / 2 + room / 2, y + 88, 18f, 18f, brush)
+            brush.style = Paint.Style.STROKE
+            brush.strokeWidth = 1f
+            brush.color = DaySky.fade(0xFFC9D4EC.toInt(), .28f * sky.warm)
+            canvas.drawRoundRect(w / 2 - room / 2, y - 27, w / 2 + room / 2, y + 88, 18f, 18f, brush)
+        }
+        text(said[0], y, 18f, white, regular)
         if (said.size == 3) {
-            y += 48
-            text(said[1], y, 48f, k.cream, medium)
+            y += 46
+            text(said[1], y, 46f, white, bold)
         }
-        if (said.size > 1) text(said.last(), y + 32, 18f, k.gold, medium)
+        if (said.size > 1) text(said.last(), y + 27, 16f, soft, regular)
 
-        // the masjid and the phone's sound
-        if (state != null) pictured(state.text, w / 2, y + 70, 16f, k.goldLight, 18f) {
-            context.getDrawable(state.icon)?.run { setBounds(0, 0, 24, 24); draw(it) }
+        // the five prayers
+        if (m != null && sky != null) {
+            y += 68
+            val step = room / 5
+            fun px(i: Int) = w / 2 + (i - 2) * step
+            brush.shader = null
+            brush.style = Paint.Style.FILL
+            brush.color = DaySky.fade(soft, .35f)
+            canvas.drawRect(px(0), y - .7f, px(4), y + .7f, brush)
+            for (i in 0..4) {
+                val on = i == m.lit
+                val t = m.times[if (i == 0) 0 else i + 1]
+                if (on && !sky.day) {
+                    brush.color = Color.BLACK
+                    canvas.drawCircle(px(i), y, 11f, brush)
+                    sky.moon(canvas, px(i), y, 7.5f)
+                } else {
+                    if (on) {
+                        brush.color = 0xFF101A30.toInt()
+                        canvas.drawCircle(px(i), y, 9f, brush)
+                        brush.style = Paint.Style.STROKE
+                        brush.strokeWidth = 1.8f
+                        brush.color = gold
+                        canvas.drawCircle(px(i), y, 8.4f, brush)
+                        brush.style = Paint.Style.FILL
+                    }
+                    brush.color = if (on) gold else DaySky.mix(Color.BLACK, soft, .55f)
+                    canvas.drawCircle(px(i), y, 5f, brush)
+                }
+                // by night only the one whose time it is, as dark as can be
+                if (!sky.day && !on) continue
+                text(m.names[i], y + 28, 14.5f, if (on) gold else white, medium, px(i), step - 4)
+                val short = SimpleDateFormat(if (full) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(t)) + when (m.marks.getOrNull(i)) { true -> " ✓"; false -> " ✕"; null -> "" }
+                text(short, y + 45, 13.5f, if (on) gold else soft, regular, px(i), step - 4)
+            }
+            y += 45
+        } else y += 30
+
+        // the masjid and the phone's sound; below it the Qibla, the battery and the next alarm
+        if (state != null) {
+            y += 34
+            row(y, 15.5f, if (state.text == "Sound on") soft else gold, state.text to { it: Canvas -> context.getDrawable(state.icon)?.run { setTint(if (state.text == "Sound on") soft else gold); setBounds(0, 0, 24, 24); draw(it) } })
         }
-
-        // the battery and the next alarm
         val power = battery()
         val alarm = alarm()?.let { time(it) }
-        val foot = y + if (state == null) 76 else 104
-        if (power != null) {
-            val (left, charging) = power
-            pictured("$left%", if (alarm == null) w / 2 else w / 2 - 52, foot, 15f, if (left <= AlwaysOn.LOW && !charging) 0xFFE5806F.toInt() else k.muted, 18f) {
-                line.color = if (left <= AlwaysOn.LOW && !charging) 0xFFE5806F.toInt() else k.muted
-                line.style = Paint.Style.STROKE
-                it.drawRoundRect(1f, 6f, 20f, 18f, 3.5f, 3.5f, line)
-                line.style = Paint.Style.FILL
-                it.drawRoundRect(21.6f, 9.8f, 23.6f, 14.2f, 1f, 1f, line)
-                if (charging) line.color = k.gold
-                it.drawRoundRect(3.6f, 8.6f, 3.6f + 13.8f * left.coerceIn(8, 100) / 100, 15.4f, 1.5f, 1.5f, line)
-            }
+        val qibla = PrayerWidget.place(context)?.let { "Qibla ${DaySky.qibla(it.first, it.second)}°" }
+        val low = power != null && power.first <= AlwaysOn.LOW && !power.second
+        val last = ArrayList<Pair<String, ((Canvas) -> Unit)?>>()
+        if (qibla != null) last += qibla to null
+        if (power != null) last += "${power.first}%" to { it: Canvas ->
+            line.color = if (low) 0xFFE5806F.toInt() else soft
+            line.style = Paint.Style.STROKE
+            it.drawRoundRect(1f, 6f, 20f, 18f, 3.5f, 3.5f, line)
+            line.style = Paint.Style.FILL
+            it.drawRoundRect(21.6f, 9.8f, 23.6f, 14.2f, 1f, 1f, line)
+            if (power.second) line.color = gold
+            it.drawRoundRect(3.6f, 8.6f, 3.6f + 13.8f * power.first.coerceIn(8, 100) / 100, 15.4f, 1.5f, 1.5f, line)
         }
-        if (alarm != null) pictured(alarm, if (power == null) w / 2 else w / 2 + 48, foot, 15f, k.muted, 18f) {
-            line.color = k.muted
+        if (alarm != null) last += alarm to { it: Canvas ->
+            line.color = soft
             line.style = Paint.Style.STROKE
             it.drawCircle(12f, 13f, 8f, line)
             it.drawLine(12f, 8.8f, 12f, 13f, line)
@@ -504,8 +570,9 @@ class AlwaysOnView(c: Context) : View(c) {
             it.drawLine(3f, 6f, 6.2f, 3.2f, line)
             it.drawLine(21f, 6f, 17.8f, 3.2f, line)
         }
-        if (System.currentTimeMillis() < hintUntil) text("Tap twice to open the phone", h - 60, 15f, k.muted, regular)
+        if (last.isNotEmpty()) row(y + 27, 14.5f, if (low) 0xFFE5806F.toInt() else soft, *last.toTypedArray())
+        if (System.currentTimeMillis() < hintUntil) text("Tap twice to open the phone", h - 40, 15f, soft, regular)
         canvas.restore()
-        contentDescription = listOfNotNull(time(now), date, islamic, sky, said.joinToString(", "), state?.text, power?.let { "Battery ${it.first}%" }, alarm?.let { "Alarm at $it" }).joinToString(", ")
+        contentDescription = listOfNotNull(time(now), date, islamic, air, said.joinToString(", "), state?.text, qibla, power?.let { "Battery ${it.first}%" }, alarm?.let { "Alarm at $it" }).joinToString(", ")
     }
 }

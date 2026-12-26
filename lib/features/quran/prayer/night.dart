@@ -1,0 +1,170 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../../design_system/tokens.dart';
+import 'prayer.dart';
+
+/// The look of the prayer times, the same in every colour scheme: a night-blue sky with the gold of the sun.
+abstract final class Night {
+  static const top = Color(0xFF172A45), bottom = Color(0xFF0A1122), line = Color(0xFF33445F);
+  static const text = Color(0xFFFFFFFF), soft = Color(0xFFD5DCEA), muted = Color(0xFF9DAAC1);
+  static const gold = Color(0xFFF5B83D), goldLight = Color(0xFFFFD983), dusk = Color(0xFFEE8A5A);
+
+  static const box = BoxDecoration(
+    borderRadius: BorderRadius.all(Radius.circular(24)),
+    border: Border.fromBorderSide(BorderSide(color: line)),
+    gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [top, bottom]),
+  );
+
+  /// Around the prayer whose time it is.
+  static BoxDecoration lit(double radius) => BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: const Color(0xFF9A8152)),
+    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A2C5C), Color(0xFF33304A), Color(0xFF5B4524)]),
+    boxShadow: [BoxShadow(color: gold.withValues(alpha: .22), blurRadius: 14)],
+  );
+
+  static const colors = AuraaqColors(
+    bg: bottom, surface: Color(0xFF111D33), surface2: Color(0xFF1B2A45), border: line, text: text, textMuted: muted, accent: gold, //
+    accentSoft: Color(0xFF2A2C5C), onAccent: bottom, brass: goldLight, danger: Color(0xFFF09A86), warn: gold, ok: Color(0xFF8FD3A8), info: Color(0xFF8DBBEA),
+  );
+}
+
+/// The circle of one prayer: its hour of the day as a small picture; ticked when prayed, crossed when missed. Around the
+/// one whose time it is, a gold ring shows how much has gone.
+class PrayerDot extends StatelessWidget {
+  const PrayerDot({super.key, required this.prayer, required this.value, this.lit = false, this.spent, this.size = 40});
+  final Prayer prayer;
+  final bool? value;
+  final bool lit;
+
+  /// 0 to 1; null when it is not its time.
+  final double? spent;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(
+      painter: _DotPainter(prayer, value, lit, spent),
+      child: value == null ? null : Icon(value! ? Icons.check : Icons.close, size: size * .52, color: value! ? (lit ? Night.goldLight : Night.soft) : Night.colors.danger),
+    ),
+  );
+}
+
+class _DotPainter extends CustomPainter {
+  _DotPainter(this.p, this.value, this.lit, this.spent);
+  final Prayer p;
+  final bool? value;
+  final bool lit;
+  final double? spent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero), r = size.width / 2 - 1.5, u = size.width / 40;
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = lit || value == true ? 2.6 * u : 1.6 * u
+      ..strokeCap = StrokeCap.round;
+    canvas.drawCircle(c, r, Paint()..color = const Color(0xFF14213A).withValues(alpha: lit ? .35 : 1));
+    canvas.drawCircle(c, r, ring..color = lit ? Night.gold.withValues(alpha: .3) : (value == true ? Night.muted : const Color(0xFF465672)));
+    if (lit) canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * (spent ?? 0).clamp(0.0, 1.0), false, ring..color = Night.gold);
+    if (value != null) return;
+
+    final color = switch (p) {
+      Prayer.dhuhr => Night.gold,
+      Prayer.asr => Night.gold,
+      Prayer.maghrib => Night.dusk,
+      _ => Night.soft,
+    };
+    final fill = Paint()..color = color;
+    final ray = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7 * u
+      ..strokeCap = StrokeCap.round;
+    void rays(Offset o, double from, double to, int n, double a, double b) {
+      for (var i = 0; i < n; i++) {
+        final x = a + (b - a) * i / (n - 1), d = Offset(math.cos(x), math.sin(x));
+        canvas.drawLine(o + d * from, o + d * to, ray);
+      }
+    }
+
+    void moon(Offset o, double r) => canvas.drawPath(
+      Path.combine(PathOperation.difference, Path()..addOval(Rect.fromCircle(center: o, radius: r)), Path()..addOval(Rect.fromCircle(center: o + Offset(r * .5, -r * .38), radius: r * .86))),
+      Paint()..color = Night.soft,
+    );
+
+    switch (p) {
+      case Prayer.dhuhr || Prayer.sunrise:
+        canvas.drawCircle(c, 5 * u, fill);
+        rays(c, 8 * u, 10.5 * u, 9, 0, 2 * math.pi);
+      case Prayer.isha:
+        moon(c + Offset(-1.5, 1.5) * u, 8 * u);
+        canvas.drawCircle(c + Offset(6.5, -5) * u, 1.4 * u, Paint()..color = Night.soft);
+        canvas.drawCircle(c + Offset(8.5, .5) * u, 1 * u, Paint()..color = Night.soft);
+      default:
+        // half a sun on the horizon; at Fajr and Maghrib with the moon
+        final o = c + Offset(0, 5) * u;
+        canvas.drawArc(Rect.fromCircle(center: o, radius: 5.5 * u), math.pi, math.pi, true, fill);
+        canvas.drawLine(o + Offset(-10, 3) * u, o + Offset(10, 3) * u, ray);
+        if (p == Prayer.asr) {
+          rays(o, 8 * u, 10.5 * u, 5, math.pi * 1.08, math.pi * 1.92);
+        } else {
+          rays(o, 8 * u, 10 * u, 2, math.pi * 1.12, math.pi * 1.88);
+          moon(c + Offset(0, -7) * u, 4 * u);
+        }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DotPainter o) => o.p != p || o.value != value || o.lit != lit || o.spent != spent;
+}
+
+/// How much of [p]'s time has gone at [now], 0 to 1.
+double spentOf(DateTime at, DateTime until, DateTime now) {
+  // after midnight it is still last night's Isha
+  final from = at.isAfter(now) ? at.subtract(const Duration(days: 1)) : at;
+  return (now.difference(from).inSeconds / math.max(1, until.difference(from).inSeconds)).clamp(0, 1).toDouble();
+}
+
+/// "WSW" for 254 degrees.
+String windOf(double bearing) => const ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'][((bearing % 360) / 22.5).round() % 16];
+
+/// A small compass whose needle points to the Qibla, with north up.
+class QiblaNeedle extends StatelessWidget {
+  const QiblaNeedle({super.key, required this.bearing, this.size = 34});
+  final double bearing, size;
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _NeedlePainter(bearing));
+}
+
+class _NeedlePainter extends CustomPainter {
+  _NeedlePainter(this.bearing);
+  final double bearing;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero), r = size.width / 2 - 1;
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..color = Night.muted.withValues(alpha: .7);
+    canvas.drawCircle(c, r, line);
+    for (var i = 0; i < 4; i++) {
+      final d = Offset.fromDirection(i * math.pi / 2);
+      canvas.drawLine(c + d * (r - 4.5), c + d * (r - 2), line);
+    }
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(bearing * math.pi / 180);
+    Path half(double y) => Path()..addPolygon([Offset(0, y), Offset(r * .24, 0), Offset(-r * .24, 0)], true);
+    canvas.drawPath(half(-r * .72), Paint()..color = const Color(0xFFF0624D));
+    canvas.drawPath(half(r * .72), Paint()..color = Night.soft);
+    canvas.drawCircle(Offset.zero, 1.6, Paint()..color = Night.bottom);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_NeedlePainter o) => o.bearing != bearing;
+}

@@ -27,6 +27,7 @@ import 'backup_tiles.dart';
 import 'notifications_tiles.dart';
 import '../welcome/welcome_page.dart';
 import 'storage_tiles.dart';
+import '../quran/prayer/occasion.dart';
 import 'rotation.dart';
 
 /// One page of Settings.
@@ -61,6 +62,7 @@ class SettingsPage extends ConsumerWidget {
     final store = ref.watch(storageReportProvider).value;
     final session = ref.watch(sessionProvider).value ?? ref.watch(authRepositoryProvider).current;
     final bells = p.alerts.length;
+    final occasion = ref.watch(occasionProvider), meeting = occasion.meeting(DateTime.now());
 
     Widget row(SettingsPart x, String? now, {bool alert = false}) => LinkRow(
       key: Key('settings-${x.name}'),
@@ -100,6 +102,32 @@ class SettingsPage extends ConsumerWidget {
                             : [if (bells > 0) bells == 5 ? 'At every adhan' : 'At $bells of 5 adhans', if (p.iqamahOn) '${p.iqamahBefore} min before iqamah'].join(' · ')),
                   onTap: () => open(p.hasLocation ? const PrayerRemindersPage() : const PrayerPlacePage()),
                 ),
+                if (p.hasLocation) ...[
+                  SwitchRow(
+                    switchKey: const Key('settings-safar'),
+                    title: 'In safar',
+                    subtitle: occasion.safar ? 'Only short alerts. Asks you when you are back home' : 'Only short alerts, until you are back',
+                    value: occasion.safar,
+                    onChanged: ref.read(occasionProvider.notifier).safar,
+                    details: ref.watch(safarAllowedProvider) != false
+                        ? null
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('So the prayer times follow you and it knows when you are home, set Location to "Allow all the time".', key: const Key('safar-refused'), style: t.bodySmall?.copyWith(color: context.colors.danger)),
+                              const SizedBox(height: Space.s8),
+                              FilledButton.tonal(key: const Key('safar-allow'), onPressed: () => ref.read(safarPortProvider).allow(), child: const Text('Allow it')),
+                            ],
+                          ),
+                  ),
+                  SwitchRow(
+                    switchKey: const Key('settings-meeting'),
+                    title: 'In meeting',
+                    subtitle: meeting ? 'Only short alerts until ${hm(context, occasion.meetingUntil!)}' : 'Only short alerts, for 2 hours',
+                    value: meeting,
+                    onChanged: ref.read(occasionProvider.notifier).meeting,
+                  ),
+                ],
                 if (ref.watch(masjidPortProvider).available)
                   LinkRow(
                     key: const Key('settings-masjid'),
