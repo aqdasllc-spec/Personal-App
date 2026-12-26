@@ -33,6 +33,9 @@ jobs:
       - run: python3 tool/masjids/check.py before.bin android/app/src/main/assets/masjids.bin
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: masjids, path: android/app/src/main/assets/masjids.bin, retention-days: 14 }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        # what the open map said, to look into a wrong entry
+        with: { name: open-map-pakistan, path: "${{ runner.temp }}/masjids/osm_PK.json", retention-days: 14 }
 
   publish:
     needs: build

@@ -166,6 +166,9 @@ MASJID = re.compile(r'mosque|mouque|\bmas+[jz]?[aeiu]*[dt]?\b|\bmasj|\bmsjid|\bm
 BESIDE = re.compile(r'\bnear\b|opposite|behind|build a|haram|nabw?[ai]|aqsa.*(palest|quds)|academy|school|college|\broad$|street$|chowk$|market|shop|traders|center$|centre$|committee|foundation|trust|welfare|channel|roundabout|\bexit$|entrance|\bpark$|garden$|ground$|kitchen|canteen|grill|sajji|foods?\b|cooler|hostel|yard$|way to|route|pump$|hakeem|چوک|branch|explore|masjid road|آٹوز|سٹور|پارڪ|نزد|روڈ$|گلی|الحرام|نبوی|کمیٹی', re.I)
 
 
+SHOP = re.compile(r'jewel|\bcng\b|builder|housing|scheme|frame|store|traders|colony$', re.I)  # named after Faizan-e-Madina, not one
+
+
 def trusted(name, sure, kind, cc=''):
     if cc == 'PK' and sure >= .1 and PAKISTANI.search(name) and not BESIDE.search(name) and not NOT.search(name):
         return True
@@ -226,9 +229,9 @@ def main():
                 minarets.append((c['lat'], c['lon']))
                 continue
             worship = t.get('amenity') in ('place_of_worship', 'prayer_room') or t.get('building') in ('mosque', 'masjid') or 'place_of_worship' in t
-            if cc == 'PK' and not worship and ({'highway', 'shop', 'office', 'place', 'public_transport', 'boundary', 'leisure', 'railway', 'waterway', 'natural', 'historic', 'tourism', 'craft', 'landuse', 'healthcare', 'route', 'type'} & set(t) - ({'type'} if t.get('type') == 'multipolygon' else set()) or t.get('amenity') in ('parking', 'bank', 'school', 'pharmacy', 'fuel', 'restaurant', 'toilets', 'drinking_water', 'grave_yard') or not any(PAKISTANI.search(t.get(n, '')) for n in NAMES) or BESIDE.search(name) or NOT.search(name)):
+            if cc == 'PK' and not worship and ({'highway', 'shop', 'office', 'place', 'public_transport', 'boundary', 'leisure', 'railway', 'waterway', 'natural', 'craft', 'healthcare', 'route'} & set(t) or t.get('landuse', 'religious') not in ('religious', 'yes') or t.get('amenity') in ('parking', 'bank', 'school', 'pharmacy', 'fuel', 'restaurant', 'toilets', 'drinking_water', 'grave_yard') or not any(PAKISTANI.search(t.get(n, '')) for n in NAMES) or BESIDE.search(name) or NOT.search(name)):
                 continue
-            if t.get('religion', 'muslim') != 'muslim' or ('religion' not in t and t.get('building') != 'mosque' and not WORD.search(name) and (name or cc != 'SA') and not (cc == 'PK' and worship)):
+            if t.get('religion', 'muslim') != 'muslim' or ('religion' not in t and t.get('building') != 'mosque' and not WORD.search(name) and (name or cc != 'SA') and not (cc == 'PK' and worship and (not (t.get('name') or name) or PAKISTANI.search(name)))):
                 continue
             twin = next((m for d, m in near.find(c['lat'], c['lon'], 60) if d < 25 or not name or not m[2] or same(name, m[2])), None)
             if twin:
@@ -249,7 +252,7 @@ def main():
                 continue
             if EID.search(name) or (source != 'official' and (not trusted(raw if cc == 'PK' else name, sure, kind, cc) or (name and not WORD.search(name) and not (cc == 'PK' and PAKISTANI.search(name))))) or (NOT.search(name) and not WORD.search(name)):  # squares, gates and shops are filed as masjids too
                 continue
-            if cc == 'PK' and NO_MASJID.search(name) and not MASJID.search(name):
+            if cc == 'PK' and ((NO_MASJID.search(name) and not MASJID.search(name)) or (SHOP.search(name) and not re.search(r'mas|mos|مسجد', name, re.I))):
                 continue
             around = near.find(la, lo, 200 if source == 'official' else 450)
             if any(same(name, m[2]) for _, m in around):
