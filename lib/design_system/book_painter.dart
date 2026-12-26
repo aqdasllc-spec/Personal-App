@@ -21,7 +21,7 @@ typedef _On = Offset Function(double u, double v);
 /// the other (.24 to .62) up to the title page; from .74 the book closes on its other side.
 /// With [into] going from 0 to 1 the viewer moves into the right page until it is the whole screen, in the colour [bg].
 class BookPainter extends CustomPainter {
-  BookPainter({required this.t, required this.palette, required this.dark, required this.bg, this.into = 0, this.title = true});
+  BookPainter({required this.t, required this.palette, required this.dark, required this.bg, this.into = 0, this.title = true, this.quran = false});
   final double t, into;
   final AppPalette palette;
   final bool dark;
@@ -29,6 +29,9 @@ class BookPainter extends CustomPainter {
 
   /// The name on the title page (not when one of the reader's own books opens).
   final bool title;
+
+  /// The Quran: bound on its right side, its own cover, and pages with nothing on them but a frame and lines.
+  final bool quran;
 
   static const _leaves = 7, _strips = 14;
   static const _paper = Color(0xFFFBF5E8), _inkLine = Color(0xFF6B5D4C);
@@ -60,6 +63,11 @@ class BookPainter extends CustomPainter {
 
     // moving into the right page
     canvas.save();
+    if (quran) {
+      canvas
+        ..translate(w, 0)
+        ..scale(-1, 1);
+    }
     if (into > 0) {
       final k = _mix(1, math.max(w / pw, h / ph) * 1.25, Curves.easeInQuad.transform(_c(into / .85)));
       final at = spine + Offset(pw / 2, 0), to = Offset.lerp(at, mid, Curves.easeInOut.transform(into))!;
@@ -108,6 +116,14 @@ class BookPainter extends CustomPainter {
       Offset at(double u, double v) => on(x(u), v);
       final ink = _inkLine.withValues(alpha: .34 * strength), rich = Color.lerp(cover, _paper, .12)!.withValues(alpha: .75 * strength), g = gold.withValues(alpha: strength);
       void row(double v, double a, double b, [Color? c, double t = .012]) => stroke([for (var i = 0; i <= 6; i++) at(_mix(a, b, i / 6), v)], c ?? ink, t);
+      if (quran) {
+        stroke([at(.09, .07), at(.91, .07), at(.91, .93), at(.09, .93)], g, .012, close: true);
+        stroke([at(.13, .098), at(.87, .098), at(.87, .902), at(.13, .902)], rich, .006, close: true);
+        for (var i = 0; i < 9; i++) {
+          row(.20 + i * .075, .20, .80);
+        }
+        return;
+      }
       switch (n % 4) {
         case 0: // a chapter
           row(.17, .16, .58, rich, .024);
@@ -173,24 +189,34 @@ class BookPainter extends CustomPainter {
       stroke([on(.075, 0), on(.075, 1)], coverDark.withValues(alpha: .7 * fade), .012);
       stroke([on(.14, .055), on(.93, .055), on(.93, .945), on(.14, .945)], g, .011, close: true);
       stroke([on(.17, .076), on(.90, .076), on(.90, .924), on(.17, .924)], gold.withValues(alpha: .45 * fade), .005, close: true);
-      // the logo: a page with a folded corner, and a door with light inside
-      Offset at(double px, double py) => on(x(.535) + (px - 50) * .0088, .42 + (py - 50) * .0062);
-      List<Offset> curve(List<double> p) => [
-        for (var i = 0; i <= 8; i++)
-          () {
-            final q = i / 8, r = 1 - q;
-            double b(int o) => r * r * r * p[o] + 3 * r * r * q * p[o + 2] + 3 * r * q * q * p[o + 4] + q * q * q * p[o + 6];
-            return at(b(0), b(1));
-          }(),
-      ];
-      void shape(List<Offset> p, Color c) => canvas.drawPath(Path()..addPolygon(p, true), fill..shader = null..color = c.withValues(alpha: fade));
-      if (isFront) {
-        shape([at(23, 20), at(28, 15), at(57, 15), at(77, 35), at(77, 80), at(72, 85), at(28, 85), at(23, 80)], const Color(0xFFFFF6E6));
-        shape([at(57, 15), at(77, 35), at(61, 35), at(57, 31)], gold);
+      if (quran) {
+        final m = on(.535, .5), side = pw * .30 * math.cos(a).abs();
+        for (final (k, width) in const [(1.0, .013), (.86, .006)]) {
+          for (final turn in const [0.0, pi / 4]) {
+            stroke([for (var i = 0; i < 4; i++) m + Offset(math.cos(turn + i * pi / 2) * side * k, math.sin(turn + i * pi / 2) * pw * .30 * k)], gold.withValues(alpha: fade * (width > .01 ? 1 : .6)), width, close: true);
+          }
+        }
+        if (isFront) _onSheet(canvas, on, .535, .485, 'قرآن', TextStyle(fontFamily: 'ScheherazadeNew', color: g), pw * .20, mirrored: true);
+      } else {
+        // the logo: a page with a folded corner, and a door with light inside
+        Offset at(double px, double py) => on(x(.535) + (px - 50) * .0088, .42 + (py - 50) * .0062);
+        List<Offset> curve(List<double> p) => [
+          for (var i = 0; i <= 8; i++)
+            () {
+              final q = i / 8, r = 1 - q;
+              double b(int o) => r * r * r * p[o] + 3 * r * r * q * p[o + 2] + 3 * r * q * q * p[o + 4] + q * q * q * p[o + 6];
+              return at(b(0), b(1));
+            }(),
+        ];
+        void shape(List<Offset> p, Color c) => canvas.drawPath(Path()..addPolygon(p, true), fill..shader = null..color = c.withValues(alpha: fade));
+        if (isFront) {
+          shape([at(23, 20), at(28, 15), at(57, 15), at(77, 35), at(77, 80), at(72, 85), at(28, 85), at(23, 80)], const Color(0xFFFFF6E6));
+          shape([at(57, 15), at(77, 35), at(61, 35), at(57, 31)], gold);
+        }
+        shape([at(36.5, 85), ...curve(const [36.5, 60.5, 36.5, 51.5, 42, 46, 50, 40]), ...curve(const [50, 40, 58, 46, 63.5, 51.5, 63.5, 60.5]), at(63.5, 85)], coverDark);
+        shape([at(41.5, 85), ...curve(const [41.5, 61.5, 41.5, 55, 45, 51, 50, 46.8]), ...curve(const [50, 46.8, 55, 51, 58.5, 55, 58.5, 61.5]), at(58.5, 85)], gold);
+        if (isFront) _onSheet(canvas, on, .535, .765, 'Auraaq', TextStyle(fontFamily: 'Fraunces', fontWeight: FontWeight.w600, color: g), pw * .135);
       }
-      shape([at(36.5, 85), ...curve(const [36.5, 60.5, 36.5, 51.5, 42, 46, 50, 40]), ...curve(const [50, 40, 58, 46, 63.5, 51.5, 63.5, 60.5]), at(63.5, 85)], coverDark);
-      shape([at(41.5, 85), ...curve(const [41.5, 61.5, 41.5, 55, 45, 51, 50, 46.8]), ...curve(const [50, 46.8, 55, 51, 58.5, 55, 58.5, 61.5]), at(58.5, 85)], gold);
-      if (isFront) _onSheet(canvas, on, .535, .765, 'Auraaq', TextStyle(fontFamily: 'Fraunces', fontWeight: FontWeight.w600, color: g), pw * .135);
       // a glint that passes once over the closed book
       final gl = _c((t - .01) / .13);
       if (isFront && gl > 0 && gl < 1) {
@@ -231,7 +257,7 @@ class BookPainter extends CustomPainter {
     if (lying == 0 && title && back < .02) {
       final o = _ease(.50, .66, t) * (1 - _c(into * 2.4));
       if (o > 0) {
-        _onSheet(canvas, sheet(0), .5, .47, 'اوراق', TextStyle(fontFamily: 'ScheherazadeNew', color: Color.lerp(cover, coverDark, .4)!.withValues(alpha: o)), pw * .34);
+        _onSheet(canvas, sheet(0), .5, .47, quran ? 'القرآن الكريم' : 'اوراق', TextStyle(fontFamily: 'ScheherazadeNew', color: Color.lerp(cover, coverDark, .4)!.withValues(alpha: o)), pw * (quran ? .17 : .34), mirrored: quran);
         stroke([sheet(0)(.40, .70), sheet(0)(.60, .70)], gold.withValues(alpha: o), .012);
       }
     }
@@ -284,7 +310,7 @@ class BookPainter extends CustomPainter {
   }
 
   /// Text lying on a sheet: [high] is its size.
-  static void _onSheet(Canvas canvas, _On on, double u, double v, String s, TextStyle style, double high) {
+  static void _onSheet(Canvas canvas, _On on, double u, double v, String s, TextStyle style, double high, {bool mirrored = false}) {
     final p = TextPainter(text: TextSpan(text: s, style: style.copyWith(fontSize: high)), textDirection: TextDirection.ltr)..layout();
     final o = on(u, v), full = on(1, .5) - on(0, .5), side = on(0, 1) - on(0, 0);
     final unit = side.distance / 1.42;
@@ -297,6 +323,7 @@ class BookPainter extends CustomPainter {
               ..setEntry(0, 3, o.dx)
               ..setEntry(1, 3, o.dy))
             .storage);
+      if (mirrored) canvas.scale(-1, 1); // the whole picture is mirrored: the letters back again
       p.paint(canvas, Offset(-p.width / 2, -p.height / 2));
       canvas.restore();
     }
@@ -304,5 +331,5 @@ class BookPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(BookPainter o) => o.t != t || o.into != into || o.palette != palette || o.dark != dark || o.bg != bg || o.title != title;
+  bool shouldRepaint(BookPainter o) => o.t != t || o.into != into || o.palette != palette || o.dark != dark || o.bg != bg || o.title != title || o.quran != quran;
 }

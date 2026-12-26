@@ -117,10 +117,8 @@ void main() {
       expect(t.widget<Text>(find.byKey(const Key('khatm-status'))).data, "Today's portion is done");
       expect(find.textContaining('21 of 604 pages'), findsOneWidget);
 
-      // Home shows it under the Quran
       await t.pageBack();
       await wait(t, 6);
-      expect(find.byKey(const Key('khatm-label')), findsOneWidget);
 
       // the Reading card: the Quran pages read today, next to the khatm progress
       await t.scrollUntilVisible(find.byKey(const Key('stats-quran')), 300, scrollable: find.byType(Scrollable).first);

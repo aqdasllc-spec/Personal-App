@@ -2,6 +2,14 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.9.0
+
+- The Quran has the middle of the bar: tap the golden قرآن and it opens as a book. The planner opens from Home, with Planner on the Today card
+- If you were at a masjid during a prayer (5 minutes or more, on Friday 25), that prayer is marked as prayed by itself and you are not asked. Tap "I am not at a masjid", or change the tick, if it is wrong
+- My home (Settings): mark where you live and change it any time. There your phone does not go quiet for a masjid next door, and In safar knows when you are back
+- Always-on screen: a large countdown to the next prayer in hours, minutes and seconds. The digits roll down, a line runs out with each minute, and the colour goes from gold to orange in the last hour and red in the last ten minutes. There is light under the sun's curve
+- Settings are shorter, and choices such as Once, Twice, Until I stop it stand in one row
+
 ## 1.8.0
 
 - A new, quiet always-on screen: a large clock, the date, the sun on its thin curve (the moon at night), how long the prayer lasts and the next one, on black. The masjid your phone is quiet at, coming rain and the battery show only when there is something to say

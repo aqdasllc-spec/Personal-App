@@ -13,6 +13,7 @@ import 'providers.dart';
 import '../features/quran/prayer/occasion.dart' show occasionProvider;
 import '../features/quran/prayer/prayer_providers.dart' show applyPrayerAnswersProvider, prayerWidgetProvider;
 import '../features/quran/prayer/masjid_quiet.dart';
+import '../features/quran/prayer/my_home.dart';
 import '../features/quran/prayer/prayer_ringer.dart';
 import '../features/quran/prayer/ringing_overlay.dart';
 import '../features/library/application/open_with.dart';
@@ -54,6 +55,7 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
         unawaited(ref.read(applyPrayerAnswersProvider)().catchError((Object _) => 0));
         unawaited(ref.read(occasionProvider.notifier).follow());
         unawaited(ref.read(prayerRingerProvider).start());
+        ref.read(homePlaceProvider);
         ref.read(masjidQuietProvider); // Android forgets the masjids it watches when location was off
       },
     );

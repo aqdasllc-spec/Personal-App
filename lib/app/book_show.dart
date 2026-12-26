@@ -14,6 +14,9 @@ enum BookMoment {
   /// A book from the Library is opened: short, while the PDF loads behind it.
   book(.12, .50, Duration(milliseconds: 650)),
 
+  /// The Quran is opened from the middle of the bar; it opens from the right, as it is read.
+  quran(0, .68, Duration(milliseconds: 1350)),
+
   /// The last page was read: it closes.
   finished(.36, 1, Duration(milliseconds: 1800));
 
@@ -154,6 +157,7 @@ class _ShowState extends ConsumerState<_Show> with TickerProviderStateMixin {
       label: switch (_m) {
         BookMoment.opening => 'Auraaq is opening',
         BookMoment.book => 'Opening ${widget.show.title}',
+        BookMoment.quran => 'The Quran is opening',
         BookMoment.finished => null,
       },
       child: AnimatedBuilder(
@@ -182,12 +186,13 @@ class _ShowState extends ConsumerState<_Show> with TickerProviderStateMixin {
                             palette: AppPalette.active,
                             dark: dark,
                             bg: context.colors.bg,
-                            title: _m == BookMoment.opening,
+                            title: _m == BookMoment.opening || _m == BookMoment.quran,
+                            quran: _m == BookMoment.quran,
                           ),
                         ),
                       ),
                     ),
-                    if (_m != BookMoment.opening) Opacity(opacity: (1 - out * 2.5).clamp(0.0, 1.0), child: _words(context, dark)),
+                    if (_m == BookMoment.book || end) Opacity(opacity: (1 - out * 2.5).clamp(0.0, 1.0), child: _words(context, dark)),
                   ],
                 ),
               ),

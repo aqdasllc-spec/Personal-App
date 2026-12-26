@@ -1,22 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../app/router.dart';
 import '../../../design_system/tokens.dart';
 import '../application/quran_audio.dart';
 import '../application/quran_providers.dart';
 import '../data/quran_data.dart';
 import '../domain/daily.dart';
-import '../domain/khatm.dart';
-import 'cabinet_painters.dart';
 import 'daily_share.dart';
 import 'daily_sheet.dart';
 import 'quran_style.dart';
 
-/// Home's Quran card: the ayah or hadith of the day set large in the middle, its controls, and the Quran in its lit
-/// niche (tap it: the lamp comes on and it opens).
+/// Home's ayah or hadith of the day, set large in the middle, with its controls.
 class QuranCabinet extends ConsumerStatefulWidget {
   const QuranCabinet({super.key, this.now});
 
@@ -27,37 +21,8 @@ class QuranCabinet extends ConsumerStatefulWidget {
   ConsumerState<QuranCabinet> createState() => _QuranCabinetState();
 }
 
-class _QuranCabinetState extends ConsumerState<QuranCabinet> with SingleTickerProviderStateMixin {
-  late final AnimationController _light = AnimationController(vsync: this, duration: const Duration(milliseconds: 750));
+class _QuranCabinetState extends ConsumerState<QuranCabinet> {
   bool _hadith = false;
-  bool _opening = false;
-
-  @override
-  void dispose() {
-    _light.dispose();
-    super.dispose();
-  }
-
-  Future<void> _openQuran() async {
-    if (_opening) return;
-    _opening = true;
-    HapticFeedback.lightImpact();
-    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (reduce) {
-      _light.value = 1;
-    } else {
-      await _light.animateTo(1, curve: Curves.easeOutCubic);
-    }
-    if (!mounted) return;
-    await context.push(Routes.quran);
-    if (!mounted) return;
-    _opening = false;
-    if (reduce) {
-      _light.value = 0;
-    } else {
-      await _light.animateTo(0, duration: const Duration(milliseconds: 900), curve: Curves.easeIn);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +30,6 @@ class _QuranCabinetState extends ConsumerState<QuranCabinet> with SingleTickerPr
     final urdu = lang == DailyLang.urdu;
     final quran = ref.watch(quranDataProvider).value;
     final hadiths = ref.watch(hadithDataProvider).value;
-    final last = ref.watch(quranLastReadProvider);
     final now = widget.now ?? DateTime.now();
 
     final c = context.colors;
@@ -84,9 +48,6 @@ class _QuranCabinetState extends ConsumerState<QuranCabinet> with SingleTickerPr
             children: [
               _controls(urdu, quran, now),
               _daily(urdu, quran, hadiths, now),
-              const SizedBox(height: 8),
-              Divider(height: 1, color: c.border),
-              _niche(urdu, quran, last),
             ],
           ),
         ),
@@ -161,78 +122,6 @@ class _QuranCabinetState extends ConsumerState<QuranCabinet> with SingleTickerPr
               child: Text(audio.error!, style: TextStyle(color: c.danger, fontSize: 13)),
             ),
         ],
-      ),
-    );
-  }
-
-  static String _khatmLine(KhatmPlan p, bool urdu) {
-    final t = khatmToday(p, DateTime.now());
-    if (t.status == KhatmStatus.finished) return urdu ? 'ختم مکمل، ماشاء اللہ' : 'Khatm complete';
-    if (t.status == KhatmStatus.doneToday) return urdu ? 'آج کا حصہ مکمل ✓' : "Today's portion done ✓";
-    return urdu ? 'آج: صفحہ ${urduDigits(t.from)}–${urduDigits(t.to)}' : 'Today: p. ${t.from}–${t.to}';
-  }
-
-  Widget _niche(bool urdu, QuranData? q, (int, int)? last) {
-    final khatm = ref.watch(khatmProvider);
-    final lastName = q != null && last != null && q.valid(last.$1, last.$2) ? q.surah(last.$1) : null;
-    final c = context.colors;
-    final small = urdu
-        ? urduText(12, color: c.textMuted).copyWith(height: 1.6)
-        : TextStyle(color: c.textMuted, fontSize: 13, height: 1.3);
-    return Semantics(
-      button: true,
-      label: urdu ? 'قرآن کھولیں' : 'Open the Quran',
-      child: InkWell(
-        key: const Key('quran-open'),
-        onTap: _openQuran,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Directionality(
-            textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 46,
-                  height: 52,
-                  child: FittedBox(
-                    child: AnimatedBuilder(
-                      animation: _light,
-                      builder: (_, _) => CustomPaint(
-                        size: const Size(100, 114),
-                        painter: NichePainter(light: _light.value, lift: _light.value),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        urdu ? 'قرآن پڑھیں' : 'Read the Quran',
-                        style: urdu
-                            ? urduText(14, color: c.text, weight: FontWeight.w600).copyWith(height: 1.6)
-                            : TextStyle(color: c.text, fontSize: 15, fontWeight: FontWeight.w600),
-                      ),
-                      if (khatm != null)
-                        Text(_khatmLine(khatm, urdu), key: const Key('khatm-label'), style: small)
-                      else if (lastName != null)
-                        Text(
-                          urdu
-                              ? 'جاری: ${lastName.arabic.replaceAll('سُوْرَةُ ', '')} ${urduDigits(last!.$2)}'
-                              : 'Continue ${lastName.name} ${last!.$1}:${last.$2}',
-                          key: const Key('quran-continue-label'),
-                          style: small,
-                        ),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right, color: c.textMuted),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

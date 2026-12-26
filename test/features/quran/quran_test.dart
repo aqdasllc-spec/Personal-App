@@ -341,7 +341,6 @@ void main() {
       await t.pageBack();
       await wait(t, 6);
       expect(find.byKey(const Key('quran-cabinet')), findsOneWidget);
-      expect(find.byKey(const Key('quran-continue-label')), findsOneWidget);
       await endIt(t);
     });
 

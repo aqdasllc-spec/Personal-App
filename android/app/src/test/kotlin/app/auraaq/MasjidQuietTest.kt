@@ -127,6 +127,70 @@ class MasjidQuietTest {
         assertEquals(null, leftNote)
     }
 
+    /** Asr began at the start of the window. */
+    private fun asr(from: Long) {
+        val w = System.currentTimeMillis() + from * 60_000
+        val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(w))
+        what = "check:asr:$day"
+        val t = JSONArray(listOf(w - 9 * 3600_000, w - 8 * 3600_000, w - 3 * 3600_000, w, w + 3 * 3600_000, w + 4 * 3600_000))
+        c.getSharedPreferences("auraaq_prayer_widget", 0).edit().clear().commit()
+        PrayerWidget.save(c, JSONObject().put("days", JSONObject().put(day, JSONObject().put("t", t).put("ask", JSONArray(listOf(1, 2, 3, 4, 5))))).toString())
+        prefs.edit().remove("marked").putString("windows", "[[$w,${w + 3600_000}]]").commit()
+    }
+    private var what = ""
+
+    @Test fun `a prayer at the masjid counts as prayed, passing by does not`() {
+        asr(-10)
+        look(31.5202)
+        MasjidQuiet.markPrayed(c)
+        assertEquals("only just come", null, PrayerWidget.marked(c, what))
+        val inside = visits().also { it.getJSONObject(0).put("in", System.currentTimeMillis() - 6 * 60_000) }
+        prefs.edit().putString("visits", inside.toString()).commit()
+        MasjidQuiet.markPrayed(c)
+        assertEquals(true, PrayerWidget.marked(c, what))
+        // its owner corrects it: that stays
+        PrayerWidget.answer(c, "clear", what, 0)
+        MasjidQuiet.markPrayed(c)
+        assertEquals(null, PrayerWidget.marked(c, what))
+    }
+
+    @Test fun `time at the masjid before the adhan is not the prayer, and the message on leaving says it`() {
+        asr(-3)
+        look(31.5202)
+        prefs.edit().putString("visits", visits().also { it.getJSONObject(0).put("in", System.currentTimeMillis() - 30 * 60_000) }.toString()).commit()
+        MasjidQuiet.markPrayed(c)
+        assertEquals(null, PrayerWidget.marked(c, what))
+        asr(-10)
+        look(31.525)
+        assertEquals(true, PrayerWidget.marked(c, what))
+        assertEquals(true, leftNote.extras.getString("android.text")!!.contains("Asr is marked as prayed"))
+    }
+
+    @Test fun `I am not at a masjid opens the prayer again, and an answer Missed is never changed`() {
+        asr(-10)
+        look(31.5202)
+        prefs.edit().putString("visits", visits().also { it.getJSONObject(0).put("in", System.currentTimeMillis() - 6 * 60_000) }.toString()).commit()
+        MasjidQuiet.markPrayed(c)
+        assertEquals(true, PrayerWidget.marked(c, what))
+        MasjidQuiet.notHere(c)
+        assertEquals(null, PrayerWidget.marked(c, what))
+        PrayerWidget.answer(c, "missed", what, 0)
+        prefs.edit().putString("visits", JSONArray(listOf(JSONObject().put("name", "A").put("in", System.currentTimeMillis() - 9 * 60_000).put("out", System.currentTimeMillis() - 60_000))).toString()).commit()
+        MasjidQuiet.markPrayed(c)
+        assertEquals(false, PrayerWidget.marked(c, what))
+    }
+
+    @Test fun `at home next to a masjid the phone keeps its sound, at that masjid it goes quiet`() {
+        MasjidQuiet.setHome(c, "31.5206,74.36") // 67 m from A
+        look(31.52055)
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+        look(31.5201)
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        assertEquals(listOf(31.5206, 74.36), MasjidQuiet.state(c)["home"])
+        MasjidQuiet.setHome(c, "")
+        assertEquals(null, MasjidQuiet.state(c)["home"])
+    }
+
     @Test fun `Friday is announced once`() {
         val now = System.currentTimeMillis()
         prefs.edit().putString("windows", "[[${now - 60_000},${now + 3 * 3600_000},1]]").commit()

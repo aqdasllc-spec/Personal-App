@@ -147,6 +147,13 @@ class PrayerWidget : AppWidgetProvider() {
             refreshAll(c)
         }
 
+        /** The prayer whose adhan is between [from] and [to], as "check:asr:2026-12-26", its question's id and its adhan. */
+        internal fun prayerOf(c: Context, from: Long, to: Long): Triple<String, Int, Long>? {
+            val today = day(data(c), key(from)) ?: return null
+            val i = PRAYERS.indices.firstOrNull { today.at(it) in from..to } ?: return null
+            return Triple("check:${PRAYERS[i]}:${today.key}", today.ask.optInt(i), today.at(i))
+        }
+
         /** "Did you pray?" need not come any more for a prayer that is ticked, and goes if it is there. */
         private fun hush(c: Context, id: Int) {
             if (id == 0) return

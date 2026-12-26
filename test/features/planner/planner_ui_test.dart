@@ -131,13 +131,7 @@ Future<(TestEnv, FakeScheduler)> openPlanner(WidgetTester t, {Seed? seed, double
     child: const AuraaqApp(),
   ));
   await t.pumpAndSettle();
-  if (w < 600) {
-    await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Planner')));
-  } else if (w < 900) {
-    await t.tap(find.byTooltip('Planner'));
-  } else {
-    await t.tap(find.text('Planner'));
-  }
+  await goPlanner(t);
   await settleP(t);
   return (env, scheduler);
 }

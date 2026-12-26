@@ -13,6 +13,7 @@ import '../../planner/domain/reminders.dart';
 import 'battery.dart';
 import 'islamic.dart';
 import 'islamic_dates_page.dart' show ClockButton;
+import 'masjid_quiet.dart';
 import 'prayer.dart';
 import 'prayer_providers.dart';
 import 'prayer_ringer.dart';
@@ -300,19 +301,10 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
       Group(children: [_box(Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                    spacing: Space.s8,
-                    runSpacing: Space.s8,
-                    children: [
-                      for (final p in five)
-                        FilterChip(
-                          key: Key('bell-${p.name}'),
-                          label: Text(p.english),
-                          showCheckmark: false,
-                          selected: s.alerts.contains(p),
-                          onSelected: (v) => _bells(v ? {..._cur.alerts, p} : ({..._cur.alerts}..remove(p))),
-                        ),
-                    ],
+                  CellRow<Prayer>(
+                    cells: [for (final p in five) ('bell-${p.name}', p, p.english)],
+                    chosen: s.alerts.toSet(),
+                    onTap: (p) => _bells(_cur.alerts.contains(p) ? ({..._cur.alerts}..remove(p)) : {..._cur.alerts, p}),
                   ),
                   const SizedBox(height: Space.s8),
                   Material(
@@ -362,21 +354,14 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
   }
 
   List<Widget> _iqamahPage(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(prayerSettingsProvider), t = Theme.of(context).textTheme, body = _label(context), small = t.bodySmall?.copyWith(fontSize: 13);
+    final s = ref.watch(prayerSettingsProvider), t = Theme.of(context).textTheme, small = t.bodySmall?.copyWith(fontSize: 13);
     final tone = _tone(s), words = s.secondTone == PrayerTone.voice;
     return [
       Group(children: [
         _box(Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text('Remind me', style: body),
-                      MinuteStepper(name: 'before', value: s.iqamahBefore, label: '${s.iqamahBefore} min before', min: 1, max: 60, width: 104, onChanged: (v) => _set(_cur.copyWith(iqamahBefore: v))),
-                    ],
-                  ),
+                  SetRow(label: 'Remind me', child: Transform.translate(offset: const Offset(12, 0), child: MinuteStepper(name: 'before', value: s.iqamahBefore, label: '${s.iqamahBefore} min before', min: 1, max: 60, width: 104, onChanged: (v) => _set(_cur.copyWith(iqamahBefore: v))))),
                   const SizedBox(height: Space.s4),
                   SegmentedButton<PrayerTone>(
                     key: const Key('second-tone'),
@@ -415,10 +400,11 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
                       children: [
                         TextButton(
                           key: const Key('iqamah-times'),
+                          style: _flush,
                           onPressed: () => showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (_) => IqamahSheet(now: _now)),
                           child: const Text('Iqamah times'),
                         ),
-                        TextButton(key: const Key('prayer-test-second'), onPressed: () => _tryIt(true), child: const Text('Try it')),
+                        TextButton(key: const Key('prayer-test-second'), style: _flush, onPressed: () => _tryIt(true), child: const Text('Try it')),
                       ],
                     ),
                   ),
@@ -429,39 +415,23 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
   }
 
   List<Widget> _fridayPage(BuildContext context, WidgetRef ref) {
-    final i = ref.watch(islamicRemindersProvider), body = _label(context);
+    final i = ref.watch(islamicRemindersProvider);
     return [Group(children: [_box(Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text('Khutbah at', style: body)),
-                      ClockButton(key: const Key('khutbah-at'), value: i.khutbahAt, onPicked: (v) => _seti(_curi.copyWith(khutbahAt: v))),
-                    ],
-                  ),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text('Remind me', style: body),
-                      _Choose(key: const Key('jumuah-before'), value: i.jumuahBefore, options: const [15, 20, 30, 45, 60, 90], label: (m) => '$m min before', onChanged: (m) => _seti(_curi.copyWith(jumuahBefore: m))),
-                    ],
-                  ),
+                  SetRow(label: 'Khutbah at', child: ClockButton(key: const Key('khutbah-at'), value: i.khutbahAt, onPicked: (v) => _seti(_curi.copyWith(khutbahAt: v)))),
+                  SetRow(label: 'Remind me', child: _Choose(key: const Key('jumuah-before'), value: i.jumuahBefore, options: const [15, 20, 30, 45, 60, 90], label: (m) => '$m min before', onChanged: (m) => _seti(_curi.copyWith(jumuahBefore: m)))),
                 ],
               ))])];
   }
 
   List<Widget> _askPage(BuildContext context, WidgetRef ref) {
-    final i = ref.watch(islamicRemindersProvider), body = _label(context);
+    final i = ref.watch(islamicRemindersProvider);
     return [
-      Group(children: [_box(Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text('Ask me', style: body),
-                  _Choose(key: const Key('ask-after'), value: i.askAfterMinutes, options: const [20, 30, 45, 60, 90, 120], label: (m) => '$m min after', onChanged: (m) => _seti(_curi.copyWith(askAfterMinutes: m))),
-                ],
-              ))]),
+      Group(children: [_box(SetRow(label: 'Ask me', child: _Choose(key: const Key('ask-after'), value: i.askAfterMinutes, options: const [20, 30, 45, 60, 90, 120], label: (m) => '$m min after', onChanged: (m) => _seti(_curi.copyWith(askAfterMinutes: m))))),
+        if (ref.watch(masjidQuietProvider).enabled)
+          _box(Text('Were you at a masjid for that prayer? Then it is ticked by itself and you are not asked.', key: const Key('ask-masjid'), style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 13))),
+      ]),
       if (ref.watch(prayerVoicePortProvider).available) Group(children: [SwitchRow(
                 switchKey: const Key('voice'),
                 title: 'No answer: ask again, then recite',
@@ -471,20 +441,8 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
                 details: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text('Ask again', style: body),
-                        _Choose(key: const Key('voice-before'), value: i.voiceBefore, options: const [15, 20, 30, 45, 60], label: (m) => '$m min before end', onChanged: (m) => _seti(_curi.copyWith(voiceBefore: m))),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        Expanded(child: Text('For Isha, at', style: body)),
-                        ClockButton(key: const Key('voice-isha'), value: i.ishaAt, onPicked: (v) => _seti(_curi.copyWith(ishaAt: v))),
-                      ],
-                    ),
+                    SetRow(label: 'Ask again', child: _Choose(key: const Key('voice-before'), value: i.voiceBefore, options: const [15, 20, 30, 45, 60], label: (m) => '$m min before end', onChanged: (m) => _seti(_curi.copyWith(voiceBefore: m)))),
+                    SetRow(label: 'For Isha, at', child: ClockButton(key: const Key('voice-isha'), value: i.ishaAt, onPicked: (v) => _seti(_curi.copyWith(ishaAt: v)))),
                     const VoiceTry(),
                   ],
                 ),
@@ -496,7 +454,7 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
   Widget _qaza(IslamicSettings i) => SwitchRow(
                 switchKey: const Key('auto-qaza'),
                 title: 'No answer counts as Qaza',
-                subtitle: 'At the next Fajr. You can correct it in the Qaza bank',
+                subtitle: 'From the next Fajr; you can correct it',
                 value: i.autoQaza,
                 onChanged: (v) => _seti(_curi.copyWith(autoQaza: v)),
               );
@@ -531,6 +489,9 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
   }
 }
 
+
+/// A text button that begins where the text above it does.
+final _flush = TextButton.styleFrom(padding: const EdgeInsetsDirectional.only(end: Space.s16), alignment: AlignmentDirectional.centerStart);
 
 /// One reminder: its name, one line of what is set (tap for its choices), and its switch.
 class _Line extends StatelessWidget {
@@ -669,14 +630,19 @@ class _Rings extends StatelessWidget {
     final now = value == Ring.twice && !twice ? Ring.once : value;
     return Padding(
       padding: const EdgeInsets.only(top: Space.s12),
-      child: Wrap(
-        spacing: Space.s8,
-        runSpacing: Space.s4,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Ring', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 15)),
-          for (final r in Ring.values)
-            if (twice || r != Ring.twice) ChoiceChip(key: Key('$name-ring-${r.name}'), showCheckmark: false, label: Text(r.label), selected: r == now, onSelected: (_) => onChanged(r)),
+          Text('It sounds', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 15)),
+          const SizedBox(height: Space.s8),
+          CellRow<Ring>(
+            cells: [
+              for (final r in Ring.values)
+                if (twice || r != Ring.twice) ('$name-ring-${r.name}', r, r.label),
+            ],
+            chosen: {now},
+            onTap: onChanged,
+          ),
         ],
       ),
     );

@@ -249,8 +249,14 @@ class AlwaysOnTest {
 
     @Test fun `what it says`() {
         val v = shot("always-asr", at(15, 30, 0, 21))
-        assertEquals(listOf("Asr", "1 hr 42 min"), v.lines().take(2))
-        assertEquals(true, v.lines()[2].startsWith("Maghrib 5:12"))
+        assertEquals(listOf("Maghrib in", "1 hr 42 min"), v.lines().take(2))
+        assertEquals(true, v.lines()[2].startsWith("5:12"))
+        assertEquals(listOf("01", "41", "39"), v.count(at(17, 12), v.now))
+        assertEquals(listOf("01", "00", "00"), v.count(at(17, 12), at(16, 12)))
+        assertEquals(listOf("00", "59", "59"), v.count(at(17, 12), at(16, 12, 0, 1)))
+        battery(20, false)
+        assertEquals(listOf("01", "42"), shot("always-low", at(15, 30, 0, 21)).let { it.count(at(17, 12), it.now) })
+        battery(80, false)
         assertEquals(listOf("Dhuhr in", "53 min"), shot("always-morning", at(11, 0)).lines().take(2))
         assertEquals("1 min", shot("always-last", at(17, 11, 0, 30)).lines()[1])
         c.getSharedPreferences("auraaq_masjid", 0).edit().putBoolean("enabled", true).putStringSet("inside", setOf("a")).putString("visits", JSONArray(listOf(JSONObject().put("name", "Masjid Alsalman").put("in", 1L))).toString()).commit()

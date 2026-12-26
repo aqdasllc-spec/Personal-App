@@ -33,6 +33,8 @@ import 'package:auraaq/features/library/domain_ink.dart';
 import 'package:auraaq/features/library/data/cloud_books.dart';
 import 'package:auraaq/features/library/data/library_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:auraaq/app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:auraaq/app/book_show.dart';
@@ -928,8 +930,26 @@ Future<void> openAllBooks(WidgetTester t) async {
   await settle();
 }
 
+Future<void> openMoreSettings(WidgetTester t) async {
+  final more = find.byKey(const Key('settings-more'));
+  await t.ensureVisible(more);
+  await t.pump(const Duration(milliseconds: 50));
+  await t.tap(more);
+  for (var i = 0; i < 6; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// The planner is opened from Home.
+Future<void> goPlanner(WidgetTester t) async {
+  GoRouter.of(t.element(find.byType(Scaffold).first)).go(Routes.planner);
+  await t.pump();
+}
+
 Future<void> openSettingsPart(WidgetTester t, String part) async {
   final row = find.byKey(Key('settings-$part'));
+  if (row.evaluate().isEmpty) await openMoreSettings(t);
   await t.ensureVisible(row);
   await t.pump(const Duration(milliseconds: 50));
   await t.tap(row);

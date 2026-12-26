@@ -203,6 +203,7 @@ const syncedPrefKeys = {
   'adhkar_done',
   'prayer_settings',
   'prayer_log',
+  'my_home',
 };
 
 Future<void> _writePref(AppDatabase db, String key, String field, Object? value, int wallMs) async {

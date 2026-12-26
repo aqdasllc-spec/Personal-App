@@ -205,7 +205,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
             SwitchRow(
               switchKey: const Key('masjid-switch'),
               title: 'Quiet at the masjid',
-              subtitle: s.quietAt != null ? 'Quiet now, at ${s.quietAt}' : 'At prayer times your phone goes $how at a masjid, and your sound comes back when you leave.',
+              subtitle: s.quietAt != null ? 'Quiet now, at ${s.quietAt}' : 'At prayer times the phone goes $how there; the sound is back when you leave',
               value: s.enabled,
               onChanged: _busy ? (_) {} : _switch,
             ),
@@ -256,7 +256,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
                 },
               ),
             if (s.enabled)
-              LinkRow(key: const Key('masjid-try'), icon: Icons.vibration, title: _trying ? 'Quiet for 5 seconds…' : 'Try it now', subtitle: _tried ?? 'Quiet for 5 seconds, then your sound comes back', onTap: _try),
+              LinkRow(key: const Key('masjid-try'), icon: Icons.vibration, title: _trying ? 'Quiet for 5 seconds…' : 'Try it now', subtitle: _tried ?? 'Quiet for 5 seconds', onTap: _try),
           ],
         ),
         if (s.enabled || s.visits.isNotEmpty)
@@ -296,7 +296,7 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
               SwitchRow(
                 switchKey: const Key('masjid-ask'),
                 title: 'Ask me at a masjid it does not know',
-                subtitle: 'At prayer time it asks once: “Are you at a masjid?” Yes makes the phone quiet and keeps the masjid.',
+                subtitle: 'Once, at prayer time. Yes makes the phone quiet and keeps the masjid',
                 value: s.ask,
                 onChanged: _n.setAsk,
               ),

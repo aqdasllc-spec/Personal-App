@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
 import '../application/quran_providers.dart';
+import 'my_home.dart';
 import 'prayer.dart';
 import 'prayer_providers.dart';
 
@@ -188,6 +189,8 @@ class OccasionController extends Notifier<Occasion> {
       await ref.read(prayerSettingsProvider.notifier).ready;
       final port = ref.mounted ? ref.read(safarPortProvider) : null;
       if (port == null || !port.available || !state.safar) return;
+      await ref.read(homePlaceProvider.notifier).ready;
+      if (!ref.mounted) return;
       await _tell(port);
       final n = await port.news();
       if (!ref.mounted || !state.safar) return;
@@ -195,7 +198,8 @@ class OccasionController extends Notifier<Occasion> {
       if (n.over) return await safar(false);
       final h = state.home, p = ref.read(prayerSettingsProvider);
       if (h == null || !p.hasLocation || n.lat == null || n.lng == null) return;
-      final atHome = kmBetween(h.lat, h.lng, n.lat!, n.lng!) <= _homeKm;
+      final mine = ref.read(homePlaceProvider);
+      final atHome = kmBetween(mine?.$1 ?? h.lat, mine?.$2 ?? h.lng, n.lat!, n.lng!) <= _homeKm;
       final off = atHome ? (p.lat != h.lat || p.lng != h.lng) : kmBetween(p.lat!, p.lng!, n.lat!, n.lng!) > _moveKm;
       if (!off) return;
       ref.read(prayerSettingsProvider.notifier).set(
@@ -209,8 +213,8 @@ class OccasionController extends Notifier<Occasion> {
   }
 
   Future<void> _tell(SafarPort port) {
-    final p = ref.read(prayerSettingsProvider), h = state.home;
-    return port.set(on: true, home: h == null ? '' : '${h.lat},${h.lng}', placed: p.hasLocation ? '${p.lat},${p.lng}' : '');
+    final p = ref.read(prayerSettingsProvider), h = state.home, mine = ref.read(homePlaceProvider);
+    return port.set(on: true, home: mine != null ? '${mine.$1},${mine.$2}' : (h == null ? '' : '${h.lat},${h.lng}'), placed: p.hasLocation ? '${p.lat},${p.lng}' : '');
   }
 }
 

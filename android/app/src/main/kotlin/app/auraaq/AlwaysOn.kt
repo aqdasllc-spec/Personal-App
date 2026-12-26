@@ -15,6 +15,12 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import kotlin.math.sin
+import kotlin.math.PI
+import android.os.SystemClock
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.graphics.LinearGradient
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -245,11 +251,16 @@ class AlwaysOnActivity : Activity(), SensorEventListener {
     private var near: PowerManager.WakeLock? = null
     private lateinit var face: AlwaysOnView
 
+    private var checked = -60_000L
+
     private val tick = object : Runnable {
         override fun run() {
             val now = System.currentTimeMillis()
-            face.now = now
-            face.invalidate()
+            face.turn(now)
+            hand.postDelayed(this, if (resting) 15_000L else if (face.seconds) 1000 - now % 1000 else minOf(15_000L, 60_000 - now % 60_000))
+            val up = SystemClock.uptimeMillis()
+            if (up - checked < 14_500) return
+            checked = up
             if (!trial && !resting && !AlwaysOn.wanted(this@AlwaysOnActivity, now)) {
                 // night, low battery or unplugged: let the screen go off by itself
                 resting = true
@@ -257,7 +268,6 @@ class AlwaysOnActivity : Activity(), SensorEventListener {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
             if (!resting && AlwaysOn.weather(this@AlwaysOnActivity)) Weather.refresh(applicationContext)
-            hand.postDelayed(this, minOf(15_000L, 60_000 - now % 60_000))
         }
     }
 
@@ -379,23 +389,129 @@ class AlwaysOnView(c: Context) : View(c) {
     var now = System.currentTimeMillis()
     var hintUntil = 0L
 
+    /** Seconds are shown while there is battery enough for them. */
+    var seconds = true
+        private set
+    private var turned = 0L
+
+    /** The next moment: digits that change roll over. */
+    fun turn(to: Long) {
+        now = to
+        turned = if (still) 0 else SystemClock.uptimeMillis()
+        invalidate()
+    }
+
+    /** Its owner wants no movement on this phone. */
+    private val still = Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
     private fun font(name: String) = try {
-        Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/Outfit-$name.ttf")
+        Typeface.createFromAsset(context.assets, "flutter_assets/assets/fonts/$name.ttf")
     } catch (e: Exception) {
         Typeface.create("sans-serif-light", Typeface.NORMAL)
     }
-    private val regular = font("Regular")
-    private val medium = font("Medium")
-    private val bold = font("SemiBold")
+    private val regular = font("Outfit-Regular")
+    private val medium = font("Outfit-Medium")
+    private val bold = font("Outfit-SemiBold")
+    private val fine = font("Federo-Regular")
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textAlign = Paint.Align.CENTER }
 
-    /** What is said of the prayer: its name, how long it lasts (or until it comes), and the next. */
+    // read from the phone's store at most every few seconds, not for every picture
+    private var known: PrayerWidget.Companion.Moment? = null
+    private var knownAt = 0L
+
+    private fun moment(): PrayerWidget.Companion.Moment? {
+        val old = known
+        if (now < knownAt || now - knownAt > 14_000 || (old?.nextAt != null && now >= old.nextAt)) {
+            known = PrayerWidget.moment(context, now)
+            knownAt = now
+        }
+        return known
+    }
+
+    /** What is said of the coming prayer: its name, how long until then, and its time. */
     internal fun lines(): List<String> {
-        val m = PrayerWidget.moment(context, now) ?: return listOf("Open Auraaq once for new prayer times")
+        val m = moment() ?: return listOf("Open Auraaq once for new prayer times")
         val at = m.nextAt ?: return listOf("Open Auraaq once for new times")
         val min = ((at - now + 59_999) / 60_000).coerceAtLeast(1)
-        val left = if (min < 60) "$min min" else "${min / 60} hr" + if (min % 60 > 0) " ${min % 60} min" else ""
-        return if (m.title.startsWith("Until")) listOf("${m.nextName} in", left, time(at)) else listOf(m.title.removeSuffix(" ends in"), left, "${m.nextName} ${time(at)}")
+        return listOf("${m.nextName} in", if (min < 60) "$min min" else "${min / 60} hr" + if (min % 60 > 0) " ${min % 60} min" else "", time(at))
+    }
+
+    /** The countdown as it is written: hours, minutes and, while there is battery enough, seconds. */
+    internal fun count(at: Long, now: Long): List<String> {
+        val left = ((at - now + 999) / 1000).coerceAtLeast(0)
+        val s = if (seconds) left else (left + 59) / 60 * 60
+        return listOf(s / 3600, s / 60 % 60, s % 60).map { "%02d".format(Locale.US, it) }.take(if (seconds) 3 else 2)
+    }
+
+    /** Gold; warmer in the last hour, and like embers in the last ten minutes. By night it is like the moon. */
+    private fun heat(left: Long, light: Float): Pair<Int, Int> {
+        val min = left / 60_000f
+        val calm = DaySky.mix(0xFFEBDCB6.toInt(), 0xFFFFE3A3.toInt(), light) to DaySky.mix(0xFFA9ABE8.toInt(), 0xFFF5B83D.toInt(), light)
+        val warm = 0xFFFFD08A.toInt() to 0xFFFF9A4A.toInt()
+        val ember = 0xFFFFB07A.toInt() to 0xFFFF5F4E.toInt()
+        val (a, b, k) = if (min > 10) Triple(calm, warm, 1 - (min - 10) / 50) else Triple(warm, ember, 1 - min / 10)
+        return DaySky.mix(a.first, b.first, k) to DaySky.mix(a.second, b.second, k)
+    }
+
+    /** The countdown in the middle of [x], its foot at [y]: digits that change slide down, and the line below runs out
+     *  with the seconds of the minute. */
+    private fun counter(canvas: Canvas, x: Float, y: Float, at: Long, light: Float, soft: Int) {
+        val parts = count(at, now)
+        val was = count(at, now - 1000)
+        val gone = if (turned == 0L) 1f else ((SystemClock.uptimeMillis() - turned) / 320f).coerceIn(0f, 1f)
+        val p = 1 - (1 - gone) * (1 - gone) * (1 - gone)
+        val z = 62f
+        val pen = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { typeface = fine; textAlign = Paint.Align.CENTER; textSize = z }
+        val digit = "0123456789".maxOf { pen.measureText(it.toString()) }
+        val gap = z * .42f
+        val wide = parts.size * 2 * digit + (parts.size - 1) * gap
+        val left = x - wide / 2
+        val (from, to) = heat(at - now, light)
+        // the shine wanders over the digits in the course of a minute
+        val go = left + (now % 60_000) / 60_000f * wide * 1.6f - wide * .3f
+        val shine = LinearGradient(go - 90, y - z, go + 90, y, intArrayOf(to, from, to), null, Shader.TileMode.CLAMP)
+        val label = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = regular; textAlign = Paint.Align.CENTER; textSize = 12.5f; color = soft }
+        for ((i, part) in parts.withIndex()) {
+            val at0 = left + i * (2 * digit + gap)
+            pen.shader = shine
+            canvas.save()
+            canvas.clipRect(at0 - 4, y - z * .92f, at0 + 2 * digit + 4, y + z * .16f)
+            for (k in 0..1) {
+                fun put(ch: Char, dy: Float, a: Float) { pen.alpha = (a * 255).toInt().coerceIn(0, 255); canvas.drawText(ch.toString(), at0 + digit * (k + .5f), y + dy, pen) }
+                val old = was[i][k]
+                if (old != part[k] && p < 1) {
+                    put(old, z * .8f * p, 1 - p)
+                    put(part[k], -z * .8f * (1 - p), p)
+                } else put(part[k], 0f, 1f)
+            }
+            canvas.restore()
+            if (i > 0) {
+                pen.shader = null
+                pen.color = DaySky.fade(to, .75f)
+                canvas.drawCircle(at0 - gap / 2, y - z * .46f, 2.4f, pen)
+                canvas.drawCircle(at0 - gap / 2, y - z * .16f, 2.4f, pen)
+            }
+            canvas.drawText(listOf("hr", "min", "sec")[i], at0 + digit, y + 21, label)
+        }
+        // the line: full at the start of a minute (without seconds: of an hour), empty at its end
+        val round = if (seconds) 60_000L else 3_600_000L
+        fun rest(t: Long) = ((at - t).coerceAtLeast(0) + 999) / 1000 * 1000 % round / round.toFloat()
+        val a = rest(now - 1000)
+        val b = rest(now)
+        val full = if (b > a) b else a + (b - a) * p
+        val line = y + 35
+        val rail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.4f; strokeCap = Paint.Cap.ROUND; color = DaySky.fade(soft, .28f) }
+        canvas.drawLine(left, line, left + wide, line, rail)
+        val end = left + wide * full
+        rail.shader = LinearGradient(left, 0f, maxOf(end, left + 1), 0f, DaySky.fade(to, .25f), from, Shader.TileMode.CLAMP)
+        if (full > 0) canvas.drawLine(left, line, end, line, rail)
+        rail.style = Paint.Style.FILL
+        rail.shader = RadialGradient(end, line, 13f, DaySky.fade(to, .55f), DaySky.fade(to, 0f), Shader.TileMode.CLAMP)
+        canvas.drawCircle(end, line, 13f, rail)
+        rail.shader = null
+        rail.color = from
+        canvas.drawCircle(end, line, 3.4f, rail)
+        if (gone < 1) postInvalidateDelayed(33)
     }
 
     private fun time(t: Long) = DateFormat.getTimeFormat(context).format(Date(t))
@@ -412,11 +528,13 @@ class AlwaysOnView(c: Context) : View(c) {
         canvas.drawColor(Color.BLACK)
         val d = resources.displayMetrics.density
         // everything has its place on a page of this height; a lower screen shows it smaller
-        val fit = d * minOf(1f, height / d / 560)
+        val fit = d * minOf(1f, height / d / 650)
         val w = width / fit
         val h = height / fit
         val minute = now / 60_000
-        val m = PrayerWidget.moment(context, now)
+        val m = moment()
+        val power = battery()
+        seconds = power == null || power.second || power.first > 25
         val sky = m?.let { DaySky(it, now) }
         val said = lines()
         val room = minOf(w - 44, 340f)
@@ -455,30 +573,35 @@ class AlwaysOnView(c: Context) : View(c) {
             }
         }
 
-        var y = h / 2 - if (sky == null) 20 else 122
-        row(y, 92f, Triple(SimpleDateFormat(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(now)), white, regular))
+        var y = h / 2 - if (sky == null) 20 else 166
+        row(y, 88f, Triple(SimpleDateFormat(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(now)), white, regular))
         val islamic = PrayerWidget.islamic(context, now)
-        row(y + 38, 15.5f, Triple(listOfNotNull(written("EEEdMMM"), islamic?.replace(Regex(" \\d+ AH$"), ""), weather?.let { "${it.degrees}°" }).joinToString("  ·  "), soft, regular))
+        row(y + 36, 15.5f, Triple(listOfNotNull(written("EEEdMMM"), islamic?.replace(Regex(" \\d+ AH$"), ""), weather?.let { "${it.degrees}°" }).joinToString("  ·  "), soft, regular))
 
-        if (sky != null) sky.curve(canvas, w / 2 - 132, w / 2 + 132, y + 92, 80f, soft)
-        y += if (sky == null) 84 else 226
-        if (said.size == 1) row(y, 16f, Triple(said[0], soft, regular))
+        // breathes in and out in eight seconds
+        val breath = if (still || !seconds) .5f else (.5f + .5f * sin(now % 8000 / 8000.0 * 2 * PI)).toFloat()
+        if (sky != null) sky.curve(canvas, w / 2 - 136, w / 2 + 136, y + 84, 92f, soft, breath)
+        y += if (sky == null) 84 else 224
+        val next = m?.nextAt
+        if (next == null) row(y, 16f, Triple(said[0], soft, regular))
         else {
-            row(y, 21f, Triple(said[0], gold, bold), Triple(said[1], white, medium))
-            row(y + 28, 15f, Triple(said[2], soft, regular))
+            row(y, 17f, Triple(said[0], white, medium))
+            counter(canvas, w / 2, y + 70, next, light, soft)
+            row(y + 134, 15.5f, Triple("at ${said[2]}", soft, regular))
+            y += 104
         }
 
         // only when there is something to say: the masjid the phone is quiet at, else rain on its way; and the battery
         val state = MasjidQuiet.sound(context)?.takeIf { it.name != null }
         val rain = weather?.rain?.let { "Rain about ${time(it)}" }
-        y += 74
+        y += 72
         if (state != null) row(y, 15f, Triple(state.text, gold, medium)) { it2 -> context.getDrawable(state.icon)?.run { setTint(gold); setBounds(0, 0, 24, 24); draw(it2) } }
         else if (rain != null) row(y, 15f, Triple(rain, soft, regular))
         if (state != null || rain != null) y += 28
-        val power = battery()?.takeIf { it.second || it.first <= 25 }?.let { if (it.second) "Charging ${it.first}%" else "Battery ${it.first}%" }
-        if (power != null) row(y, 14f, Triple(power, soft, regular))
+        val charge = power?.takeIf { it.second || it.first <= 25 }?.let { if (it.second) "Charging ${it.first}%" else "Battery ${it.first}%" }
+        if (charge != null) row(y, 14f, Triple(charge, soft, regular))
         if (System.currentTimeMillis() < hintUntil) row(h - 40, 15f, Triple("Tap twice to open the phone", soft, regular))
         canvas.restore()
-        contentDescription = listOfNotNull(time(now), written("EEEEdMMMM"), islamic, weather?.let { "${it.degrees}°C ${it.words}" }, said.joinToString(", "), state?.text, rain, power).joinToString(", ")
+        contentDescription = listOfNotNull(time(now), written("EEEEdMMMM"), islamic, weather?.let { "${it.degrees}°C ${it.words}" }, said.joinToString(" "), state?.text, rain, charge).joinToString(", ")
     }
 }

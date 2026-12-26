@@ -175,3 +175,70 @@ class MinuteStepper extends StatelessWidget {
     );
   }
 }
+
+/// Choices side by side in equal cells, on one row whatever their words; one row each when the letters are large.
+class CellRow<T> extends StatelessWidget {
+  const CellRow({super.key, required this.cells, required this.chosen, required this.onTap});
+
+  /// Key, what it stands for, its word.
+  final List<(String, T, String)> cells;
+  final Set<T> chosen;
+  final ValueChanged<T> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors, t = Theme.of(context).textTheme;
+    final stacked = MediaQuery.textScalerOf(context).scale(13) > 18;
+    Widget cell((String, T, String) x) {
+      final on = chosen.contains(x.$2);
+      return Semantics(
+        button: true,
+        selected: on,
+        child: Material(
+          color: on ? c.accentSoft : c.surface2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: on ? c.accent : Colors.transparent, width: 1.2)),
+          child: InkWell(
+            key: Key(x.$1),
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => onTap(x.$2),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Center(
+                heightFactor: 1,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(x.$3, maxLines: 1, style: t.labelLarge?.copyWith(fontSize: 13, fontWeight: on ? FontWeight.w600 : FontWeight.w400, color: on ? c.text : c.textMuted)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (final (i, x) in cells.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 6), child: cell(x))],
+      );
+    }
+    return Row(children: [for (final (i, x) in cells.indexed) Expanded(child: Padding(padding: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 6), child: cell(x)))]);
+  }
+}
+
+/// What is set, on the left, and its control at the right end; below it when the letters are large.
+class SetRow extends StatelessWidget {
+  const SetRow({super.key, required this.label, required this.child});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(label, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 15));
+    if (MediaQuery.textScalerOf(context).scale(13) > 18) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [text, child]);
+    return ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: Row(children: [Expanded(child: text), child]));
+  }
+}

@@ -46,7 +46,23 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     await t.pump();
     expect(_book, findsNothing);
-    expect(find.byType(NavigationBar).hitTestable(), findsOneWidget);
+    expect(find.byKey(const Key('quran-open')).hitTestable(), findsOneWidget);
+    await _end(t);
+  });
+
+  testWidgets('the seal in the middle of the bar opens the Quran as a book; the planner is reached from Home', (t) async {
+    final env = await _env(t, atStart: false);
+    await t.pumpWidget(env.app);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.byKey(const Key('quran-open')));
+    await t.pump();
+    expect(_of(t).read(bookShowProvider)!.moment, BookMoment.quran);
+    for (var i = 0; i < 14; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(_book, findsNothing);
+    expect(find.byKey(const Key('quran-title')).hitTestable(), findsOneWidget);
     await _end(t);
   });
 

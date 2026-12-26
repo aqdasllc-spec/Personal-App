@@ -77,7 +77,7 @@ void main() {
     await t.tap(find.byKey(const Key('lock-open')));
     await io(t);
     expect(find.byKey(const Key('lock-password')), findsNothing);
-    expect(find.text('Planner'), findsWidgets);
+    expect(find.text('Library'), findsWidgets);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));
   });
@@ -105,7 +105,7 @@ void main() {
     expect(t.takeException(), isNull);
     expect(find.byKey(const Key('app-password-new')), findsNothing);
     expect(find.byKey(const Key('lock-password')), findsNothing);
-    expect(find.text('Planner'), findsWidgets);
+    expect(find.text('Library'), findsWidgets);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));
   });

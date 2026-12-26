@@ -312,7 +312,7 @@ class _QuranReadRow extends ConsumerWidget {
     return InkWell(
       key: const Key('stats-quran'),
       borderRadius: BorderRadius.circular(8),
-      onTap: () => context.go(Routes.quran),
+      onTap: () => context.push(Routes.quran),
       child: Padding(
         padding: const EdgeInsets.only(top: 4, bottom: Space.s16),
         child: Column(
@@ -515,7 +515,7 @@ class _TodayCard extends ConsumerWidget {
       trailing: TextButton(
         key: const Key('home-open-planner'),
         onPressed: openPlanner,
-        child: const Text('See all'),
+        child: const Text('Planner'),
       ),
       children: [
         if (empty)

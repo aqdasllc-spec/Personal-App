@@ -110,6 +110,7 @@ flutter:
     - assets/fonts/OFL-inter.txt
     - assets/fonts/OFL-newsreader.txt
     - assets/fonts/OFL-outfit.txt
+    - assets/fonts/OFL-federo.txt
 
   # Quranic script, Urdu Nastaliq, and a Naskh fallback for the few marks Nastaliq lacks (all SIL Open Font License)
   fonts:
@@ -134,6 +135,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/Outfit-Bold.ttf
           weight: 700
+    - family: Federo
+      fonts:
+        - asset: assets/fonts/Federo-Regular.ttf
     - family: Newsreader
       fonts:
         - asset: assets/fonts/Newsreader-Regular.ttf

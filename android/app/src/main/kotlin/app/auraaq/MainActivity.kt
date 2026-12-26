@@ -121,6 +121,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                         done(null)
                     }
                     "windows" -> { MasjidQuiet.setWindows(this, call.argument<String>("windows") ?: "[]"); done(null) }
+                    "home" -> { MasjidQuiet.setHome(this, call.argument<String>("place") ?: ""); done(null) }
                     "try" -> MasjidQuiet.tryIt(this) { done(it) }
                     "where" -> MasjidQuiet.where(this) { done(it) }
                     "clearVisits" -> { MasjidQuiet.clearVisits(this); done(null) }

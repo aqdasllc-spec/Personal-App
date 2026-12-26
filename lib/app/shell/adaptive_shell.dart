@@ -6,6 +6,7 @@ import '../../design_system/brand.dart';
 import '../../design_system/components.dart';
 import '../../design_system/tokens.dart';
 import '../providers.dart';
+import 'quran_button.dart';
 
 class _Dest {
   const _Dest(this.label, this.icon, this.selectedIcon);
@@ -16,10 +17,13 @@ class _Dest {
 /// The Vault's place among the tabs.
 const vaultBranch = 3;
 
+/// The planner has this place among the branches; it is opened from Home, and the bar has the Quran there instead.
+const plannerBranch = 2;
+
 const _dests = [
   _Dest('Home', Icons.home_outlined, Icons.home),
   _Dest('Library', Icons.auto_stories_outlined, Icons.auto_stories),
-  _Dest('Planner', Icons.calendar_month_outlined, Icons.calendar_month),
+  _Dest('Quran', Icons.menu_book_outlined, Icons.menu_book),
   _Dest('Vault', Icons.lock_outline, Icons.lock),
   _Dest('Settings', Icons.settings_outlined, Icons.settings),
 ];
@@ -30,8 +34,10 @@ class AdaptiveShell extends ConsumerWidget {
   const AdaptiveShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
-  void _go(int i) =>
-      shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  void _go(int i, WidgetRef ref) => i == plannerBranch ? openQuran(ref) : shell.goBranch(i, initialLocation: i == shell.currentIndex);
+
+  /// The planner belongs to Home.
+  int get _lit => shell.currentIndex == plannerBranch ? 0 : shell.currentIndex;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -95,8 +101,8 @@ class AdaptiveShell extends ConsumerWidget {
                       for (var i = 0; i < _dests.length; i++)
                         _SidebarItem(
                           dest: _dests[i],
-                          selected: i == idx,
-                          onTap: () => _go(i),
+                          selected: i == _lit,
+                          onTap: () => _go(i, ref),
                         ),
                     ],
                   ),
@@ -120,8 +126,8 @@ class AdaptiveShell extends ConsumerWidget {
                       constraints: BoxConstraints(minHeight: box.maxHeight),
                       child: IntrinsicHeight(
                         child: NavigationRail(
-                          selectedIndex: idx,
-                          onDestinationSelected: _go,
+                          selectedIndex: _lit,
+                          onDestinationSelected: (i) => _go(i, ref),
                           labelType: short
                               ? NavigationRailLabelType.none
                               : NavigationRailLabelType.all,
@@ -153,13 +159,17 @@ class AdaptiveShell extends ConsumerWidget {
       case WindowClass.compact:
         return Scaffold(
           body: SafeArea(child: body),
+          // while typing it would sit on the keyboard
+          floatingActionButton: MediaQuery.viewInsetsOf(context).bottom > 0 ? null : const QuranButton(),
+          floatingActionButtonLocation: const QuranButtonPlace(),
+          floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
           bottomNavigationBar: NavigationBar(
-            selectedIndex: idx,
-            onDestinationSelected: _go,
+            selectedIndex: _lit,
+            onDestinationSelected: (i) => _go(i, ref),
             destinations: [
-              for (final d in _dests)
+              for (final (i, d) in _dests.indexed)
                 NavigationDestination(
-                  icon: Icon(d.icon),
+                  icon: i == plannerBranch ? const SizedBox(height: 24) : Icon(d.icon),
                   selectedIcon: Icon(d.selectedIcon),
                   label: d.label.split(' ').first,
                 ),

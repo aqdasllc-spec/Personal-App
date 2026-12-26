@@ -25,14 +25,14 @@ Future<void> _dispose(WidgetTester t) async {
 
 void main() {
   group('portrait phone', () {
-    testWidgets('bottom bar shows exactly Home, Library, Planner, Vault, Settings', (t) async {
+    testWidgets('bottom bar shows exactly Home, Library, Quran, Vault, Settings', (t) async {
       _size(t, 411, 890);
       final env = await TestEnv.create();
       addTearDown(env.db.close);
       await t.pumpWidget(env.app);
       await t.pumpAndSettle();
       expect(find.byType(NavigationDestination), findsNWidgets(5));
-      for (final label in ['Home', 'Library', 'Planner', 'Vault', 'Settings']) {
+      for (final label in ['Home', 'Library', 'Quran', 'Vault', 'Settings']) {
         expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(label)), findsOneWidget, reason: label);
       }
       expect(find.text('Goals'), findsNothing);
@@ -52,7 +52,7 @@ void main() {
         addTearDown(env.db.close);
         await t.pumpWidget(env.app);
         await t.pumpAndSettle();
-        await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+        tab == 'Planner' ? await goPlanner(t) : await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
         await settle(t);
         expect(find.byKey(const Key('home-quick-add')), findsNothing);
         await t.binding.handlePopRoute();
@@ -74,7 +74,7 @@ void main() {
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
       for (final dest in ['Library', 'Planner', 'Settings', 'Home']) {
-        await t.tap(find.byTooltip(dest));
+        dest == 'Planner' ? await goPlanner(t) : await t.tap(find.byTooltip(dest));
         await settle(t);
         expect(t.takeException(), isNull, reason: 'overflow on $dest');
       }

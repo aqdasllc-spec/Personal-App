@@ -54,7 +54,10 @@ void main() {
           final handle = t.ensureSemantics();
           await t.pumpWidget(env.app);
           await io(t);
-          if (tab != 'Home') {
+          if (tab == 'Planner') {
+            await goPlanner(t);
+            await io(t);
+          } else if (tab != 'Home') {
             await t.tap(
               find.descendant(
                 of: find.byType(NavigationBar),

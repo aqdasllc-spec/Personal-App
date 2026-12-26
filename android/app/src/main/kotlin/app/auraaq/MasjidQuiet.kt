@@ -60,6 +60,7 @@ object MasjidQuiet {
     private const val NOTE_LEFT = 0x3a51d
     private const val BACK_MS = 10 * 60_000L // back at the same masjid this soon: the same visit
     private const val PRAYED_MS = 10 * 60_000L // a visit this long was the prayer
+    private const val AT_HOME = 100f
     private const val THERE_MS = 5 * 60_000L // shorter is passing by, not praying there
     private const val JUMUAH_MS = 25 * 60_000L // and this long on Friday
     private const val NOTE_FRIDAY = 0x3a51f
@@ -75,6 +76,7 @@ object MasjidQuiet {
     private var seen: Location? = null
     const val UNDO = "app.auraaq.MASJID_RING_AGAIN"
     const val STAYED = "app.auraaq.MASJID_STAYED"
+    const val PRAYED = "app.auraaq.MASJID_PRAYED"
     const val AGAIN = "app.auraaq.MASJID_WATCH_AGAIN" // used by older versions
     const val NOT_HERE = "app.auraaq.MASJID_NOT_HERE"
     const val YES = "app.auraaq.MASJID_YES"
@@ -130,8 +132,56 @@ object MasjidQuiet {
             "watch" to p.getString("watch", ""),
             "ask" to p.getBoolean("ask", true),
             "visits" to JSONArray(visits(c)).toString(),
+            "home" to home(c)?.toList(),
             "here" to seen?.takeIf { this.now() - it.time < FRESH_MS }?.let { listOf(it.latitude, it.longitude) },
         )
+    }
+
+    private fun home(c: Context): DoubleArray? = prefs(c).getString("home", null)?.split(',')?.mapNotNull { it.toDoubleOrNull() }?.takeIf { it.size == 2 }?.toDoubleArray()
+
+    /** Where its owner lives, as "lat,lng"; empty: not marked. At home a masjid next door is not a visit. */
+    fun setHome(c: Context, place: String) {
+        prefs(c).edit().putString("home", place.ifEmpty { null }).apply()
+        val l = seen
+        if (l != null && now() - l.time < FRESH_MS && atHome(c, l) && inside(c).isNotEmpty()) {
+            leave(c, inside(c).toList(), say = false)
+            show(c)
+        }
+    }
+
+    /** At home: nearer to it than to any masjid. */
+    private fun atHome(c: Context, l: Location): Boolean {
+        val h = home(c) ?: return false
+        val m = metres(l.latitude, l.longitude, h[0], h[1])
+        return m <= AT_HOME && list(c).all { it.optBoolean("off") || metres(l.latitude, l.longitude, it.getDouble("lat"), it.getDouble("lng")) > m }
+    }
+
+    // ---- a prayer at the masjid counts as prayed ----
+
+    /** How long its owner was at a masjid between [from] and [to]; a leaving that was missed counts for nothing. */
+    private fun stayedFor(c: Context, from: Long, to: Long): Long = visits(c).sumOf { v ->
+        val out = v.optLong("out", if (inside(c).isNotEmpty()) now() else 0)
+        if (out - v.getLong("in") >= LONG_MS) 0L else maxOf(0L, minOf(out, to) - maxOf(v.getLong("in"), from))
+    }
+
+    /** Marks the prayer of this time as prayed once its owner has been long enough at a masjid; an answer is never changed. */
+    fun markPrayed(c: Context) {
+        val now = this.now()
+        val w = windows(c, all = true).lastOrNull { it[0] <= now } ?: return
+        val (what, ask, adhan) = PrayerWidget.prayerOf(c, w[0], w[1]) ?: return
+        val stay = if (w[2] == 1L) JUMUAH_MS else THERE_MS
+        val been = stayedFor(c, adhan, w[1])
+        if (been < stay) {
+            // look again when it can be enough
+            if (inside(c).isNotEmpty() && now < w[1]) later(c, PRAYED, 10, maxOf(adhan - now, 0) + stay - been + 1000, wake = true)
+            return
+        }
+        if (PrayerWidget.marked(c, what) != null || prefs(c).getString("marked", null) == what) return
+        prefs(c).edit().putString("marked", what).apply()
+        PrayerWidget.answer(c, "prayed", what, ask)
+        PrayerVoice.check(c)
+        PrayerVoice.plan(c)
+        PrayerVoice.heard?.invoke()
     }
 
     /** For the widget and the always-on screen. [name]: the masjid the owner is at, null outside. */
@@ -325,7 +375,7 @@ object MasjidQuiet {
         val now = this.now()
         val q = three(c, "question")
         if (q != null && metres(q[0], q[1], l.latitude, l.longitude) - l.accuracy > KNOWN_NO) forgetQuestion(c) // gone from there
-        if (!p.getBoolean("ask", true) || inside(c).isNotEmpty() || l.accuracy > 60) return
+        if (!p.getBoolean("ask", true) || inside(c).isNotEmpty() || l.accuracy > 60 || atHome(c, l)) return
         val s = three(c, "stop")
         if (l.speed >= 2 || s == null || now - s[2] > 3 * 60 * 60_000L || metres(s[0], s[1], l.latitude, l.longitude) > maxOf(STILL, l.accuracy)) {
             p.edit().putString("stop", "${l.latitude},${l.longitude},$now").apply()
@@ -418,11 +468,11 @@ object MasjidQuiet {
     )
 
     /** The times to watch, [start, end, 1 on Friday noon, when the prayer at a masjid is over], soonest first. */
-    private fun windows(c: Context): List<LongArray> = try {
+    private fun windows(c: Context, all: Boolean = false): List<LongArray> = try {
         JSONArray(prefs(c).getString("windows", "[]")).let { a -> List(a.length()) { i -> a.getJSONArray(i).let { longArrayOf(it.getLong(0), it.getLong(1), it.optLong(2), it.optLong(3)) } } }
     } catch (e: Exception) {
         emptyList()
-    }.filter { it[1] > this.now() && it[0] != prefs(c).getLong("done", 0) }
+    }.filter { all || (it[1] > this.now() && it[0] != prefs(c).getLong("done", 0)) }
 
     /** The app's prayer times for the coming weeks. */
     fun setWindows(c: Context, json: String) {
@@ -875,6 +925,7 @@ object MasjidQuiet {
 
     private fun arrive(c: Context, ids: List<String>, at: Location?, here: Boolean = false) {
         if (ids.isEmpty()) return
+        if (!here && at != null && inside(c).isEmpty() && atHome(c, at)) return
         val p = prefs(c)
         val all = list(c)
         val now = this.now()
@@ -919,6 +970,7 @@ object MasjidQuiet {
         notes(c).cancel(NOTE_FRIDAY)
         show(c, loud = first)
         if (first && p.getString("quietAt", null) != null) feel(c)
+        markPrayed(c)
     }
 
     /** "I am not at a masjid": the sound comes back, and that masjid (next to home or work) is switched off. */
@@ -927,6 +979,14 @@ object MasjidQuiet {
         val left = going(c)
         ids.forEach { setOff(c, it, true) }
         if (left != null) saveVisits(c, visits(c).dropLast(1))
+        // what was marked for this visit is open again
+        val what = prefs(c).getString("marked", null)
+        val w = windows(c, all = true).lastOrNull { it[0] <= now() }
+        if (what != null && w != null && PrayerWidget.prayerOf(c, w[0], w[1])?.first == what && PrayerWidget.marked(c, what) == true) {
+            PrayerWidget.answer(c, "clear", what, 0)
+            PrayerVoice.heard?.invoke()
+        }
+        prefs(c).edit().remove("marked").apply()
     }
 
     /** Returns what was done, for the log. */
@@ -990,14 +1050,18 @@ object MasjidQuiet {
             val wasQuiet = prefs(c).getString("quietAt", null) != null
             saveVisits(c, closed(c))
             soundBack(c)
+            markPrayed(c)
             if (say && visit != null) sayLeft(c, visit, wasQuiet)
         }
     }
 
     private fun sayLeft(c: Context, visit: JSONObject, wasQuiet: Boolean) {
         val loudNow = audio(c).ringerMode == AudioManager.RINGER_MODE_NORMAL
+        val now = windows(c, all = true).lastOrNull { it[0] <= this.now() }?.let { w ->
+            PrayerWidget.prayerOf(c, w[0], w[1])?.first?.takeIf { it == prefs(c).getString("marked", null) }?.let { if (w[2] == 1L) "Jumu'ah" else it.split(':')[1].replaceFirstChar { x -> x.uppercase() } }
+        }
         val text = when {
-            wasQuiet && loudNow -> "Your phone's sound is back to normal. May Allah accept your prayer."
+            wasQuiet && loudNow -> "Your phone's sound is back to normal. " + (now?.let { "$it is marked as prayed. " } ?: "") + "May Allah accept your prayer."
             !loudNow -> "Your phone is still quiet, as you had set it yourself."
             else -> return // it was loud all the time: nothing to tell
         }
@@ -1076,6 +1140,7 @@ class MasjidReceiver : BroadcastReceiver() {
             MasjidQuiet.NO -> MasjidQuiet.answer(c, false)
             MasjidQuiet.UNDO -> MasjidQuiet.undo(c) // still "inside", so it does not go quiet again on this visit
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, MasjidQuiet.AGAIN -> MasjidQuiet.register(c)
+            MasjidQuiet.PRAYED -> MasjidQuiet.markPrayed(c)
             MasjidQuiet.TICK -> {
                 val wait = goAsync()
                 MasjidQuiet.tick(c) { wait.finish() }

@@ -25,7 +25,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(NavigationRail), findsNothing);
       expect(find.byType(NavigationBar), findsNothing);
-      for (final label in ['Home', 'Library', 'Planner', 'Vault', 'Settings']) {
+      for (final label in ['Home', 'Library', 'Quran', 'Vault', 'Settings']) {
         expect(find.bySemanticsLabel(label), findsWidgets, reason: label);
       }
       await t.tap(find.bySemanticsLabel('Library').first);
