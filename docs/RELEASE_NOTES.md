@@ -5,7 +5,7 @@ Shown to users under "What's new" when they update. One `## version` per release
 ## 1.8.0
 
 - A new, quiet always-on screen: a large clock, the date, the sun on its thin curve (the moon at night), how long the prayer lasts and the next one, on black. The masjid your phone is quiet at, coming rain and the battery show only when there is something to say
-- About 260 more masjids in Pakistan. Most there are on no open map yet: at one that is missing, tap Yes when your phone asks "Are you at a masjid?"
+- Pakistan: about 280 more masjids, and some 300 madrasas, imambargahs and shrines taken out of the list. Most there are on no open map yet: at one that is missing, tap Yes when your phone asks "Are you at a masjid?"
 
 ## 1.7.9
 

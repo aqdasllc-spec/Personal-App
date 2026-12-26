@@ -111,6 +111,9 @@ def wikidata(folder):
 
 # In Pakistan there is no official list, so also those filed as a school, an office or a church that call themselves a masjid
 PAKISTANI = re.compile(r'mosque|\bmas[jz][ei]*d\b|\bmusjid\b|مسجد', re.I)
+# madrasas, imambargahs, shrines, janazgahs and other faiths, filed as masjids there; one that is also called a masjid stays
+NO_MASJID = re.compile(r'imam ?-?ba+[rg]|امام ?بار|حسینیہ|azakhan|عزا ?خان|mad+a?r[aei]?s|madrs|madarr|مدرس|مدارس|dar ?-?[ue]l ?-? ?u?lo+m|uloom|دار ?العلوم|العلوم|^(al )?jamia\b|\bjamiat|^jamia ?tu?l|جامعہ|جامعۃ|الجامع[ةہ]|shrine|darbar|دربار|mazar|مزار|مقبرہ|ziarat|زیارت|khanqa|خانقاہ|jama.?at ?khan|جماعت ?خان|eid ?ga|عید ?گاہ|academy|اکیڈمی|darga|درگاہ|astana|aastana|آستانہ|jan+a+z+a?h? ?ga|jina+z|جناز|grave|qabrist|قبرست|مندر|mandir|temple|church|چرچ|gurd?u?wara|گوردوارہ|\bbaba\b|^بابا|^پیر |^pir |\broad$|\bschool|\bpark$|پارک$', re.I)
+MASJID = re.compile(r'mosque|mouque|\bmas+[jz]?[aeiu]*[dt]?\b|\bmasj|\bmsjid|\bmusj?id|\bmajid\b|مسجد|مسیت|tabli|tableeg|تبلیغ', re.I)
 BESIDE = re.compile(r'\bnear\b|opposite|behind|build a|haram|nabw?[ai]|aqsa.*(palest|quds)|academy|school|college|\broad$|street$|chowk$|market|shop|traders|center$|centre$|committee|foundation|trust|welfare|channel|roundabout|\bexit$|entrance|\bpark$|garden$|ground$|kitchen|canteen|grill|sajji|foods?\b|cooler|hostel|yard$|way to|route|pump$|hakeem|چوک|branch|explore|masjid road|آٹوز|سٹور|پارڪ|نزد|روڈ$|گلی|الحرام|نبوی|کمیٹی', re.I)
 
 
@@ -168,7 +171,7 @@ def main():
             if any(k in t for k in ('abandoned', 'ruins', 'disused', 'demolished')) or t.get('historic') == 'ruins' or 'lat' not in c:
                 continue
             name = clean(t.get('name:ar') or t.get('name')) if cc != 'PK' else clean(t.get('name') or t.get('name:en'))
-            if EID.search(name) or (NOT.search(name) and not WORD.search(name)):
+            if EID.search(name) or (NOT.search(name) and not WORD.search(name)) or (cc == 'PK' and NO_MASJID.search(name) and not MASJID.search(name)):
                 continue
             if t.get('man_made') == 'minaret' and 'religion' not in t and t.get('building') != 'mosque':
                 minarets.append((c['lat'], c['lon']))
@@ -195,6 +198,8 @@ def main():
             if cc != 'PK' and HARAM.search(name) and not (20.5 < la < 22.5 and 39 < lo < 41):  # people check in at the Haram from everywhere
                 continue
             if EID.search(name) or (source != 'official' and (not trusted(name, sure, kind, cc) or (name and not WORD.search(name) and not (cc == 'PK' and PAKISTANI.search(name))))) or (NOT.search(name) and not WORD.search(name)):  # squares, gates and shops are filed as masjids too
+                continue
+            if cc == 'PK' and NO_MASJID.search(name) and not MASJID.search(name):
                 continue
             around = near.find(la, lo, 200 if source == 'official' else 450)
             if any(same(name, m[2]) for _, m in around):
