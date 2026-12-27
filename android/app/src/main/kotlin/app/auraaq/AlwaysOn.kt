@@ -21,6 +21,8 @@ import android.os.SystemClock
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.graphics.LinearGradient
+import android.content.pm.PackageManager
+import android.hardware.fingerprint.FingerprintManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -36,6 +38,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.view.GestureDetector
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
@@ -126,7 +129,10 @@ class AlwaysOnService : Service() {
     private var tries = 0
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            if (i.action == Intent.ACTION_SCREEN_OFF) off() else rest()
+            if (i.action == Intent.ACTION_SCREEN_OFF) return off()
+            rest()
+            // unlocked by the finger while the page was there: it gives way to the phone
+            AlwaysOnActivity.shown?.let { if (!it.trial) it.finish() }
         }
     }
 
@@ -322,7 +328,27 @@ class AlwaysOnActivity : Activity(), SensorEventListener {
                 return true
             }
         })
-        face.setOnTouchListener { _, e -> touch.onTouchEvent(e) }
+        face.finger = scans()
+        face.setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_DOWN && face.onFinger(e.x, e.y)) scan() else touch.onTouchEvent(e) }
+    }
+
+    /** Whether the phone opens with a finger. */
+    @Suppress("DEPRECATION")
+    private fun scans() = try {
+        (getSystemService(KEYGUARD_SERVICE) as KeyguardManager).isDeviceSecure && packageManager.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT) &&
+            getSystemService(FingerprintManager::class.java)?.hasEnrolledFingerprints() == true
+    } catch (e: Exception) {
+        false
+    }
+
+    /**
+     * A finger on the sign. Only the phone itself can read it: where it already does so under this page, it unlocks in
+     * this moment (ACTION_USER_PRESENT); else the page gives way to the lock screen, whose sensor is then ready.
+     */
+    private fun scan(): Boolean {
+        face.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        hand.postDelayed({ finish() }, 350)
+        return true
     }
 
     /** Another colour of light in the room, another brightness; small changes are left alone. */
@@ -518,6 +544,24 @@ class AlwaysOnView(c: Context) : View(c) {
     private fun written(skeleton: String) = SimpleDateFormat(DateFormat.getBestDateTimePattern(Locale.getDefault(), skeleton), Locale.getDefault()).format(Date(now))
 
     /** The battery, 0 to 100, and whether it is charging. */
+    /** The phone opens with a finger: its sign is shown, and [fingerAt] is how far down. */
+    internal var finger = false
+    private var fingerAt = 0f
+
+    internal fun onFinger(x: Float, y: Float): Boolean {
+        val d = resources.displayMetrics.density
+        return finger && fingerAt > 0 && abs(x - width / 2f) < 64 * d && abs(y - fingerAt) < 56 * d
+    }
+
+    /**
+     * The page stands still. Against burn-in it only creeps, one pixel at a time, twenty minutes apart, and never more than
+     * three from its place, which the eye does not see.
+     */
+    internal fun nudge(minute: Long): Pair<Int, Int> {
+        fun wave(k: Long) = (k % 12).toInt().let { if (it <= 6) it - 3 else 9 - it }
+        return wave(minute / 20) to wave((minute + 10) / 20 / 12)
+    }
+
     private fun battery(): Pair<Int, Boolean>? {
         val b = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
         val of = b.getIntExtra(BatteryManager.EXTRA_SCALE, 0)
@@ -547,7 +591,7 @@ class AlwaysOnView(c: Context) : View(c) {
 
         canvas.save()
         canvas.scale(fit, fit)
-        canvas.translate(((minute % 7) - 3) * 3f, ((minute / 7 % 9) - 4) * 4f)
+        nudge(minute).let { (x, y) -> canvas.translate(x / fit, y / fit) }
 
         /** Words side by side in the middle, each in its colour; smaller if there is no room. */
         fun row(y: Float, size: Float, vararg items: Triple<String, Int, Typeface>, icon: ((Canvas) -> Unit)? = null) {
@@ -573,7 +617,8 @@ class AlwaysOnView(c: Context) : View(c) {
             }
         }
 
-        var y = h / 2 - if (sky == null) 20 else 166
+        // with the finger under it, all stands a little higher
+        var y = h / 2 - (if (sky == null) 20 else 166) - if (finger) 30 else 0
         row(y, 88f, Triple(SimpleDateFormat(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(now)), white, regular))
         val islamic = PrayerWidget.islamic(context, now)
         row(y + 36, 15.5f, Triple(listOfNotNull(written("EEEdMMM"), islamic?.replace(Regex(" \\d+ AH$"), ""), weather?.let { "${it.degrees}°" }).joinToString("  ·  "), soft, regular))
@@ -599,8 +644,18 @@ class AlwaysOnView(c: Context) : View(c) {
         else if (rain != null) row(y, 15f, Triple(rain, soft, regular))
         if (state != null || rain != null) y += 28
         val charge = power?.takeIf { it.second || it.first <= 25 }?.let { if (it.second) "Charging ${it.first}%" else "Battery ${it.first}%" }
-        if (charge != null) row(y, 14f, Triple(charge, soft, regular))
-        if (System.currentTimeMillis() < hintUntil) row(h - 40, 15f, Triple("Tap twice to open the phone", soft, regular))
+        if (charge != null) row(y, 14f, Triple(charge, soft, regular)) else y -= 28
+        if (finger) {
+            // about where phones have their sensor
+            val at = maxOf(h * .86f, y + 38).coerceAtMost(h - 52)
+            fingerAt = at * fit
+            context.getDrawable(R.drawable.ic_finger)?.run {
+                setTint(DaySky.fade(soft, .8f))
+                setBounds((w / 2 - 21).toInt(), (at - 21).toInt(), (w / 2 + 21).toInt(), (at + 21).toInt())
+                draw(canvas)
+            }
+        }
+        if (System.currentTimeMillis() < hintUntil) row(h - if (finger) 14 else 40, 15f, Triple("Tap twice to open the phone", soft, regular))
         canvas.restore()
         contentDescription = listOfNotNull(time(now), written("EEEEdMMMM"), islamic, weather?.let { "${it.degrees}°C ${it.words}" }, said.joinToString(" "), state?.text, rain, charge).joinToString(", ")
     }

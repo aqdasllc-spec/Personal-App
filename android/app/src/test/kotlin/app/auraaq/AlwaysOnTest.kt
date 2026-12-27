@@ -144,6 +144,43 @@ class AlwaysOnTest {
         assertEquals(true, next() != null)
     }
 
+    @Test fun `a finger on the sign opens the lock screen, an unlocked phone sends the page away`() {
+        service()
+        shadowOf(c.packageManager).setSystemFeature(android.content.pm.PackageManager.FEATURE_FINGERPRINT, true)
+        shadowOf(c.getSystemService(android.hardware.fingerprint.FingerprintManager::class.java)).setDefaultFingerprints(1)
+        val a = open().get()
+        val v = a.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as AlwaysOnView
+        assertEquals(true, v.finger)
+        v.draw(android.graphics.Canvas(android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)))
+        fun down(y: Float) = v.dispatchTouchEvent(android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN, v.width / 2f, y, 0))
+        down(v.height * .3f)
+        pass(500)
+        assertEquals(false, a.isFinishing)
+        down(v.height * .86f)
+        pass(400)
+        assertEquals(true, a.isFinishing)
+        // where the phone reads the finger by itself
+        val b = open().get()
+        c.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+        pass(100)
+        assertEquals(true, b.isFinishing)
+        // no finger is known to the phone: no sign
+        shadowOf(c.getSystemService(android.hardware.fingerprint.FingerprintManager::class.java)).setDefaultFingerprints(0)
+        assertEquals(false, (open().get().findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as AlwaysOnView).finger)
+    }
+
+    @Test fun `stands still`() {
+        val v = AlwaysOnView(c)
+        var was = v.nudge(0)
+        for (m in 1L..20_000L) {
+            val n = v.nudge(m)
+            assertEquals(true, n.first in -3..3 && n.second in -3..3)
+            assertEquals(true, kotlin.math.abs(n.first - was.first) + kotlin.math.abs(n.second - was.second) <= 2)
+            was = n
+        }
+        assertEquals(1, (100L..119L).map { v.nudge(it) }.map { it.first }.distinct().size)
+    }
+
     @Test fun `rests when it is no longer wanted, and does not light the phone for that`() {
         val s = service()
         val a = open()
@@ -187,6 +224,7 @@ class AlwaysOnTest {
     private fun shot(name: String, now: Long, tall: Int = 2673): AlwaysOnView {
         val v = AlwaysOnView(c)
         v.now = now
+        v.finger = true
         fun px(n: Int) = View.MeasureSpec.makeMeasureSpec(n, View.MeasureSpec.EXACTLY)
         v.measure(px(1233), px(tall))
         v.layout(0, 0, 1233, tall)

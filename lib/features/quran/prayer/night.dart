@@ -71,18 +71,18 @@ class _DotPainter extends CustomPainter {
     final c = size.center(Offset.zero), r = size.width / 2 - 1.5, u = size.width / 40;
     final ring = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = lit || over || value != null ? 2.6 * u : 1.6 * u
+      ..strokeWidth = value != null || over ? 1.7 * u : (lit ? 2.6 * u : 1.6 * u)
       ..strokeCap = StrokeCap.round;
     final said = value == true ? Night.prayed : (value == false || over ? Night.missed : null);
     canvas.drawCircle(c, r, Paint()..color = const Color(0xFF14213A).withValues(alpha: lit ? .35 : 1));
     // a soft light in the ring's colour, strongest at the ring and gone a little way outside it
     final light = said ?? (lit ? Night.gold : null);
     if (light != null) {
-      final far = r * 1.36;
+      final far = r * (said == null ? 1.36 : 1.5), at = r / far, strong = said == null ? .42 : .30;
       canvas.drawCircle(
         c,
         far,
-        Paint()..shader = RadialGradient(colors: [light.withValues(alpha: .04), light.withValues(alpha: .12), light.withValues(alpha: .42), light.withValues(alpha: 0)], stops: const [0, .45, .735, 1]).createShader(Rect.fromCircle(center: c, radius: far)),
+        Paint()..shader = RadialGradient(colors: [light.withValues(alpha: .05), light.withValues(alpha: .1), light.withValues(alpha: strong), light.withValues(alpha: strong * .4), light.withValues(alpha: 0)], stops: [0, at * .6, at, at + (1 - at) * .4, 1]).createShader(Rect.fromCircle(center: c, radius: far)),
       );
     }
     canvas.drawCircle(c, r, ring..color = said?.withValues(alpha: .62) ?? (lit ? Night.gold.withValues(alpha: .3) : const Color(0xFF465672)));

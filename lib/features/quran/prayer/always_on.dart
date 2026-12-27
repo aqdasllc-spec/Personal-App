@@ -183,7 +183,7 @@ class _AlwaysOnPageState extends ConsumerState<AlwaysOnPage> with WidgetsBinding
         Center(child: TextButton(key: const Key('always-on-try'), onPressed: () => ref.read(alwaysOnPortProvider).tryIt(), child: const Text('See it now'))),
         const SizedBox(height: Space.s8),
         Text(
-          'It comes a moment after the phone locks. Tap twice for the lock screen. It uses some battery, and stops at 15%.\n\nTurn off the phone’s own Always On Display, so the two do not mix.',
+          'It comes a moment after the phone locks. Touch the fingerprint sign to open the phone, or tap twice. It uses some battery, and stops at 15%.\n\nTurn off the phone’s own Always On Display, so the two do not mix.',
           style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted),
         ),
       ],

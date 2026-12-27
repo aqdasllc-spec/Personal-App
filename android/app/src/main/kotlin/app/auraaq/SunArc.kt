@@ -145,13 +145,13 @@ internal object SunArc {
      */
     fun circle(canvas: Canvas, i: Int, mark: Boolean?, over: Boolean, lit: Boolean, spent: Float?, k: Colors) {
         val said = if (mark == true) k.prayed else if (mark == false || over) k.missed else null
-        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = if (lit || over || mark != null) 2.8f else 1.7f }
+        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = if (lit && said == null) 2.8f else if (said != null) 1.9f else 1.7f }
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         canvas.drawCircle(20f, 20f, 18.4f, p.apply { color = fade(0xFF14213A.toInt(), if (lit) .35f else 1f) })
         // a soft light in the ring's colour, strongest at the ring and gone a little way outside it
         (said ?: if (lit) k.gold else null)?.let {
             canvas.drawCircle(20f, 20f, 25f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(20f, 20f, 25f, intArrayOf(fade(it, .04f), fade(it, .12f), fade(it, .42f), fade(it, 0f)), floatArrayOf(0f, .45f, .735f, 1f), Shader.TileMode.CLAMP)
+                shader = RadialGradient(20f, 20f, 25f, intArrayOf(fade(it, .04f), fade(it, .12f), fade(it, if (said == null) .42f else .34f), fade(it, 0f)), floatArrayOf(0f, .45f, .735f, 1f), Shader.TileMode.CLAMP)
             })
         }
         canvas.drawCircle(20f, 20f, 18.4f, ring.apply { color = said?.let { fade(it, .62f) } ?: if (lit) fade(k.gold, .3f) else 0xFF465672.toInt() })
