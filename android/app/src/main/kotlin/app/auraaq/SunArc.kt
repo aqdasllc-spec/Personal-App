@@ -27,8 +27,8 @@ internal class Colors(o: JSONObject?) {
     val dusk = 0xFFEE8A5A.toInt()
 
     /** The rings: prayed, and missed or over (Night.prayed and Night.missed in the app). */
-    val prayed = 0xFF4FCB8D.toInt()
-    val missed = 0xFFFF6B66.toInt()
+    val prayed = 0xFF86D9B0.toInt()
+    val missed = 0xFFF09C8E.toInt()
 
     private fun JSONObject?.color(name: String, or: Long) = (this?.optLong(name, or) ?: or).toInt()
 }
@@ -154,7 +154,7 @@ internal object SunArc {
                 shader = RadialGradient(20f, 20f, 25f, intArrayOf(fade(it, .04f), fade(it, .12f), fade(it, .42f), fade(it, 0f)), floatArrayOf(0f, .45f, .735f, 1f), Shader.TileMode.CLAMP)
             })
         }
-        canvas.drawCircle(20f, 20f, 18.4f, ring.apply { color = said ?: if (lit) fade(k.gold, .3f) else 0xFF465672.toInt() })
+        canvas.drawCircle(20f, 20f, 18.4f, ring.apply { color = said?.let { fade(it, .62f) } ?: if (lit) fade(k.gold, .3f) else 0xFF465672.toInt() })
         if (lit && said == null && spent != null) canvas.drawArc(RectF(1.6f, 1.6f, 38.4f, 38.4f), -90f, 360 * spent.coerceIn(0f, 1f), false, ring.apply { color = k.gold })
         val color = when (i) { 1, 2 -> k.gold; 3 -> k.dusk; else -> k.soft }
         val ray = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 1.8f; this.color = color }

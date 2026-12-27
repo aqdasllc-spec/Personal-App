@@ -6,6 +6,7 @@ Shown to users under "What's new" when they update. One `## version` per release
 
 - Ramadan timetable (Prayer times, Ramadan): sehri and iftar for every day on one page, in English or Urdu. Send it to your family as a picture
 - Moon (Prayer times): the moon tonight and on every evening of every Islamic month, the white days, and when each new crescent can first be seen from your place
+- The green and red prayer rings are softer, like the yellow one, in the app and on the widget
 - Privacy (Settings, More): in plain words, what stays on your phone and what the app fetches from the internet
 
 ## 1.11.0

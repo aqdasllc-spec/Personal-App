@@ -12,7 +12,7 @@ abstract final class Night {
   static const gold = Color(0xFFF5B83D), goldLight = Color(0xFFFFD983), dusk = Color(0xFFEE8A5A);
 
   /// The rings of the prayers.
-  static const prayed = Color(0xFF4FCB8D), missed = Color(0xFFFF6B66);
+  static const prayed = Color(0xFF86D9B0), missed = Color(0xFFF09C8E);
 
   static const box = BoxDecoration(
     borderRadius: BorderRadius.all(Radius.circular(24)),
@@ -85,7 +85,7 @@ class _DotPainter extends CustomPainter {
         Paint()..shader = RadialGradient(colors: [light.withValues(alpha: .04), light.withValues(alpha: .12), light.withValues(alpha: .42), light.withValues(alpha: 0)], stops: const [0, .45, .735, 1]).createShader(Rect.fromCircle(center: c, radius: far)),
       );
     }
-    canvas.drawCircle(c, r, ring..color = said ?? (lit ? Night.gold.withValues(alpha: .3) : const Color(0xFF465672)));
+    canvas.drawCircle(c, r, ring..color = said?.withValues(alpha: .62) ?? (lit ? Night.gold.withValues(alpha: .3) : const Color(0xFF465672)));
     if (lit && said == null) canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * (spent ?? 0).clamp(0.0, 1.0), false, ring..color = Night.gold);
 
     final color = switch (p) {
