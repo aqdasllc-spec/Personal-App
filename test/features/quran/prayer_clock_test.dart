@@ -155,7 +155,7 @@ void main() {
     expect(compass.hasListener, isFalse, reason: 'no place yet: nothing to point at');
     box.read(prayerSettingsProvider.notifier).set(const PrayerSettings(lat: 24.7136, lng: 46.6753));
     await io(t);
-    expect(t.getSize(find.byType(PrayerStrip)).height, lessThan(290), reason: 'about a third of the screen');
+    expect(t.getSize(find.byType(PrayerStrip)).height, lessThan(300), reason: 'about a third of the screen (in the last hour of a prayer the clock is a little larger in the wide test font)');
     NeedlePainter needle() => t.widgetList<CustomPaint>(find.byType(CustomPaint)).map((w) => w.painter).whereType<NeedlePainter>().single;
     expect((needle().turn.round(), needle().facing), (244, false), reason: 'no compass yet: north is up');
     compass.add((degrees: 90, field: 45, accuracy: 3));
