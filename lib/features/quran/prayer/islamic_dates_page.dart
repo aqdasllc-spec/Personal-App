@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../design_system/tokens.dart';
 import '../presentation/quran_style.dart';
 import 'islamic.dart';
+import 'moon_page.dart';
 import 'prayer.dart';
 import 'prayer_providers.dart';
 import 'prayer_ui.dart';
@@ -116,6 +117,7 @@ class IslamicDatesPage extends ConsumerWidget {
         Group(
           title: 'Moon sighting',
           children: [
+            MoonRow(now: now),
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.s16, Space.s8, Space.s4, Space.s12),
               child: Column(

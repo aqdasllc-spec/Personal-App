@@ -90,6 +90,7 @@ flutter:
   # Quran and hadith texts (built by tool/quran/build_assets.py from published open datasets)
   assets:
     - assets/brand/logo.png
+    - docs/PRIVACY.md
     - assets/sounds/
     - assets/quran/quran.json.gz
     - assets/quran/hadith.json.gz

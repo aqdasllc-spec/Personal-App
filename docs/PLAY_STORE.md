@@ -8,8 +8,11 @@ contains a password or key; the signing files stay outside the repository (see D
 Play takes an **app bundle** (`.aab`), not an APK. Build it with the same signing key as the APKs:
 
 ```bash
-AURAAQ_KEY_PROPERTIES=~/auraaq-signing/key.properties flutter build appbundle --release
+AURAAQ_PLAY=1 AURAAQ_KEY_PROPERTIES=~/auraaq-signing/key.properties flutter build appbundle --release
 ```
+
+`AURAAQ_PLAY=1` leaves out the app's own updater (`REQUEST_INSTALL_PACKAGES`, `android/app/src/play/`), which Play does not allow;
+the app then shows no "App updates". The app targets Android 16 (API 36), which Play asks of new apps since 31 August 2026.
 
 The file is `build/app/outputs/bundle/release/app-release.aab`. Raise the build number in `pubspec.yaml`
 (`version: 1.0.0+N`) for every upload; Play refuses a number it has seen.
@@ -21,24 +24,44 @@ When Play App Signing asks how to sign, choose **"Use a key from Java keystore"*
 the APKs you install yourself are signed alike and update each other. If you let Google create a new key instead,
 an APK installed by hand and the Play version cannot replace each other (Android refuses: "App not installed").
 
-## 3. Store listing (draft)
+## 3. Store listing
 
-- **Name:** Auraaq: Library, Planner & Quran
-- **Short description (80 characters):** Your PDF library, daily planner, and the Quran with prayer times, in one place.
+- **Name (30 characters at most):** Auraaq: Prayer, Quran & Books
+- **Short description (80 at most):** Prayer times, the Quran and your PDF books in one calm, private app. No ads.
 - **Full description:**
-  Auraaq keeps your books, your day and your prayers together.
-  - Library: add PDFs (or open them from other apps), shelves, tags, highlights, notes, pen drawings, chapters,
-    instant search inside every book, read aloud, scanned pages made searchable.
-  - Planner: tasks and events with reminders, today at a glance, reading goals and streaks.
-  - The Quran: Arabic (Uthmani) with Urdu and English translations, 14 reciters, listen offline, Tilawat mode that
-    scrolls by itself, tafsir (Ibn Kathir, Bayan-ul-Quran, Ma'ariful Qur'an), search, bookmarks, khatm and hifz plans,
-    morning and evening adhkar, the ayah and hadith of the day.
-  - Prayer: times for your place, reminders that say the prayer's name (or play your Azan), a "get up" reminder,
-    Qibla compass, prayer log and qaza, a home-screen widget.
-  - Private: everything stays on your phone; optional sync to your own account; encrypted backups.
-- **Category:** Books & Reference (or Lifestyle). **Tags:** Quran, prayer times, PDF reader.
-- **Screenshots:** at least 2 phone screenshots (Home with the Quran cabinet, the Library, the Quran reader,
-  Prayer times). A 1024×500 feature graphic and a 512×512 icon.
+
+  Auraaq keeps your prayers, the Quran and your books together. No ads, no account.
+
+  PRAYER
+  • Times for your place, with the time left and the sun's way through the day
+  • Reminders with a sound you choose, and one before the iqamah
+  • Mark each prayer, see your month, and keep count of qaza
+  • Qibla compass
+  • Quiet at the masjid: your phone goes to vibrate when you arrive and rings again when you leave (you switch it on)
+  • Widget and always-on screen
+
+  RAMADAN
+  • Countdown to iftar and to the end of sehri, and an alarm for sehri
+  • A timetable of the month to send to your family
+  • Your fasts, and those to make up
+
+  THE QURAN
+  • Arabic with Urdu and English translations, tafsir and search
+  • Listen to many reciters, also offline once downloaded
+  • Bookmarks, khatm and hifz plans, morning and evening adhkar
+
+  YOUR BOOKS
+  • Your PDFs on a desk: read on where you stopped
+  • Highlight, take notes, draw, listen, and search inside every book
+
+  AND
+  • A vault for your papers, encrypted, with reminders before they expire
+  • A planner for tasks and events
+  • Backups you keep yourself
+
+  What you put into Auraaq stays on your phone. The privacy policy says exactly what the app fetches from the internet.
+- **Category:** Lifestyle. **Tags:** prayer times, Quran, PDF reader.
+- **Pictures:** `docs/store/`: icon 512×512, banner 1024×500, six phone screens 1080×1920.
 
 ## 4. Permissions Play will ask about
 
@@ -60,34 +83,42 @@ an APK installed by hand and the Play version cannot replace each other (Android
 
 ## 5. Data safety form
 
-- **Data collected:** none. There is no account and no server; books, notes, tasks, prayers and settings stay on the phone and in the
+- **Data collected by us:** none. There is no account and no server; books, notes, tasks, prayers and settings stay on the phone and in the
   backups its owner makes.
+- **Collected by a part of the app:** Google's ML Kit (scanning papers, making scanned books searchable) sends Google diagnostics: device and app
+  information, an installation id, performance figures ([Google's list](https://developers.google.com/ml-kit/android-data-disclosure)). Declare
+  *Device or other IDs* and *App info and performance: diagnostics*, collected, encrypted in transit, for analytics. The pages themselves are not sent.
 - **Location:** used on the device (prayer times, Qibla, quiet at the masjid). The masjids come from a list inside the app. Only where that list
   covers nothing (outside the Gulf and Pakistan), and only if the *Masjid* page is used, the place
   rounded to about a kilometre is sent to OpenStreetMap's search (Nominatim, and Overpass as a spare) and to Photon (komoot) to look up masjids; declare this as
   approximate location, shared, optional.
 - **Weather** on the always-on screen (only if the user turns that screen on; own switch): the place rounded to about 10 km is sent to MET Norway: approximate location, shared, optional.
-- **Users can delete their data:** yes (remove books / sign out / delete the account's data from the project).
-- **No ads, no analytics, no tracking.**
+- **Users can delete their data:** yes, in the app or by removing it; nothing is kept elsewhere.
+- **No ads, no tracking.**
 
-## 6. Privacy policy (draft; publish it at a public web address, e.g. a GitHub Pages page)
+## 6. Privacy policy
 
-> **Auraaq privacy policy.** Auraaq keeps your books, notes, tasks and settings on your phone. There is no account. Auraaq uses
-> your approximate location to work out prayer times and the Qibla on your phone, and only after you ask it
-> to. If you turn on Quiet at the masjid, it also
-> uses your location while the app is closed. The masjids come from a list inside the app; only in a country that list does not cover, the app
-> asks OpenStreetMap and Photon (a map search by komoot) for those around your place, rounded to about a kilometre. If you turn on the always-on screen with its weather, your place, rounded to about 10 km, is sent to MET Norway to get the weather. The list of your masjid visits stays on your phone. If you tap Directions, that masjid's place is opened
-> in your phone's map app. Quran recitation and tafsir are downloaded from public sources (cdn.islamic.network, and the Tafsir API on
-> GitHub / jsDelivr) without sending anything about you. There are no ads, no analytics and no tracking. Contact:
-> (your email).
+The text is `docs/PRIVACY.md`; the app shows the same under Settings, More, Privacy. Its public address for Play Console:
+<https://github.com/aqdasllc-spec/Personal-App/blob/claude/personal-library-productivity-app-d0eoh2/docs/PRIVACY.md>.
+Google needs a way to reach you: the policy names the project's public Issues page, and Play shows the e-mail address you give the console.
+A test fails when the app talks to a service the policy does not name.
 
 ## 7. Content and audience
 
 - Content rating questionnaire: reference / religious texts, no violence, no user-to-user content → rated for everyone.
-- Target audience: 13+ (no features aimed at children).
+- Target audience: 13 and over (no features aimed at children).
 - News app: no. Government app: no. Financial features: none.
 
-## 8. Before each release
+## 8. What can go wrong, worst first
+
+1. **Location all the time** (*Quiet at the masjid*, *In safar*). Google approves it only for a core feature, after a form and a short video that
+   shows the app opening, the explanation in the app, the permission and the feature working. If it is refused, publish without this feature first.
+2. **Recitations.** See the end of this page: no written permission yet for the recordings.
+3. **Always-on screen and full-screen alarm.** Reviewed by hand. If refused, leave the always-on screen out of the Play version.
+4. **Testers.** A personal developer account made after 13 November 2023 first needs a closed test with at least 12 people for 14 days in a row
+   ([Google's rule](https://support.google.com/googleplay/android-developer/answer/14151465)).
+
+## 9. Before each release
 
 1. All tests pass (`flutter test`), `flutter analyze` is clean.
 2. Build number raised; bundle built with the release key (§1); check it with

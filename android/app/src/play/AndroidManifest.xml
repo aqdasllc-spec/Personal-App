@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laid over the main manifest in the build for Google Play (AURAAQ_PLAY=1): without the app's own updater. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove"/>
+    <application>
+        <provider android:name=".UpdateFileProvider" android:authorities="${applicationId}.updates" tools:node="remove"/>
+    </application>
+</manifest>

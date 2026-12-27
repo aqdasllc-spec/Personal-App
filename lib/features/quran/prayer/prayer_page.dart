@@ -12,6 +12,7 @@ import 'battery.dart';
 import 'day_check_page.dart';
 import 'islamic.dart';
 import 'islamic_dates_page.dart';
+import 'moon_page.dart';
 import 'night.dart';
 import 'fasts.dart';
 import 'prayer.dart';
@@ -163,6 +164,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
               subtitle: date == null ? null : '${date.day.short} ${inDays(date.date.difference(today).inDays)}',
               onTap: () => _open(IslamicDatesPage(now: widget.now)),
             ),
+            MoonRow(now: widget.now),
             if (s.hasLocation)
               LinkRow(
                 key: const Key('place-open'),

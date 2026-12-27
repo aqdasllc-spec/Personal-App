@@ -97,8 +97,11 @@ class Group extends StatelessWidget {
 
 /// A row that leads somewhere: an icon, a title, one line of what is set now.
 class LinkRow extends StatelessWidget {
-  const LinkRow({super.key, required this.icon, required this.title, this.subtitle, this.subtitleKey, this.alert = false, required this.onTap});
+  const LinkRow({super.key, required this.icon, this.leading, required this.title, this.subtitle, this.subtitleKey, this.alert = false, required this.onTap});
   final IconData icon;
+
+  /// Instead of the icon.
+  final Widget? leading;
   final String title;
   final String? subtitle;
   final Key? subtitleKey;
@@ -110,7 +113,7 @@ class LinkRow extends StatelessWidget {
     final c = context.colors, t = Theme.of(context).textTheme;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: Space.s16),
-      leading: Icon(icon, color: c.accent),
+      leading: leading ?? Icon(icon, color: c.accent),
       title: Text(title, style: t.titleSmall?.copyWith(fontSize: 15)),
       subtitle: subtitle == null ? null : Text(subtitle!, key: subtitleKey, style: t.bodySmall?.copyWith(fontSize: 13, color: alert ? c.danger : c.textMuted)),
       trailing: Icon(Icons.chevron_right, color: c.textMuted),

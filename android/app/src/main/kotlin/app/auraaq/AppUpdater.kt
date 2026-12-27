@@ -17,9 +17,11 @@ class UpdateFileProvider : FileProvider()
 class AppUpdater(private val activity: Activity) {
     private val pm get() = activity.packageManager
 
+    /** Null in the build for Google Play, which may not install anything (src/play): the app then shows no updates. */
     @Suppress("DEPRECATION")
-    fun installed(): Map<String, Any?> {
-        val p = pm.getPackageInfo(activity.packageName, 0)
+    fun installed(): Map<String, Any?>? {
+        val p = pm.getPackageInfo(activity.packageName, PackageManager.GET_PERMISSIONS)
+        if (p.requestedPermissions?.contains(android.Manifest.permission.REQUEST_INSTALL_PACKAGES) != true) return null
         val build = if (Build.VERSION.SDK_INT >= 28) p.longVersionCode.toInt() else p.versionCode
         return mapOf("package" to activity.packageName, "version" to (p.versionName ?: ""), "build" to build)
     }

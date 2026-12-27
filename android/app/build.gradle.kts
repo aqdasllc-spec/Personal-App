@@ -16,6 +16,9 @@ val hasReleaseKey = keyProps.getProperty("storeFile") != null
 // AURAAQ_PREVIEW=1: a separate app, "Auraaq Preview", that installs next to the real one and shares no data with it.
 val isPreview = System.getenv("AURAAQ_PREVIEW") == "1"
 
+// AURAAQ_PLAY=1: for Google Play, which updates its apps itself and does not allow one that installs files.
+val isPlay = System.getenv("AURAAQ_PLAY") == "1"
+
 android {
     namespace = "app.auraaq"
     compileSdk = flutter.compileSdkVersion
@@ -47,6 +50,8 @@ android {
         if (isPreview) applicationIdSuffix = ".preview"
         manifestPlaceholders["appLabel"] = if (isPreview) "Auraaq Preview" else "Auraaq"
     }
+
+    if (isPlay) sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
 
     signingConfigs {
         if (hasReleaseKey) {

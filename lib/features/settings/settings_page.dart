@@ -29,6 +29,7 @@ import 'storage_tiles.dart';
 import '../quran/prayer/my_home.dart';
 import '../quran/prayer/occasion.dart';
 import 'rotation.dart';
+import 'privacy_page.dart';
 import 'watch.dart';
 import 'watch_page.dart';
 
@@ -194,6 +195,13 @@ class SettingsMorePage extends ConsumerWidget {
             _part(context, SettingsPart.notifications, notes == null || !notes.supported ? null : (blocked ? 'Blocked: nothing can remind you' : 'Allowed'), alert: blocked),
             if (update.app != null) _part(context, SettingsPart.updates, update.update != null ? 'Version ${update.update!.version} is ready' : 'Version ${update.app!.version}'),
             _part(context, SettingsPart.help, 'The tour, tips and licences'),
+            LinkRow(
+              key: const Key('settings-privacy'),
+              icon: Icons.shield_outlined,
+              title: 'Privacy',
+              subtitle: 'What stays on your phone, and what does not',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyPage())),
+            ),
           ],
         ),
       ],

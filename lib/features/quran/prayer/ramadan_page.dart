@@ -12,6 +12,7 @@ import 'night.dart';
 import 'prayer.dart';
 import 'prayer_providers.dart';
 import 'prayer_ui.dart';
+import 'ramadan_timetable.dart';
 
 /// Ramadan: how long until iftar or the end of sehri, the fasts of the month, and those to make up.
 class RamadanPage extends ConsumerStatefulWidget {
@@ -99,6 +100,13 @@ class _RamadanPageState extends ConsumerState<RamadanPage> {
         if (s.hasLocation)
           Group(
             children: [
+              LinkRow(
+                key: const Key('ramadan-table'),
+                icon: Icons.table_rows_outlined,
+                title: 'Timetable of the month',
+                subtitle: 'Sehri and iftar for every day. Send it to your family.',
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RamadanTimetablePage(now: widget.now))),
+              ),
               SwitchRow(
                 switchKey: const Key('sehri-on'),
                 title: 'Wake me for sehri',

@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:auraaq/features/quran/prayer/ramadan_timetable.dart';
 import 'package:auraaq/design_system/theme.dart';
 import 'package:auraaq/features/backup/backup_service.dart' show mergePref;
 import 'package:auraaq/features/quran/prayer/fasts.dart';
@@ -191,4 +194,59 @@ void main() {
     });
   }
 
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('the timetable of the month, in English and Urdu, is sent as a picture (letters x$scale)', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(360, 1400);
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      final env = await TestEnv.create();
+      addTearDown(env.db.close);
+      await t.pumpWidget(ProviderScope(overrides: env.overrides, child: MaterialApp(theme: buildTheme(Brightness.dark), home: RamadanTimetablePage(now: () => DateTime(2026, 12, 27)))));
+      await io(t);
+      ProviderScope.containerOf(t.element(find.byType(RamadanTimetablePage))).read(prayerSettingsProvider.notifier).set(riyadh.copyWith(place: 'Riyadh'));
+      await io(t);
+      final card = find.byKey(const Key('timetable-card'));
+      Finder inCard(String x) => find.descendant(of: card, matching: find.text(x));
+      expect(find.textContaining('Set your place'), findsNothing);
+      expect(inCard('Feb 8'), findsOneWidget);
+      expect(inCard('Riyadh'), findsOneWidget);
+      expect(inCard(TimeOfDay.fromDateTime(at(first, Prayer.maghrib)).format(t.element(card))), findsWidgets);
+      expect(inCard('30'), findsOneWidget, reason: 'the calendar has 29, the moon may give 30');
+      expect(inCard('31'), findsNothing);
+      await t.tap(find.byKey(const Key('timetable-urdu')));
+      await io(t);
+      expect(inCard('۸ فروری'), findsOneWidget);
+      await t.ensureVisible(find.byKey(const Key('timetable-share')));
+      await t.tap(find.byKey(const Key('timetable-share')));
+      await io(t);
+      await t.ensureVisible(find.byKey(const Key('timetable-place')));
+      await t.tap(find.byKey(const Key('timetable-place')));
+      await io(t);
+      expect(inCard('Riyadh'), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  test('the privacy policy names every service the app talks to', () {
+    final policy = File('docs/PRIVACY.md').readAsStringSync();
+    final hosts = <String>{};
+    for (final d in ['lib', 'android/app/src/main/kotlin']) {
+      for (final f in Directory(d).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart') || f.path.endsWith('.kt'))) {
+        for (final m in RegExp('https://([a-z0-9.-]+[a-z])').allMatches(f.readAsStringSync())) {
+          hosts.add(m[1]!);
+        }
+      }
+    }
+    const names = {
+      'api.met.no': 'MET Norway', 'nominatim.openstreetmap.org': 'Nominatim', 'overpass-api.de': 'Overpass', 'photon.komoot.io': 'Photon', 'www.openstreetmap.org': 'OpenStreetMap',
+      'cdn.islamic.network': 'Islamic Network', 'cdn.jsdelivr.net': 'jsDelivr', 'raw.githubusercontent.com': 'GitHub', 'github.com': 'GitHub', 'api.github.com': 'GitHub',
+    };
+    for (final h in hosts) {
+      expect(names[h], isNotNull, reason: '$h is new: say in docs/PRIVACY.md what it gets');
+      expect(policy, contains(names[h]!));
+    }
+  });
 }

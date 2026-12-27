@@ -2,6 +2,12 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.12.0
+
+- Ramadan timetable (Prayer times, Ramadan): sehri and iftar for every day on one page, in English or Urdu. Send it to your family as a picture
+- Moon (Prayer times): the moon tonight and on every evening of every Islamic month, the white days, and when each new crescent can first be seen from your place
+- Privacy (Settings, More): in plain words, what stays on your phone and what the app fetches from the internet
+
 ## 1.11.0
 
 - Widget: a new look with larger letters, a wide sun graph and the Islamic date. Stretch it taller for buttons to Quran, Qibla and Qaza

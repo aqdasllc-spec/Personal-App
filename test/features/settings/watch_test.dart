@@ -2,6 +2,7 @@ import 'package:auraaq/design_system/theme.dart';
 import 'package:auraaq/features/quran/prayer/night.dart';
 import 'package:auraaq/features/quran/prayer/prayer.dart';
 import 'package:auraaq/features/quran/prayer/prayer_providers.dart';
+import 'package:auraaq/features/settings/privacy_page.dart';
 import 'package:auraaq/features/settings/watch_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,6 +53,19 @@ void main() {
     await open(t, const []);
     expect(find.byKey(const Key('watch-none')), findsOneWidget);
     expect(find.byKey(const Key('watch-open')), findsNothing);
+  });
+
+  testWidgets('the privacy page shows the public policy, to its end', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(360, 6000);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(ProviderScope(child: MaterialApp(theme: buildTheme(Brightness.dark), home: const PrivacyPage())));
+    await io(t);
+    for (final x in ['In short', 'What leaves your phone', 'Changes and questions']) {
+      expect(find.text(x), findsOneWidget);
+    }
+    expect(find.textContaining('MET Norway'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
   test('the silent messages for a watch: only when wanted, a week of them, with ids of their own', () {

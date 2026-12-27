@@ -1,19 +1,15 @@
-import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../design_system/tokens.dart';
-import '../../backup/backup_controller.dart' show backupTempDirProvider;
-import '../../library/application/export_notes.dart' show shareFileProvider;
 import '../application/quran_providers.dart';
 import '../domain/daily.dart';
 import '../prayer/prayer.dart' show hijriEnglish;
 import '../prayer/prayer_providers.dart';
 import 'quran_style.dart';
+import 'share_picture.dart';
 
 /// Which translation goes on the daily picture.
 enum ShareLang { urdu, english, both }
@@ -47,15 +43,7 @@ class _DailyShareSheetState extends ConsumerState<_DailyShareSheet> {
   Future<void> _share(String name, String subject) async {
     setState(() => _busy = true);
     try {
-      final boundary = _card.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 3);
-      final png = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      final dir = await ref.read(backupTempDirProvider)();
-      await dir.create(recursive: true);
-      final f = File('${dir.path}/$name.png');
-      await f.writeAsBytes(png!.buffer.asUint8List(), flush: true);
-      await ref.read(shareFileProvider)(f, subject);
+      await sharePicture(ref, _card, name: name, subject: subject);
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not share the picture. Please try again.')));
     } finally {
