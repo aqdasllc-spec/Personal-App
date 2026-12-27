@@ -1,3 +1,4 @@
+import 'package:auraaq/features/settings/watch.dart';
 import 'package:flutter/services.dart';
 import 'package:auraaq/features/backup/auto_backup.dart';
 import 'dart:async';
@@ -442,6 +443,7 @@ class TestEnv {
   final masjids = FakeMasjids();
   final voice = FakeVoice();
   final always = FakeAlwaysOn();
+  final watch = FakeWatch();
   final safar = FakeSafar();
   final backupFolder = FakeBackupFolder();
 
@@ -488,6 +490,7 @@ class TestEnv {
         bankPickerProvider.overrideWithValue(() async => bankFile),
         prayerVoicePortProvider.overrideWithValue(voice),
         alwaysOnPortProvider.overrideWithValue(always),
+        watchPortProvider.overrideWithValue(watch),
         safarPortProvider.overrideWithValue(safar),
         pageThumbsBuilderProvider.overrideWithValue((context, {required file, required pageCount, required current, required bookmarked, required drawn, required onPick}) => PageThumbGrid(
               pageCount: pageCount,
@@ -649,6 +652,18 @@ class FakeSafar implements SafarPort {
   Future<SafarNews> news() async => now;
   @override
   Future<void> allow() async => allowed++;
+}
+
+class FakeWatch implements WatchPort {
+  List<String> there = const [];
+  final opened = <String>[];
+  @override
+  Future<List<String>> installed() async => there;
+  @override
+  Future<bool> open(String package) async {
+    opened.add(package);
+    return there.contains(package);
+  }
 }
 
 class FakeAlwaysOn implements AlwaysOnPort {

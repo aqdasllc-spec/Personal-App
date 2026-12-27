@@ -242,15 +242,20 @@ class PrayerWidget : AppWidgetProvider() {
             // what each look needs in height: some fixed, some growing with the phone's letters
             val roomy = h >= 116 + 72 * letters
             val row = !small && h < 95 + 53 * letters && today != null
-            val v = RemoteViews(c.packageName, if (small) R.layout.prayer_widget_small else if (row) R.layout.prayer_widget_row else R.layout.prayer_widget)
+            // the new look needs room beside the countdown and for the curve under it
+            val big = today != null && w >= 40 + 240 * letters && h >= 131 + 52 * letters
+            val v = RemoteViews(c.packageName, if (big) R.layout.prayer_widget_big else if (small) R.layout.prayer_widget_small else if (row) R.layout.prayer_widget_row else R.layout.prayer_widget)
             val k = Colors(d.optJSONObject("c"))
             v.setInt(R.id.w_root, "setBackgroundResource", R.drawable.prayer_widget_night)
-            val open = Intent(c, MainActivity::class.java).apply {
-                action = Intent.ACTION_VIEW
-                data = Uri.parse("auraaq://app/home/prayer")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            fun opens(id: Int, page: String) {
+                val open = Intent(c, MainActivity::class.java).apply {
+                    action = Intent.ACTION_VIEW
+                    data = Uri.parse("auraaq://app/home/$page")
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+                v.setOnClickPendingIntent(id, PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             }
-            v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            opens(R.id.w_root, "prayer")
 
             if (today == null) {
                 // never set up, or not opened for weeks
@@ -270,15 +275,15 @@ class PrayerWidget : AppWidgetProvider() {
             val tight = MasjidQuiet.sound(c) != null && h < 116 + 90 * letters
             if (!row) {
                 v.setTextViewText(R.id.w_title, m.title)
-                v.setTextColor(R.id.w_title, k.cream)
+                v.setTextColor(R.id.w_title, if (big) k.muted else k.cream)
                 v.setTextColor(R.id.w_left, k.cream)
-                v.setTextColor(R.id.w_next, k.muted)
+                v.setTextColor(R.id.w_next, if (big) k.goldLight else k.muted)
                 if (nextAt == null) {
                     v.setViewVisibility(R.id.w_left, View.GONE)
                     v.setTextViewText(R.id.w_next, "Open Auraaq once for new times")
                 } else {
                     v.setViewVisibility(R.id.w_left, View.VISIBLE)
-                    v.setTextViewTextSize(R.id.w_left, TypedValue.COMPLEX_UNIT_DIP, if (small) 24f else if (!roomy) 24f else if (tight) 25f else 34f)
+                    v.setTextViewTextSize(R.id.w_left, TypedValue.COMPLEX_UNIT_DIP, if (big) 36f else if (small) 24f else if (!roomy) 24f else if (tight) 25f else 34f)
                     v.setChronometer(R.id.w_left, SystemClock.elapsedRealtime() + (nextAt - now), null, true)
                     v.setChronometerCountDown(R.id.w_left, true)
                     v.setTextViewText(R.id.w_next, "$nextName at ${DateFormat.getTimeFormat(c).format(Date(nextAt))}")
@@ -296,7 +301,35 @@ class PrayerWidget : AppWidgetProvider() {
             }
 
             val scale = c.resources.displayMetrics.density.coerceIn(1f, 3f)
-            if (!row) {
+            if (big) {
+                // what is left beside the countdown, in letters of 13
+                val room = ((w - 42 - maxOf(130f, 108 * letters)) / (6f * letters)).toInt()
+                if (state != null) {
+                    v.setTextViewText(R.id.w_state, if (state.name != null && state.text.length + 3 > room) state.name else state.text)
+                    v.setTextColor(R.id.w_state, if (state.name != null) k.goldLight else k.soft)
+                    v.setTextViewCompoundDrawablesRelative(R.id.w_state, state.icon, 0, 0, 0)
+                }
+                v.setViewVisibility(R.id.w_state, if (state != null) View.VISIBLE else View.GONE)
+                // "18 Rajab · 21°"
+                val weather = if (AlwaysOn.enabled(c) && AlwaysOn.weather(c)) Weather.at(c, now) else null
+                val date = listOfNotNull(islamic(c, now)?.split(' ')?.dropLast(2)?.joinToString(" ")?.ifEmpty { null }, weather?.let { "${it.degrees}°" }).joinToString(" · ")
+                v.setTextViewText(R.id.w_date, date)
+                v.setViewVisibility(R.id.w_date, if (date.isEmpty() || date.length > room * .85f) View.GONE else View.VISIBLE)
+                val taken = 20 + maxOf(45 + 19 * letters, 10 + (if (state != null) 51 else 34) * letters) + 44 + 33 * letters
+                val links = h - taken >= 44 + 40
+                v.setViewVisibility(R.id.w_links, if (links) View.VISIBLE else View.GONE)
+                opens(R.id.w_quran, "quran")
+                opens(R.id.w_qibla, "prayer/qibla")
+                opens(R.id.w_qaza, "prayer/qaza")
+                val owed = d.optInt("qaza")
+                v.setTextViewText(R.id.w_qaza, if (owed > 0) "Qaza $owed" else "Qaza")
+                val high = (h - taken - if (links) 44 else 0).coerceAtMost(110f)
+                val wide = w - 32f
+                v.setViewVisibility(R.id.w_arc, if (high < 26) View.INVISIBLE else View.VISIBLE)
+                if (high >= 26) v.setImageViewBitmap(R.id.w_arc, Bitmap.createBitmap((wide * scale).toInt(), (high * scale).toInt(), Bitmap.Config.ARGB_8888).also {
+                    SunArc.draw(Canvas(it).apply { scale(scale, scale) }, wide, high, m.times, now, k)
+                })
+            } else if (!row) {
                 v.setViewVisibility(R.id.w_next, if (roomy) View.VISIBLE else View.GONE)
                 v.setViewVisibility(R.id.w_state, if (roomy && state != null) View.VISIBLE else View.GONE)
                 if (state != null) {
@@ -323,6 +356,10 @@ class PrayerWidget : AppWidgetProvider() {
                 val has = at <= now
                 val mark = if (log != null && log.has(p)) log.getBoolean(p) else null
                 val on = i == lit
+                val over = i < 4 && (if (i == 0) today.sunrise else today.at(i + 1)) <= now
+                // after midnight it is still last night's Isha
+                val from = if (has) at else at - 86_400_000L
+                val spent = if (on && nextAt != null && !over && (has || (i == 4 && now < today.at(0)))) (now - from).toFloat() / (nextAt - from) else null
                 v.setTextViewText(NAME[i], if (on) bold(today.name(i)) else today.name(i))
                 val clock = Calendar.getInstance().apply { timeInMillis = at }
                 val hour = clock.get(if (full) Calendar.HOUR_OF_DAY else Calendar.HOUR).let { if (!full && it == 0) 12 else it }
@@ -331,11 +368,11 @@ class PrayerWidget : AppWidgetProvider() {
                 v.setViewVisibility(TIME[i], if (row && h < 45 + 34 * letters) View.GONE else View.VISIBLE)
                 v.setTextColor(NAME[i], if (on) k.goldLight else k.cream)
                 v.setTextColor(TIME[i], if (on) k.goldLight else k.muted)
-                v.setInt(BOX[i], "setBackgroundResource", if (on) R.drawable.prayer_widget_lit else 0)
-                v.setImageViewBitmap(MARK[i], Bitmap.createBitmap((28 * scale).toInt(), (28 * scale).toInt(), Bitmap.Config.ARGB_8888).also {
-                    SunArc.circle(Canvas(it).apply { scale(scale, scale) }, mark, has, on, k)
+                v.setInt(BOX[i], "setBackgroundResource", if (on && !big) R.drawable.prayer_widget_lit else 0)
+                v.setImageViewBitmap(MARK[i], Bitmap.createBitmap((40 * scale).toInt(), (40 * scale).toInt(), Bitmap.Config.ARGB_8888).also {
+                    SunArc.circle(Canvas(it).apply { scale(scale * .8f, scale * .8f); translate(5f, 5f) }, i, mark, over, on, spent, k)
                 })
-                v.setContentDescription(BOX[i], "${today.name(i)}, $time, ${if (!has) "its time has not come yet" else if (mark == true) "prayed" else if (mark == false) "missed" else "not marked"}")
+                v.setContentDescription(BOX[i], "${today.name(i)}, $time, ${if (!has) "its time has not come yet" else if (mark == true) "prayed" else if (mark == false) "missed" else if (over) "its time is over, not marked" else "not marked"}")
                 if (has) {
                     val tap = Intent(c, PrayerWidget::class.java).setAction(ACTION_MARK).setData(Uri.parse("auraaq-tick:$p:${today.key}"))
                     v.setOnClickPendingIntent(BOX[i], PendingIntent.getBroadcast(c, 0, tap, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
@@ -349,6 +386,7 @@ class PrayerWidget : AppWidgetProvider() {
         /** Drawn again when the next time comes (to the second), and else every quarter of an hour for the sun. */
         private fun wake(c: Context, now: Long) {
             val d = data(c)
+            if (AlwaysOn.enabled(c) && AlwaysOn.weather(c)) Weather.refresh(c) // no more often than once an hour
             val coming = listOfNotNull(day(d, key(now)), day(d, key(now, 1))).flatMap { x -> (0 until 6).map { x.times.getLong(it) } }.filter { it > now }.minOrNull()
             val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val pi = PendingIntent.getBroadcast(c, 0, Intent(c, PrayerWidget::class.java).setAction(ACTION_TICK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

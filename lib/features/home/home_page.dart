@@ -2,18 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/quick_actions.dart';
 import '../../app/router.dart';
 import '../../data/local/app_database.dart';
-import '../../design_system/components.dart';
 import '../../design_system/tokens.dart';
 import '../library/application/library_controller.dart';
 import '../library/presentation/book_peek.dart';
 import '../library/presentation/book_visuals.dart';
 import '../planner/application/planner_controller.dart';
-import '../planner/domain/agenda.dart';
 import '../planner/presentation/format.dart';
-import '../planner/presentation/planner_widgets.dart';
 import '../quran/application/quran_providers.dart' show DailyLang, homeLangProvider, khatmProvider, quranTodayProvider;
 import '../quran/data/quran_data.dart' show QuranData;
 import '../quran/domain/khatm.dart';
@@ -27,89 +23,52 @@ import '../vault/presentation/vault_style.dart' show vaultTitle;
 import '../welcome/welcome_page.dart';
 import 'attention.dart';
 
-/// Home: what needs attention today, what is coming up, and where you stopped reading.
+/// Home: the prayer whose time it is, an ayah or hadith, and where you stopped reading.
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
-    final planner = ref.watch(plannerControllerProvider);
     final books = ref.watch(booksProvider).value ?? const <BookRow>[];
     final wide = MediaQuery.sizeOf(context).width >= 900;
+    final today = ref.watch(plannerControllerProvider).value?.today ?? DateTime.now();
+    const gap = SizedBox(height: Space.s16);
+    final first = [
+      const WelcomeGate(),
+      _Header(today: today),
+      const SizedBox(height: Space.s12),
+      const UpdateLine(),
+      const AttentionLine(),
+      const _Prayers(),
+    ];
+    final reading = _ReadingCard(books: books);
 
     return Scaffold(
       backgroundColor: c.bg,
       body: SafeArea(
-        child: planner.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => EmptyState(
-            icon: Icons.error_outline,
-            title: 'Couldn\'t load Home',
-            message: '$e',
-          ),
-          data: (s) {
-            final today = s.today;
-            final agenda = dayAgenda(today, s.tasks, s.events, today: today);
-            final upcoming = _upcoming(s, today);
-            const gap = SizedBox(height: Space.s16);
-            final first = [
-              const WelcomeGate(),
-              _Header(today: today),
-              const SizedBox(height: Space.s12),
-              const UpdateLine(),
-              const AttentionLine(),
-              const _Prayers(),
-            ];
-            final day = _TodayCard(agenda: agenda, today: today);
-            final rest = [
-              _ReadingCard(books: books),
-              if (upcoming.isNotEmpty) ...[gap, _UpcomingCard(items: upcoming)],
-            ];
-            // few and short: all laid out at once, so nothing jumps while scrolling
-            return SingleChildScrollView(
-              key: const Key('home-scroll'),
-              padding: const EdgeInsets.all(Space.s16),
-              child: wide
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...first, gap, const QuranCabinet()])),
-                        const SizedBox(width: Space.s16),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [day, gap, ...rest])),
-                      ],
-                    )
-                  : Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 720),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...first, gap, day, gap, const QuranCabinet(), gap, ...rest]),
-                      ),
-                    ),
-            );
-          },
+        // few and short: all laid out at once, so nothing jumps while scrolling
+        child: SingleChildScrollView(
+          key: const Key('home-scroll'),
+          padding: const EdgeInsets.all(Space.s16),
+          child: wide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...first, gap, reading])),
+                    const SizedBox(width: Space.s16),
+                    const Expanded(child: QuranCabinet()),
+                  ],
+                )
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...first, gap, const QuranCabinet(), gap, reading]),
+                  ),
+                ),
         ),
       ),
     );
-  }
-
-  /// Open tasks and timed events for the next 7 days (after today), earliest first, at most 6.
-  static List<({DateTime day, AgendaItem item})> _upcoming(
-    PlannerState s,
-    DateTime today,
-  ) {
-    final out = <({DateTime day, AgendaItem item})>[];
-    for (var i = 1; i <= 7 && out.length < 6; i++) {
-      final day = addDays(dateOnly(today), i);
-      final a = dayAgenda(day, s.tasks, s.events, today: today);
-      for (final it in [
-        ...a.allDay,
-        ...a.timed.where((x) => x.kind == ItemKind.event),
-        ...a.tasks.where((x) => !x.done),
-      ]) {
-        if (out.length < 6) out.add((day: day, item: it));
-      }
-    }
-    return out;
   }
 }
 
@@ -243,66 +202,6 @@ class _QuranReadRow extends ConsumerWidget {
   }
 }
 
-class _QuickAdd extends ConsumerStatefulWidget {
-  const _QuickAdd();
-  @override
-  ConsumerState<_QuickAdd> createState() => _QuickAddState();
-}
-
-class _QuickAddState extends ConsumerState<_QuickAdd> {
-  final _c = TextEditingController();
-  final _focus = FocusNode();
-  @override
-  void dispose() {
-    _focus.dispose();
-    _c.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    final text = _c.text.trim();
-    if (text.isEmpty) return;
-    final ctrl = ref.read(plannerControllerProvider.notifier);
-    final today = ref.read(plannerControllerProvider).value?.today;
-    final id = await ctrl.quickAdd(text, due: today);
-    if (id != null) _c.clear();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // "Add a task" from the app-icon shortcut: put the cursor here
-    ref.listen(focusQuickAddProvider, (_, _) {
-      // the Home tab may still be switching in: ask again a moment later
-      Future.delayed(const Duration(milliseconds: 150), () {
-        if (mounted) _focus.requestFocus();
-      });
-    });
-    return _field();
-  }
-
-  Widget _field() => TextField(
-    key: const Key('home-quick-add'),
-    controller: _c,
-    focusNode: _focus,
-    textInputAction: TextInputAction.done,
-    onSubmitted: (_) => _submit(),
-    decoration: InputDecoration(
-      isDense: true,
-      hintText: 'Add a task for today…',
-      prefixIcon: const Icon(Icons.add),
-      suffixIcon: IconButton(
-        key: const Key('home-quick-add-go'),
-        tooltip: 'Add task',
-        icon: const Icon(Icons.keyboard_return),
-        onPressed: _submit,
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(Radii.input),
-      ),
-    ),
-  );
-}
-
 class _Card extends StatelessWidget {
   const _Card({required this.title, required this.children, this.trailing});
   final String title;
@@ -333,141 +232,6 @@ class _Card extends StatelessWidget {
           ...children,
         ],
       ),
-    );
-  }
-}
-
-class _TodayCard extends ConsumerWidget {
-  const _TodayCard({required this.agenda, required this.today});
-  final DayAgenda agenda;
-  final DateTime today;
-  static const _max = 6;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = Theme.of(context).textTheme;
-    final open = agenda.tasks.where((x) => !x.done).length;
-    final done = agenda.tasks.length - open;
-    final events = [
-      ...agenda.allDay,
-      ...agenda.timed.where((x) => x.kind == ItemKind.event),
-    ];
-    void openPlanner() {
-      ref.read(plannerControllerProvider.notifier).openDay(today);
-      context.go(Routes.planner);
-    }
-
-    final shown = agenda.tasks.take(_max).toList();
-    final empty =
-        agenda.tasks.isEmpty && agenda.overdue.isEmpty && events.isEmpty;
-    return _Card(
-      title: 'Today',
-      trailing: TextButton(
-        key: const Key('home-open-planner'),
-        onPressed: openPlanner,
-        child: const Text('Planner'),
-      ),
-      children: [
-        if (empty)
-          Text(
-            'Nothing planned.',
-            style: t.bodySmall,
-          ),
-        if (agenda.overdue.isNotEmpty) ...[
-          Text(
-            '${agenda.overdue.length} overdue',
-            key: const Key('home-overdue'),
-            style: t.labelLarge?.copyWith(color: context.colors.danger),
-          ),
-          for (final i in agenda.overdue.take(3))
-            TaskTile(item: i, dense: true, showDate: true, onOpen: openPlanner),
-          const SizedBox(height: Space.s8),
-        ],
-        for (final e in events)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.s4),
-            child: Row(
-              children: [
-                const Icon(Icons.event, size: 18),
-                const SizedBox(width: Space.s8),
-                Expanded(
-                  child: Text(
-                    e.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Text(
-                  e.allDay || e.start == null ? 'All day' : timeLabel(e.start!),
-                  style: t.bodySmall,
-                ),
-              ],
-            ),
-          ),
-        for (final i in shown) TaskTile(item: i, dense: true, onOpen: openPlanner),
-        if (agenda.tasks.length > _max)
-          TextButton(
-            onPressed: openPlanner,
-            child: Text('${agenda.tasks.length - _max} more'),
-          ),
-        if (agenda.tasks.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.s4),
-            child: Text(
-              '$done of ${agenda.tasks.length} done',
-              key: const Key('home-progress'),
-              style: t.bodySmall,
-            ),
-          ),
-        const SizedBox(height: Space.s12),
-        const _QuickAdd(),
-      ],
-    );
-  }
-}
-
-class _UpcomingCard extends StatelessWidget {
-  const _UpcomingCard({required this.items});
-  final List<({DateTime day, AgendaItem item})> items;
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return _Card(
-      title: 'Coming up',
-      children: [
-        for (final e in items)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.s4),
-            child: Row(
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 64),
-                  child: Text(
-                    '${weekdayShort(e.day.weekday)} ${e.day.day}',
-                    style: t.labelLarge,
-                  ),
-                ),
-                const SizedBox(width: Space.s8),
-                Icon(
-                  e.item.kind == ItemKind.event
-                      ? Icons.event
-                      : Icons.radio_button_unchecked,
-                  size: 16,
-                ),
-                const SizedBox(width: Space.s8),
-                Expanded(
-                  child: Text(
-                    e.item.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (e.item.hasTime && e.item.start != null)
-                  Text(timeLabel(e.item.start!), style: t.bodySmall),
-              ],
-            ),
-          ),
-      ],
     );
   }
 }

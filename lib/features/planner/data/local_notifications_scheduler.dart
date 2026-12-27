@@ -285,6 +285,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
         true,
       ),
       'vibrate' => ('prayer_vibrate', 'Prayer times (vibrate)', null, fln.AudioAttributesUsage.notification, false),
+      'watch' => ('prayer_watch', 'Prayer times for a watch (silent on the phone)', null, fln.AudioAttributesUsage.notification, false),
       _ => ('prayer_times', 'Prayer times', null, fln.AudioAttributesUsage.notification, true),
     };
     return fln.NotificationDetails(
@@ -292,11 +293,12 @@ class LocalNotificationsScheduler implements ReminderScheduler {
         id,
         name,
         channelDescription: 'A reminder at each prayer time you choose',
-        importance: fln.Importance.max,
-        priority: fln.Priority.max,
+        importance: tone == 'watch' ? fln.Importance.defaultImportance : fln.Importance.max,
+        priority: tone == 'watch' ? fln.Priority.defaultPriority : fln.Priority.max,
         sound: sound,
         playSound: play,
-        enableVibration: true,
+        enableVibration: tone != 'watch',
+        timeoutAfter: tone == 'watch' ? 20 * 60 * 1000 : null,
         audioAttributesUsage: usage,
         category: tone == 'alarm' ? fln.AndroidNotificationCategory.alarm : fln.AndroidNotificationCategory.reminder,
         styleInformation: const fln.BigTextStyleInformation(''),

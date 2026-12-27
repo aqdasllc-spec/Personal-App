@@ -46,49 +46,16 @@ void main() {
     expect(greeting(DateTime(2026, 1, 1, 20)), 'Good evening');
   });
 
-  testWidgets('a fresh Home says there is nothing planned and the library is empty', (t) async {
+  testWidgets('a fresh Home says the library is empty, and has no planner', (t) async {
     await openHome(t, null);
-    expect(find.text('Today'), findsOneWidget);
-    expect(find.textContaining('Nothing planned'), findsOneWidget);
+    for (final x in ['Today', 'Planner', 'Coming up']) {
+      expect(find.text(x), findsNothing);
+    }
     expect(find.textContaining('Your library is empty'), findsOneWidget);
-    expect(find.text('Coming up'), findsNothing);
     await end(t);
   });
 
-  testWidgets('shows today\'s tasks, overdue, upcoming and recently read books; quick add and tick work', (t) async {
-    final env = await openHome(t, (env) async {
-      final repo = PlannerRepository(env.store);
-      await repo.saveTask(TaskInput(title: 'Pay rent', due: DateTime(2026, 11, 6)));
-      await repo.saveTask(TaskInput(title: 'Old thing', due: DateTime(2026, 11, 3)));
-      await repo.saveTask(TaskInput(title: 'Dentist forms', due: DateTime(2026, 11, 8)));
-      final lib = LibraryRepository(env.db, directory: env.libraryDir, inspector: FakePdfInspector());
-      final f = await env.writePdf('Deep_Work.pdf', 200);
-      final b = (await lib.importPdf(f)).book!;
-      await lib.saveProgress(b.id, 50);
-    }, h: 1500); // a tall screen: every Home card is laid out (the Quran cabinet sits above them)
-    expect(find.text('Pay rent'), findsOneWidget);
-    expect(find.text('1 overdue'), findsOneWidget);
-    expect(find.text('Old thing'), findsOneWidget);
-    expect(find.text('Coming up'), findsOneWidget);
-    expect(find.text('Dentist forms'), findsOneWidget);
-    expect(find.text('Deep Work'), findsOneWidget);
-    expect(find.text('0 of 1 done'), findsOneWidget);
-
-    await t.enterText(find.byKey(const Key('home-quick-add')), 'Call mum');
-    await t.tap(find.byKey(const Key('home-quick-add-go')));
-    await settleH(t);
-    expect(find.text('Call mum'), findsOneWidget);
-    expect((await t.runAsync(() => env.db.select(env.db.tasks).get()))!.map((x) => x.title), contains('Call mum'));
-
-    final rows = (await t.runAsync(() => env.db.select(env.db.tasks).get()))!;
-    final rent = rows.firstWhere((x) => x.title == 'Pay rent');
-    await t.tap(find.byKey(Key('done-${rent.id}')));
-    await settleH(t);
-    expect(find.text('1 of 2 done'), findsOneWidget);
-    await end(t);
-  });
-
-  testWidgets('tapping a recent book opens the reader; Open planner goes to the Planner', (t) async {
+  testWidgets('tapping a recent book opens the reader; the planner opens from Settings, More', (t) async {
     final env = await openHome(t, (env) async {
       final lib = LibraryRepository(env.db, directory: env.libraryDir, inspector: FakePdfInspector());
       final b = (await lib.importPdf(await env.writePdf('Alpha.pdf', 30))).book!;
@@ -102,9 +69,10 @@ void main() {
     expect(find.text('PDF view page 3'), findsOneWidget);
     await t.pageBack();
     await settleH(t);
-    await t.ensureVisible(find.byKey(const Key('home-open-planner')));
-    await t.pump();
-    await t.tap(find.byKey(const Key('home-open-planner')));
+    await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Settings')));
+    await settleH(t);
+    await openMoreSettings(t);
+    await t.tap(find.byKey(const Key('settings-planner')));
     await settleH(t);
     expect(find.byKey(const Key('planner-quick-add')), findsOneWidget);
     await end(t);

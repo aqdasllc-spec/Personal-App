@@ -110,19 +110,19 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingTop="7dp"
+            android:paddingTop="4dp"
             android:paddingBottom="6dp">
 
             <ImageView
                 android:id="@+id/w_fajr_mark"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="35dp"
+                android:layout_height="35dp"
                 android:importantForAccessibility="no" />
 
             <TextView
                 android:id="@+id/w_fajr_name"
                 style="@style/PrayerWidgetName"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="0dp"
                 android:text="Fajr" />
 
             <TextView
@@ -138,19 +138,19 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingTop="7dp"
+            android:paddingTop="4dp"
             android:paddingBottom="6dp">
 
             <ImageView
                 android:id="@+id/w_dhuhr_mark"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="35dp"
+                android:layout_height="35dp"
                 android:importantForAccessibility="no" />
 
             <TextView
                 android:id="@+id/w_dhuhr_name"
                 style="@style/PrayerWidgetName"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="0dp"
                 android:text="Dhuhr" />
 
             <TextView
@@ -166,19 +166,19 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingTop="7dp"
+            android:paddingTop="4dp"
             android:paddingBottom="6dp">
 
             <ImageView
                 android:id="@+id/w_asr_mark"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="35dp"
+                android:layout_height="35dp"
                 android:importantForAccessibility="no" />
 
             <TextView
                 android:id="@+id/w_asr_name"
                 style="@style/PrayerWidgetName"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="0dp"
                 android:text="Asr" />
 
             <TextView
@@ -194,19 +194,19 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingTop="7dp"
+            android:paddingTop="4dp"
             android:paddingBottom="6dp">
 
             <ImageView
                 android:id="@+id/w_maghrib_mark"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="35dp"
+                android:layout_height="35dp"
                 android:importantForAccessibility="no" />
 
             <TextView
                 android:id="@+id/w_maghrib_name"
                 style="@style/PrayerWidgetName"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="0dp"
                 android:text="Maghrib" />
 
             <TextView
@@ -222,19 +222,19 @@
             android:layout_weight="1"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingTop="7dp"
+            android:paddingTop="4dp"
             android:paddingBottom="6dp">
 
             <ImageView
                 android:id="@+id/w_isha_mark"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="35dp"
+                android:layout_height="35dp"
                 android:importantForAccessibility="no" />
 
             <TextView
                 android:id="@+id/w_isha_name"
                 style="@style/PrayerWidgetName"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="0dp"
                 android:text="Isha" />
 
             <TextView

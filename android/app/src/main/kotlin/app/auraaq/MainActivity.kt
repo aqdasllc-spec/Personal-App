@@ -186,6 +186,13 @@ class MainActivity : AudioServiceFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/watch").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "installed" -> result.success(WatchApps.installed(this, call.arguments<List<String>>().orEmpty()))
+                "open" -> result.success(WatchApps.open(this, call.arguments<String>().orEmpty()))
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/always").setMethodCallHandler { call, result ->
             when (call.method) {
                 "state" -> { AlwaysOn.start(this); result.success(AlwaysOn.state(this)) }

@@ -1,3 +1,4 @@
+import 'package:auraaq/features/quran/prayer/prayer_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:auraaq/app/quick_actions.dart';
@@ -16,9 +17,9 @@ void quickTest(String name, Future<void> Function(WidgetTester) body) =>
 void main() {
   test('the four shortcuts have unique types and readable names', () {
     expect(QuickAction.values.map((a) => a.type).toSet().length, 4);
-    expect(QuickAction.of('add_task'), QuickAction.addTask);
+    expect(QuickAction.of('quran'), QuickAction.quran);
     expect(QuickAction.of('nope'), isNull);
-    expect(QuickAction.values.map((a) => a.label), ['Continue reading', 'Add a task', 'Planner: today', 'Library']);
+    expect(QuickAction.values.map((a) => a.label), ['Continue reading', 'Quran', 'Prayer times', 'Library']);
   });
 
   Future<TestEnv> boot(WidgetTester t, {bool withBook = false}) async {
@@ -45,7 +46,7 @@ void main() {
     expect(env.quick.tap, isNotNull);
   });
 
-  quickTest('Planner: today and Library open those tabs', (t) async {
+  quickTest('a planner shortcut of an earlier version still opens it, and Library opens the Library', (t) async {
     final env = await boot(t);
     env.quick.tap!('today');
     await io(t, rounds: 3);
@@ -55,14 +56,14 @@ void main() {
     expect(find.byKey(const Key('planner-quick-add')), findsNothing);
   });
 
-  quickTest('Add a task goes Home and puts the cursor in the quick-add box', (t) async {
+  quickTest('Quran and Prayer times open their pages', (t) async {
     final env = await boot(t);
-    env.quick.tap!('library');
-    await io(t, rounds: 3);
-    env.quick.tap!('add_task');
-    await io(t, rounds: 3);
-    final field = t.widget<TextField>(find.byKey(const Key('home-quick-add')));
-    expect(field.focusNode!.hasFocus, isTrue);
+    env.quick.tap!('quran');
+    await io(t, rounds: 4);
+    expect(find.byKey(const Key('quran-title')), findsOneWidget);
+    env.quick.tap!('prayer');
+    await io(t, rounds: 4);
+    expect(find.byType(PrayerPage), findsOneWidget);
   });
 
   quickTest('Continue reading opens the book you read last', (t) async {

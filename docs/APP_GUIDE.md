@@ -6,13 +6,12 @@ Everything works offline and without an account. To move to another phone, use S
 ---
 
 ## The bar
-Home, Library, **قرآن** (the golden seal in the middle: the Quran opens as a book), Vault, Settings. The planner opens from Home: **Planner** on the Today card.
+Home, Library, **قرآن** (the golden seal in the middle: the Quran opens as a book), Vault, Settings. Tap the seal and it rises out of the bar, lights up and opens. The planner is in Settings → **More** → **Planner**.
 
 ## Home
 - **Greeting** with today's date in both calendars, and a **search** button (all your books).
 - **The amber line** (only when there is something to do; it shows the most urgent and how many more): late tasks, tasks due tomorrow, vault papers that ended or end soon, an old backup. Tap it for the list: *Done* ticks a task; vault papers are counted but not named until you unlock.
 - **Prayer card**: how long the prayer lasts (or how long until the next), counting down by the second, the sun on its way through the day, and the five prayers: tap a circle to mark it prayed, tap again to take it back. Tap the top for the Prayer times page.
-- **Today**: your tasks and events, and a box to add one. **Planner** opens the whole planner.
 - **Ayah or Hadith of the day**, large and centred, with the translation. Above it: Ayah / Hadith, اردو or English (remembered; it changes only the ayah and hadith; the greeting and prayer card have their own choice in *Settings → Appearance and language*), **Listen**, **Share** as a picture. Tap the text to read it in full.
 - **Prayer times page:** both dates, the prayer whose time it is with a countdown in hours, minutes and seconds until it ends, and a picture of the day's light: dark at Fajr, a first glow at sunrise, full light at noon, fading to sunset. The sun (a moon at night) stands where the day is now, with the five prayers on its way. In the list the prayer stays highlighted until its time ends, with a bar for how much has gone; between sunrise and Dhuhr the next one is highlighted. Under it two tabs:
   - **Prayers**: tap a circle once for prayed, twice for missed; the bell is the reminder at that adhan.
@@ -47,6 +46,8 @@ Home, Library, **قرآن** (the golden seal in the middle: the Quran opens as a
 - **Place and method** (the row with your city): your place, the calculation method (Karachi by default), Asr (Hanafi by default), and *Match my mosque* to move a time by minutes. Worked out on the phone; nothing is sent anywhere (only the *Masjid* page asks a map, in countries its own list does not cover).
 - **Qibla:** the small compass on Home and on Prayer times turns with the phone: turn until its red end points up and the ring is gold. Tap it for the large one: turn until the gold arc closes and the dial lights up; the phone may be held flat or upright. By day the dial also shows the **sun**: turn until it is at the top, and the real sun should be straight ahead. If it is not, tap **Set it by the sun**, point the phone at the sun and confirm; the compass is then corrected. On a phone without a compass, **Find it by the sun** shows the way. At night it says when the sun is back. If the compass is disturbed it says so.
 - **Home-screen widget** (Android: long-press the home screen → Widgets → Auraaq): the prayer card on your home screen, with the live time left, the sun graph and the five prayers. Tap a circle to mark a prayer as prayed, tap again to take it back; Auraaq need not be open. Drag its edges to resize it: low, it shows only the five to tick; narrow, only the time left.
+  Rings: green = prayed, red = missed or its time is over and not ticked, yellow = now, grey = still to come (cannot be ticked yet). Hold and stretch the widget: with more height it has a larger graph, the Islamic date, and buttons for Quran, Qibla and Qaza.
+- **My watch** (Settings): finds your watch's app, opens it, says where the switch for Auraaq is, and sends a test. *Adhan on the watch* adds a silent message at each adhan, because many watches do not get alarms.
 - **Khatm goal:** in the Quran, *Set a khatm goal* (7 to 60 days, from Al-Fatiha or from where you are): each day's pages, on track or how many pages behind, progress; it follows your reading by itself. Home shows today's pages under the Quran, and the **Reading** card shows the Quran pages read today next to the khatm progress.
 - **In the Quran:** every surah (search by name or number; spellings like "Yasin" or "Fatiha" work) or the 30 juz; Continue reading. Each ayah: Arabic (Uthmani script) with the Urdu (Fateh Muhammad Jalandhry), English (Saheeh International), both, or Arabic only (the translate button). **Listen** recites from any ayah with a choice of 14 reciters, optionally followed by each ayah's Urdu or English translation, and keeps going with the screen off (lock-screen controls); the ayah being recited is highlighted and kept on screen. Text size and reciter: the sliders button. Your place is remembered as you read (or tap the pin on an ayah).
   - **Search** (magnifier): a word in Arabic (any spelling, with or without vowel marks; Arabic script also searches the Urdu) or English.
@@ -147,7 +148,7 @@ A short list; each row opens its own page.
 - **Help**: replay the welcome tour, gesture cheat-sheet.
 
 ## App-icon shortcuts (Android)
-Press and hold the Auraaq icon: **Continue reading**, **Add a task**, **Planner: today**, **Library**.
+Press and hold the Auraaq icon: **Continue reading**, **Quran**, **Prayer times**, **Library**.
 
 ---
 Not built yet: a Windows/macOS text-recogniser.

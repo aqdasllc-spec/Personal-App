@@ -29,6 +29,8 @@ import 'storage_tiles.dart';
 import '../quran/prayer/my_home.dart';
 import '../quran/prayer/occasion.dart';
 import 'rotation.dart';
+import 'watch.dart';
+import 'watch_page.dart';
 
 /// One page of Settings.
 enum SettingsPart {
@@ -132,10 +134,17 @@ class SettingsPage extends ConsumerWidget {
               children: [
                 if (update.update != null) row(SettingsPart.updates, 'Version ${update.update!.version} is ready'),
                 LinkRow(
+                  key: const Key('settings-watch'),
+                  icon: Icons.watch_outlined,
+                  title: 'My watch',
+                  subtitle: switch (ref.watch(myWatchAppsProvider).value?.firstOrNull) { final a? => 'Messages on it, with ${a.name}', _ => 'Get the messages on it' },
+                  onTap: () => open(const WatchPage()),
+                ),
+                LinkRow(
                   key: const Key('settings-more'),
                   icon: Icons.more_horiz,
                   title: 'More',
-                  subtitle: 'Storage, updates, help',
+                  subtitle: 'Planner, storage, updates, help',
                   onTap: () => open(const SettingsMorePage()),
                 ),
               ],
@@ -170,6 +179,17 @@ class SettingsMorePage extends ConsumerWidget {
       children: [
         Group(
           children: [
+            LinkRow(
+              key: const Key('settings-planner'),
+              icon: Icons.checklist,
+              title: 'Planner',
+              subtitle: 'Tasks, events and their reminders',
+              onTap: () {
+                final router = GoRouter.of(context);
+                Navigator.of(context).pop();
+                router.go(Routes.planner);
+              },
+            ),
             _part(context, SettingsPart.storage, store == null ? null : '${store.bookCount} ${store.bookCount == 1 ? 'book' : 'books'} · ${formatBytes(store.bookBytes)}'),
             _part(context, SettingsPart.notifications, notes == null || !notes.supported ? null : (blocked ? 'Blocked: nothing can remind you' : 'Allowed'), alert: blocked),
             if (update.app != null) _part(context, SettingsPart.updates, update.update != null ? 'Version ${update.update!.version} is ready' : 'Version ${update.app!.version}'),

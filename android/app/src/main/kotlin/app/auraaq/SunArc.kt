@@ -8,10 +8,12 @@ import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
+import android.graphics.RectF
 import android.graphics.Shader
 import org.json.JSONObject
 import java.util.Calendar
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
 /** The card colours the app sends. */
@@ -21,6 +23,12 @@ internal class Colors(o: JSONObject?) {
     val goldLight = o.color("goldLight", 0xFFFFD983)
     val cream = o.color("cream", 0xFFFFFFFF)
     val muted = o.color("muted", 0xFF9DAAC1)
+    val soft = 0xFFD5DCEA.toInt()
+    val dusk = 0xFFEE8A5A.toInt()
+
+    /** The rings: prayed, and missed or over (Night.prayed and Night.missed in the app). */
+    val prayed = 0xFF4FCB8D.toInt()
+    val missed = 0xFFFF6B66.toInt()
 
     private fun JSONObject?.color(name: String, or: Long) = (this?.optLong(name, or) ?: or).toInt()
 }
@@ -53,11 +61,16 @@ internal object SunArc {
     }
 
     fun draw(canvas: Canvas, w: Float, h: Float, times: LongArray, now: Long, k: Colors) {
-        val head = 18f
-        val horizon = h - 16
-        // a little in from the edges, so the round ends and dots are whole
+        // as in the app; larger where there is more room
+        val u = (h / 95f).coerceIn(.62f, .9f)
+        val head = if (h < 60) 8f else 17 * u
+        val dip = (h * .14f).coerceIn(4.5f, 16f)
+        // at night the moon hangs under the line and needs its room
+        val night = now < times[1] || now > times[4]
+        val horizon = h - dip - (if (night) 11 else 5) * u
+        // a little in from the edges, so the glow and the round ends are whole
         fun px(x: Float) = 4 + (w - 8) * x
-        fun py(x: Float) = height(x).let { horizon - (if (it > 0) horizon - head else 7f) * it }
+        fun py(x: Float) = height(x).let { horizon - (if (it > 0) horizon - head else dip) * it }
         fun path(a: Float, b: Float) = Path().apply {
             moveTo(px(a), py(a))
             var x = a
@@ -68,6 +81,11 @@ internal object SunArc {
             lineTo(px(b), py(b))
         }
         fun light(alpha: Float) = LinearGradient(px(0f), 0f, px(1f), 0f, IntArray(LIGHT.size) { fade(LIGHT[it], alpha) }, STOPS, Shader.TileMode.CLAMP)
+        fun glow(x: Float, y: Float, wanted: Float, color: Int, alpha: Float) {
+            // round, never cut off by the edge of a low picture
+            val r = maxOf(minOf(wanted, y, h - y), 9 * u)
+            canvas.drawCircle(x, y, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = RadialGradient(x, y, r, fade(color, alpha), fade(color, 0f), Shader.TileMode.CLAMP) })
+        }
 
         val here = across(now, times)
         val high = height(here)
@@ -87,56 +105,84 @@ internal object SunArc {
             canvas.restoreToCount(layer)
             canvas.restore()
         }
+        // the light so far, and faintly what is still to come
         val split = here.coerceIn(RISE, SET)
-        fill(RISE, split, .8f)
-        fill(split, SET, .16f)
+        fill(RISE, split, if (high >= 0) .62f else .24f)
+        fill(split, SET, .12f)
 
-        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 1f; color = fade(k.muted, .2f) }
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 1f; color = fade(k.muted, .28f) }
         canvas.drawLine(px(0f), horizon, px(1f), horizon, line)
-        canvas.drawPath(path(0f, 1f), line.apply { strokeWidth = 1.6f; color = fade(k.muted, .4f) })
-        canvas.drawPath(path(RISE, SET), line.apply { strokeWidth = 2f; color = Color.WHITE; shader = light(1f) })
+        canvas.drawPath(path(0f, 1f), line.apply { strokeWidth = 3 * u; color = Color.WHITE; shader = light(1f) })
 
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        if (high >= 0) {
-            val r = 13 + 5 * high
-            canvas.drawCircle(ox, oy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = RadialGradient(ox, oy, r, fade(0xFFFFF3C4.toInt(), .55f + .35f * high), 0x00FFD27A, Shader.TileMode.CLAMP) })
-        }
-        for (i in intArrayOf(0, 2, 3, 4, 5)) {
+        for (i in 0..5) {
             val x = across(times[i], times)
-            canvas.drawCircle(px(x), py(x), 3f, p.apply { color = k.bottom })
-            canvas.drawCircle(px(x), py(x), 1.8f, p.apply { color = k.cream })
+            val c = when (i) { 0, 5 -> k.muted; 1, 2 -> k.goldLight; 3 -> 0xFFF7B463.toInt(); else -> k.dusk }
+            if (i in 1..4) glow(px(x), py(x), 11 * u, c, .4f)
+            canvas.drawCircle(px(x), py(x), 4.4f * u, p.apply { color = c })
         }
         if (high >= 0) {
-            canvas.drawCircle(ox, oy, 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = RadialGradient(ox, oy, 6f, 0xFFFFFDF2.toInt(), 0xFFFFD45E.toInt(), Shader.TileMode.CLAMP) })
+            glow(ox, oy, (24 + 12 * high) * u, 0xFFFFE7A0.toInt(), .55f + .35f * high)
+            val r = 9.5f * u
+            canvas.drawCircle(ox, oy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = RadialGradient(ox, oy, r, 0xFFFFF6D0.toInt(), 0xFFFFCB52.toInt(), Shader.TileMode.CLAMP) })
         } else {
-            canvas.drawCircle(ox, oy, 6.6f, p.apply { color = k.bottom })
-            val moon = Path().apply { addCircle(ox, oy, 5.5f, Path.Direction.CW) }
-            moon.op(Path().apply { addCircle(ox + 2.75f, oy - 2.2f, 4.7f, Path.Direction.CW) }, Path.Op.DIFFERENCE)
-            canvas.drawPath(moon, p.apply { color = k.cream })
+            glow(ox, oy, 22 * u, 0xFF8FA6FF.toInt(), .45f)
+            canvas.drawCircle(ox, oy, 11 * u, p.apply { color = k.bottom })
+            moon(canvas, ox, oy, 9.5f * u, .53f, .42f, .84f, 0xFFFFF1CF.toInt())
         }
     }
 
-    /** The circle to tick, 28 wide: prayed, missed or not marked. */
-    fun circle(canvas: Canvas, mark: Boolean?, begun: Boolean, on: Boolean, k: Colors) {
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (mark == true) k.gold else if (mark == false) k.muted else k.bottom }
-        canvas.drawCircle(14f, 14f, 14f, fill)
-        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-        if (mark == null) {
-            ink.strokeWidth = if (on) 2.4f else 1.6f
-            ink.color = if (on) k.gold else fade(k.muted, if (begun) .9f else .4f)
-            canvas.drawCircle(14f, 14f, 14 - ink.strokeWidth / 2, ink)
-            return
+    private fun moon(canvas: Canvas, x: Float, y: Float, r: Float, dx: Float, dy: Float, bite: Float, color: Int) {
+        val m = Path().apply { addCircle(x, y, r, Path.Direction.CW) }
+        m.op(Path().apply { addCircle(x + r * dx, y - r * dy, r * bite, Path.Direction.CW) }, Path.Op.DIFFERENCE)
+        canvas.drawPath(m, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+    }
+
+    /**
+     * The circle of prayer [i] (0 Fajr .. 4 Isha), 40 wide and its light 5 more on every side, as PrayerDot in lib/features/quran/prayer/night.dart: green
+     * = prayed; red = missed, or [over] and not ticked; gold with how much has gone ([spent]) = now ([lit]
+     * without it: the next); grey = still to come.
+     */
+    fun circle(canvas: Canvas, i: Int, mark: Boolean?, over: Boolean, lit: Boolean, spent: Float?, k: Colors) {
+        val said = if (mark == true) k.prayed else if (mark == false || over) k.missed else null
+        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = if (lit || over || mark != null) 2.8f else 1.7f }
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        canvas.drawCircle(20f, 20f, 18.4f, p.apply { color = fade(0xFF14213A.toInt(), if (lit) .35f else 1f) })
+        // a soft light in the ring's colour, strongest at the ring and gone a little way outside it
+        (said ?: if (lit) k.gold else null)?.let {
+            canvas.drawCircle(20f, 20f, 25f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(20f, 20f, 25f, intArrayOf(fade(it, .04f), fade(it, .12f), fade(it, .42f), fade(it, 0f)), floatArrayOf(0f, .45f, .735f, 1f), Shader.TileMode.CLAMP)
+            })
         }
-        ink.strokeWidth = 2.2f
-        ink.strokeCap = Paint.Cap.ROUND
-        ink.strokeJoin = Paint.Join.ROUND
-        ink.color = k.bottom
-        canvas.drawPath(Path().apply {
-            if (mark) {
-                moveTo(8.4f, 14.4f); lineTo(12.2f, 18.2f); lineTo(19.8f, 10.2f)
-            } else {
-                moveTo(9.8f, 9.8f); lineTo(18.2f, 18.2f); moveTo(18.2f, 9.8f); lineTo(9.8f, 18.2f)
+        canvas.drawCircle(20f, 20f, 18.4f, ring.apply { color = said ?: if (lit) fade(k.gold, .3f) else 0xFF465672.toInt() })
+        if (lit && said == null && spent != null) canvas.drawArc(RectF(1.6f, 1.6f, 38.4f, 38.4f), -90f, 360 * spent.coerceIn(0f, 1f), false, ring.apply { color = k.gold })
+        val color = when (i) { 1, 2 -> k.gold; 3 -> k.dusk; else -> k.soft }
+        val ray = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 1.8f; this.color = color }
+        fun rays(x: Float, y: Float, from: Float, to: Float, n: Int, a: Double, b: Double) {
+            for (j in 0 until n) {
+                val t = a + (b - a) * j / (n - 1)
+                val dx = cos(t).toFloat()
+                val dy = sin(t).toFloat()
+                canvas.drawLine(x + dx * from, y + dy * from, x + dx * to, y + dy * to, ray)
             }
-        }, ink)
+        }
+        p.color = color
+        when (i) {
+            1 -> { canvas.drawCircle(20f, 20f, 5f, p); rays(20f, 20f, 8f, 10.5f, 9, 0.0, 2 * PI) }
+            4 -> {
+                moon(canvas, 18.5f, 21.5f, 8f, .5f, .38f, .86f, k.soft)
+                canvas.drawCircle(26.5f, 15f, 1.4f, p)
+                canvas.drawCircle(28.5f, 20.5f, 1f, p)
+            }
+            else -> { // half a sun on the horizon; at Fajr and Maghrib with the moon
+                canvas.drawArc(RectF(14.5f, 19.5f, 25.5f, 30.5f), 180f, 180f, true, p)
+                canvas.drawLine(10f, 28f, 30f, 28f, ray)
+                if (i == 2) rays(20f, 25f, 8f, 10.5f, 5, PI * 1.08, PI * 1.92)
+                else {
+                    rays(20f, 25f, 8f, 10f, 2, PI * 1.12, PI * 1.88)
+                    moon(canvas, 20f, 13f, 4f, .5f, .38f, .86f, k.soft)
+                }
+            }
+        }
     }
 }

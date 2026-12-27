@@ -86,7 +86,7 @@ void main() {
       await t.pumpWidget(env.app);
       await t.pumpAndSettle();
       expect(find.text('Auraaq is locked'), findsOneWidget);
-      expect(find.byKey(const Key('home-quick-add')), findsNothing, reason: 'content must not be visible while locked');
+      expect(find.byKey(const Key('home-scroll')), findsNothing, reason: 'content must not be visible while locked');
       env.authenticator.succeed = false;
       await t.tap(find.text('Unlock'));
       await t.pumpAndSettle();
@@ -94,7 +94,7 @@ void main() {
       env.authenticator.succeed = true;
       await t.tap(find.text('Unlock'));
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('home-quick-add')), findsOneWidget);
+      expect(find.byKey(const Key('home-scroll')), findsOneWidget);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 1));
     });

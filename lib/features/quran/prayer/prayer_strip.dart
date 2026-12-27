@@ -408,7 +408,7 @@ class _PrayerTicks extends ConsumerWidget {
   }
 
   Widget _tick(BuildContext context, WidgetRef ref, PrayerLog log, Prayer p, bool next) {
-    final v = log.on(now, p), at = day.times[p]!, begun = !at.isAfter(now);
+    final v = log.on(now, p), at = day.times[p]!, begun = !at.isAfter(now), over = isOver(day, p, now);
     final name = urdu ? _urdu(p, now) : p.shownOn(now);
     final h = at.hour % 12 == 0 ? 12 : at.hour % 12;
     final clock = urdu
@@ -424,7 +424,7 @@ class _PrayerTicks extends ConsumerWidget {
       button: true,
       enabled: begun,
       checked: v == true,
-      label: '$name, ${hm(context, at)}${v == false ? ', missed' : (begun ? '' : ', its time has not come yet')}',
+      label: '$name, ${hm(context, at)}${v == false ? ', missed' : (over ? ', its time is over' : begun ? '' : ', its time has not come yet')}',
       excludeSemantics: true,
       onTap: begun ? toggle : null,
       child: InkWell(
@@ -439,7 +439,7 @@ class _PrayerTicks extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(child: Container(height: 1.4, color: p == Prayer.fajr ? null : Night.line)),
-                  PrayerDot(prayer: p, value: v, lit: next, spent: p == current ? spentOf(at, until, now) : null, size: 32),
+                  PrayerDot(prayer: p, value: v, lit: next, over: over, spent: p == current ? spentOf(at, until, now) : null, size: 32),
                   Expanded(child: Container(height: 1.4, color: p == Prayer.isha ? null : Night.line)),
                 ],
               ),

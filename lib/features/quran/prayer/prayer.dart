@@ -123,6 +123,7 @@ enum PrayerMethod {
 class PrayerSettings {
   const PrayerSettings({
     this.sehri = false,
+    this.watch = false,
     this.sehriBefore = 45,
     this.lat,
     this.lng,
@@ -164,6 +165,9 @@ class PrayerSettings {
 
   /// The second reminder's own sound ([PrayerTone.own]).
   final String? secondSound;
+
+  /// Also a silent message at each ringing reminder, for a watch that does not get alarms.
+  final bool watch;
 
   /// In Ramadan: an alarm this many minutes before Fajr, for sehri.
   final bool sehri;
@@ -231,9 +235,11 @@ class PrayerSettings {
     String? secondSound,
     Map<Prayer, int>? offsets,
     bool? sehri,
+    bool? watch,
     int? sehriBefore,
   }) => PrayerSettings(
     sehri: sehri ?? this.sehri,
+    watch: watch ?? this.watch,
     sehriBefore: sehriBefore ?? this.sehriBefore,
     lat: lat ?? this.lat,
     lng: lng ?? this.lng,
@@ -290,6 +296,7 @@ class PrayerSettings {
     'secondSound': secondSound,
     'offsets': {for (final e in offsets.entries) e.key.name: e.value},
     'sehri': sehri,
+    'watch': watch,
     'sehriBefore': sehriBefore,
   });
 
@@ -322,6 +329,7 @@ class PrayerSettings {
         method: PrayerMethod.values.where((m) => m.name == j['method']).firstOrNull ?? PrayerMethod.karachi,
         hanafi: j['hanafi'] as bool? ?? true,
         sehri: j['sehri'] as bool? ?? false,
+        watch: j['watch'] as bool? ?? false,
         sehriBefore: ((j['sehriBefore'] as num?) ?? 45).toInt().clamp(10, 180),
         hijriOffset: ((j['hijri'] as num?) ?? 0).toInt().clamp(-2, 2),
         alerts: alerts,
@@ -508,6 +516,15 @@ List<Reminder> prayerAlarms(PrayerSettings s, DateTime now, {int days = 7, DateT
   out.sort((a, b) => a.at.compareTo(b.at));
   return out;
 }
+
+/// For a watch: the [ringing] reminders of the next week once more as silent messages, because watches seldom get alarms.
+List<Reminder> watchNotes(PrayerSettings s, List<Reminder> ringing, DateTime now) => !s.watch
+    ? const []
+    : [
+        for (final (i, r) in ringing.where((r) => r.at.isBefore(now.add(const Duration(days: 7)))).indexed)
+          // 0xfa00 and up: past the ids of the days, so it never takes the place of the ringing one
+          Reminder(id: prayerNotificationIds + 0xfa00 + i, at: r.at, title: r.title, body: r.body.split(RegExp(r'\n| · ')).first, payload: r.payload, tone: 'watch'),
+      ];
 
 /// How far ahead prayer reminders are set on Android (each visit to Auraaq moves the window forward).
 const prayerScheduleDays = 21;

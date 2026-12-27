@@ -180,5 +180,17 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
         </intent>
+        <!-- Settings, My watch: finds and opens the app of the owner's watch. -->
+        <package android:name="com.huawei.health"/>
+        <package android:name="com.samsung.android.app.watchmanager"/>
+        <package android:name="com.xiaomi.wearable"/>
+        <package android:name="com.huami.watch.hmwatchmanager"/>
+        <package android:name="com.xiaomi.hm.health"/>
+        <package android:name="com.garmin.android.apps.connectmobile"/>
+        <package android:name="com.fitbit.FitbitMobile"/>
+        <package android:name="com.google.android.apps.wear.companion"/>
+        <package android:name="com.google.android.wearable.app"/>
+        <package android:name="com.hihonor.health"/>
+        <package android:name="com.heytap.health.international"/>
     </queries>
 </manifest>

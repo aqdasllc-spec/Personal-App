@@ -379,7 +379,7 @@ class _TimesCardState extends ConsumerState<TimesCard> {
 
   Widget _row(BuildContext context, Prayer p, DateTime at, PrayerLog log, {required bool lit, required bool current, required DateTime until}) {
     final now = widget.now, c = context.colors;
-    final v = log.on(now, p), begun = !at.isAfter(now), bell = widget.settings.alerts.contains(p);
+    final v = log.on(now, p), begun = !at.isAfter(now), bell = widget.settings.alerts.contains(p), over = isOver(prayerDay(widget.settings, now), p, now);
     final strong = prayerText(17, lit ? Night.goldLight : c.text, weight: lit ? FontWeight.w700 : FontWeight.w600);
     return Container(
       key: Key('prayer-row-${p.name}'),
@@ -390,14 +390,14 @@ class _TimesCardState extends ConsumerState<TimesCard> {
           Semantics(
             button: true,
             enabled: begun,
-            label: '${p.shownOn(now)}: ${v == true ? 'prayed' : (v == false ? 'missed' : (begun ? 'not marked' : 'its time has not come yet'))}',
+            label: '${p.shownOn(now)}: ${v == true ? 'prayed' : (v == false ? 'missed' : (over ? 'not marked, its time is over' : begun ? 'not marked' : 'its time has not come yet'))}',
             excludeSemantics: true,
             onTap: begun ? () => _mark(p, v) : null,
             child: InkResponse(
               key: Key('log-${p.name}'),
               radius: 26,
               onTap: begun ? () => _mark(p, v) : null,
-              child: SizedBox(width: 56, height: 56, child: Center(child: PrayerDot(key: current ? const Key('prayer-spent') : null, prayer: p, value: v, lit: lit, spent: current ? spentOf(at, until, now) : null))),
+              child: SizedBox(width: 56, height: 56, child: Center(child: PrayerDot(key: current ? const Key('prayer-spent') : null, prayer: p, value: v, lit: lit, over: over, spent: current ? spentOf(at, until, now) : null))),
             ),
           ),
           Expanded(child: _nameAndTime(context, p, p.shownOn(now), at, strong)),

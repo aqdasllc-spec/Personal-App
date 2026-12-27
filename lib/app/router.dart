@@ -14,6 +14,7 @@ import '../features/quran/presentation/quran_extras.dart';
 import '../features/quran/presentation/quran_page.dart';
 import '../features/quran/prayer/day_check_page.dart';
 import '../features/quran/prayer/prayer_page.dart';
+import '../features/quran/prayer/qaza_page.dart';
 import '../features/quran/prayer/qibla_page.dart';
 import '../features/quran/presentation/adhkar_page.dart';
 import '../features/quran/presentation/tilawat_page.dart';
@@ -80,6 +81,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (_, _) => const PrayerPage(),
                     routes: [
                       GoRoute(path: 'day', parentNavigatorKey: _rootKey, builder: (_, st) => DayCheckPage(day: DateTime.tryParse(st.uri.queryParameters['d'] ?? ''))),
+                      GoRoute(path: 'qaza', parentNavigatorKey: _rootKey, builder: (_, _) => const QazaPage()),
                       GoRoute(path: 'qibla', parentNavigatorKey: _rootKey, builder: (_, _) => const QiblaPage()),
                     ],
                   ),

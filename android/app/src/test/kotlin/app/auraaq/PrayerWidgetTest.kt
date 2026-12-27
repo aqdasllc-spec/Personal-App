@@ -40,9 +40,9 @@ class PrayerWidgetTest {
 
     private fun give(scheme: String = "midnight", log: String = "{}", times: List<Long>? = null, ramadan: Boolean = false) {
         val days = JSONObject()
-        for (i in 0..1) days.put(key(i), JSONObject().put("t", JSONArray(times ?: clock.map { at(it.first, it.second, i) })).put("ask", JSONArray(listOf(1, 2, 3, 4, 5))).put("ram", ramadan))
+        for (i in 0..1) days.put(key(i), JSONObject().put("t", JSONArray(times ?: clock.map { at(it.first, it.second, i) })).put("ask", JSONArray(listOf(1, 2, 3, 4, 5))).put("ram", ramadan).put("h", "18 Jumada al-Akhirah 1448 AH"))
         val colors = JSONObject().put("bottom", 0xFF0A1530).put("gold", 0xFFF0C060).put("goldLight", 0xFFFCE6B6).put("cream", 0xFFF3F6FF).put("muted", 0xFFBECAE6)
-        PrayerWidget.save(c, JSONObject().put("scheme", scheme).put("c", colors).put("days", days).put("log", JSONObject(log)).toString())
+        PrayerWidget.save(c, JSONObject().put("scheme", scheme).put("c", colors).put("days", days).put("log", JSONObject(log)).put("qaza", 12).toString())
     }
 
     @Before fun setUp() {
@@ -68,7 +68,7 @@ class PrayerWidgetTest {
 
     /** Nothing is cut off: every shown text has the room it wants, inside the widget. */
     private fun fits(v: View) {
-        for (id in listOf(R.id.w_title, R.id.w_left, R.id.w_next, R.id.w_state, R.id.w_fajr_name, R.id.w_maghrib_name, R.id.w_maghrib_time, R.id.w_isha_time)) {
+        for (id in listOf(R.id.w_title, R.id.w_left, R.id.w_next, R.id.w_state, R.id.w_date, R.id.w_qaza, R.id.w_fajr_name, R.id.w_maghrib_name, R.id.w_maghrib_time, R.id.w_isha_time)) {
             val t = v.findViewById<TextView>(id) ?: continue
             if (t.visibility != View.VISIBLE || t.layout == null) continue
             assertEquals("${t.text} is cut short", 0, (0 until t.layout.lineCount).sumOf { t.layout.getEllipsisCount(it) })
@@ -108,13 +108,13 @@ class PrayerWidgetTest {
 
     @Test fun `every size keeps its words`() {
         give()
-        for ((w, h) in listOf(320 to 150, 280 to 180, 300 to 190, 360 to 230, 340 to 90, 340 to 66, 150 to 90, 150 to 66)) for (t in listOf(12, 18)) fits(show(at(t, 43), w, h, "s$w-$h-$t"))
+        for ((w, h) in listOf(320 to 150, 280 to 180, 300 to 190, 360 to 230, 360 to 184, 284 to 184, 360 to 300, 400 to 420, 340 to 90, 340 to 66, 150 to 90, 150 to 66)) for (t in listOf(12, 18)) fits(show(at(t, 43), w, h, "s$w-$h-$t"))
         assertEquals(null, show(at(12, 39), 340, 90).findViewById<View>(R.id.w_title))
     }
 
     @Test @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 1.3f) fun `with large letters`() {
         give(scheme = "emerald")
-        for ((w, h) in listOf(360 to 190, 360 to 240, 340 to 150, 340 to 90, 160 to 100)) fits(show(at(12, 39), w, h, "big$w-$h"))
+        for ((w, h) in listOf(360 to 190, 360 to 240, 360 to 300, 400 to 330, 340 to 150, 340 to 90, 160 to 100)) fits(show(at(12, 39), w, h, "big$w-$h"))
     }
 
     private fun masjid(name: String?, mode: Int) {
@@ -141,6 +141,20 @@ class PrayerWidgetTest {
         c.getSharedPreferences("auraaq_masjid", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
+    @Test fun `with room it has the date, the curve and ways into the app`() {
+        give(log = """{"${key()}":{"dhuhr":true}}""")
+        val v = show(at(15, 30), 360, 300, "tall")
+        assertEquals("18 Jumada al-Akhirah", v.said(R.id.w_date))
+        assertEquals("Qaza 12", v.said(R.id.w_qaza))
+        for (id in listOf(R.id.w_arc, R.id.w_links)) assertEquals(View.VISIBLE, v.findViewById<View>(id).visibility)
+        assertEquals("Fajr, 5:11, its time is over, not marked", v.findViewById<View>(R.id.w_fajr).contentDescription)
+        assertEquals("Dhuhr, 11:53, prayed", v.findViewById<View>(R.id.w_dhuhr).contentDescription)
+        assertEquals("Asr, 2:52, not marked", v.findViewById<View>(R.id.w_asr).contentDescription)
+        assertEquals("a prayer still to come cannot be ticked", false, v.findViewById<View>(R.id.w_isha).hasOnClickListeners())
+        assertEquals(true, v.findViewById<View>(R.id.w_asr).hasOnClickListeners())
+        assertEquals(View.GONE, show(at(15, 30)).findViewById<View>(R.id.w_links).visibility)
+    }
+
     @Test fun `nothing to show yet, or no longer`() {
         assertEquals("Open Auraaq once to set your place", show(at(12, 39), shot = "empty").said(R.id.w_next))
         give()
@@ -154,7 +168,7 @@ class PrayerWidgetTest {
         give(times = listOf(-5, -4, -3, -2, 1, 2).map { now + it * 60_000L }) // Maghrib and Isha still to come
         tap("asr")
         assertEquals(true, show(now).findViewById<View>(R.id.w_asr).contentDescription.endsWith("prayed"))
-        assertEquals(true, show(now).findViewById<View>(R.id.w_dhuhr).contentDescription.endsWith("not marked"))
+        assertEquals(true, show(now).findViewById<View>(R.id.w_dhuhr).contentDescription.endsWith("its time is over, not marked"))
         tap("maghrib")
         tap("dhuhr")
         tap("dhuhr")

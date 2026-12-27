@@ -54,10 +54,10 @@ void main() {
         await t.pumpAndSettle();
         tab == 'Planner' ? await goPlanner(t) : await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
         await settle(t);
-        expect(find.byKey(const Key('home-quick-add')), findsNothing);
+        expect(find.byKey(const Key('home-scroll')), findsNothing);
         await t.binding.handlePopRoute();
         await settle(t);
-        expect(find.byKey(const Key('home-quick-add')), findsOneWidget);
+        expect(find.byKey(const Key('home-scroll')), findsOneWidget);
         await _dispose(t);
         await t.pumpWidget(const SizedBox());
         await t.pump(const Duration(seconds: 1));

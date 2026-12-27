@@ -2,6 +2,14 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.11.0
+
+- Widget: a new look with larger letters, a wide sun graph and the Islamic date. Stretch it taller for buttons to Quran, Qibla and Qaza
+- Prayer rings, in the app and on the widget: the picture stays and only the ring changes, with a soft light: green when prayed, red when missed or not ticked in time, yellow for the prayer whose time it is. A prayer still to come cannot be ticked
+- The golden قرآن rests in the bar. Tap it: it rises, lights up and opens
+- The planner is gone from Home. It is in Settings, More
+- My watch (Settings): connects any watch step by step, with a test message, and a silent adhan message for watches that do not get alarms
+
 ## 1.10.0
 
 - Ramadan: how long until iftar or the end of sehri, on Home, on its own page, on the widget and on the always-on screen. Mark each fast, and count those still to make up. "Wake me for sehri" rings before Fajr, only in Ramadan (off until you switch it on)

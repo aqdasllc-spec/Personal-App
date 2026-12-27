@@ -50,11 +50,16 @@ void main() {
     await _end(t);
   });
 
-  testWidgets('the seal in the middle of the bar opens the Quran as a book; the planner is reached from Home', (t) async {
+  testWidgets('the seal in the middle of the bar opens the Quran as a book; it rises out of the bar first', (t) async {
     final env = await _env(t, atStart: false);
     await t.pumpWidget(env.app);
     await t.pump(const Duration(milliseconds: 100));
-    await t.tap(find.byKey(const Key('quran-open')));
+    final bar = t.getRect(find.byType(NavigationBar)), rest = t.getRect(find.byKey(const Key('quran-open')));
+    expect(bar.contains(rest.topLeft) && bar.contains(rest.bottomRight), isTrue, reason: 'it rests inside the bar');
+    await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Quran'))); // its word does the same
+    await t.pump();
+    expect(_of(t).read(bookShowProvider), isNull, reason: 'it rises first');
+    await t.pump(const Duration(milliseconds: 350));
     await t.pump();
     expect(_of(t).read(bookShowProvider)!.moment, BookMoment.quran);
     for (var i = 0; i < 14; i++) {

@@ -46,7 +46,7 @@ void main() {
     expect(find.text('Welcome to Auraaq'), findsNothing);
     await t.tap(find.byKey(const Key('app-password-later'))); // a password is offered once, never forced
     await io(t, rounds: 4);
-    expect(find.byKey(const Key('home-quick-add')), findsOneWidget, reason: 'back on Home');
+    expect(find.byKey(const Key('home-scroll')), findsOneWidget, reason: 'back on Home');
     expect(await t.runAsync(() => env.store.state('welcome_done')), '1');
     await end(t);
   });
@@ -75,7 +75,7 @@ void main() {
     await t.pumpWidget(env.app);
     await io(t);
     expect(find.text('Welcome to Auraaq'), findsNothing);
-    expect(find.byKey(const Key('home-quick-add')), findsOneWidget);
+    expect(find.byKey(const Key('home-scroll')), findsOneWidget);
     await end(t);
   });
 

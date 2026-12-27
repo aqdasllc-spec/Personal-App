@@ -539,7 +539,7 @@ void main() {
       await openPlanner(t);
       await t.binding.handlePopRoute();
       await settleP(t);
-      expect(find.byKey(const Key('home-quick-add')), findsOneWidget);
+      expect(find.byKey(const Key('home-scroll')), findsOneWidget);
       await dispose(t);
     });
   });

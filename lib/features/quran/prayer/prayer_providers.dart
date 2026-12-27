@@ -42,6 +42,7 @@ String prayerWidgetData(PrayerSettings s, PrayerLog log, DateTime now) {
     if (s.hasLocation) 'at': [for (final x in [s.lat!, s.lng!]) (x * 10).round() / 10],
     if (days.isNotEmpty) 'days': days,
     'log': marks,
+    'qaza': log.owedTotal,
   });
 }
 
@@ -117,7 +118,7 @@ class PrayerSettingsController extends Notifier<PrayerSettings> {
       final r = await ringer.replace(ringing).catchError((Object _) => const RingResult(ok: false));
       if (gen != _generation) return;
       final fallback = r.ok ? const <Reminder>[] : [for (final a in ringing) _asNotification(a)];
-      await sched.replacePrayerAlarms([...quiet, ...fallback, ...nudge]).catchError((Object _) {});
+      await sched.replacePrayerAlarms([...quiet, ...fallback, if (r.ok) ...watchNotes(s, ringing, now), ...nudge]).catchError((Object _) {});
       if (!ref.mounted) return;
       ref.read(prayerRingProblemProvider.notifier).set(
         r.ok ? r.problem : (ringing.isEmpty ? null : 'Spoken reminders could not be set on this phone, so they come as loud alarm notifications.'),

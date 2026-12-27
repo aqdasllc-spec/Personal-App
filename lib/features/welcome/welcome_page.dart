@@ -24,7 +24,7 @@ const welcomeSteps = [
     'Your PDF library and your planner in one calm, private place. Everything works offline.',
     [
       'Your files stay yours: Auraaq keeps its own copy and never changes the original.',
-      'Home shows what needs you today and where you stopped reading.',
+      'Home shows your prayer times and where you stopped reading. The planner is in Settings, More.',
     ],
   ),
   WelcomeStep(

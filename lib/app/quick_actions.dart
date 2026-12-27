@@ -8,8 +8,8 @@ import 'router.dart';
 /// The shortcuts shown when you long-press the app icon.
 enum QuickAction {
   continueReading('continue', 'Continue reading', 'ic_launcher'),
-  addTask('add_task', 'Add a task', 'ic_launcher'),
-  today('today', 'Planner: today', 'ic_launcher'),
+  quran('quran', 'Quran', 'ic_launcher'),
+  prayer('prayer', 'Prayer times', 'ic_launcher'),
   library('library', 'Library', 'ic_launcher');
 
   const QuickAction(this.type, this.label, this.icon);
@@ -49,17 +49,6 @@ final quickActionsProvider = Provider<QuickActionsPort>(
   (ref) => PluginQuickActions(),
 );
 
-/// Bumped when "Add a task" is chosen: Home focuses its quick-add box.
-class FocusQuickAdd extends Notifier<int> {
-  @override
-  int build() => 0;
-  void request() => state++;
-}
-
-final focusQuickAddProvider = NotifierProvider<FocusQuickAdd, int>(
-  FocusQuickAdd.new,
-);
-
 /// Does what a tapped shortcut asks.
 void handleQuickAction(WidgetRef ref, String type) {
   final router = ref.read(routerProvider);
@@ -73,14 +62,12 @@ void handleQuickAction(WidgetRef ref, String type) {
         router.go(Routes.library);
         router.push('${Routes.library}/read/${recent.first.id}');
       }
-    case QuickAction.addTask:
+    case QuickAction.quran || QuickAction.prayer:
       router.go(Routes.home);
-      ref.read(focusQuickAddProvider.notifier).request();
-    case QuickAction.today:
-      router.go(Routes.planner);
+      router.push(type == 'quran' ? Routes.quran : Routes.prayer);
     case QuickAction.library:
       router.go(Routes.library);
-    case null:
-      break;
+    case null: // a shortcut of an earlier version, kept on the phone's home screen
+      if (type == 'add_task' || type == 'today') router.go(Routes.planner);
   }
 }

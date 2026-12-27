@@ -11,6 +11,9 @@ abstract final class Night {
   static const text = Color(0xFFFFFFFF), soft = Color(0xFFD5DCEA), muted = Color(0xFF9DAAC1);
   static const gold = Color(0xFFF5B83D), goldLight = Color(0xFFFFD983), dusk = Color(0xFFEE8A5A);
 
+  /// The rings of the prayers.
+  static const prayed = Color(0xFF4FCB8D), missed = Color(0xFFFF6B66);
+
   static const box = BoxDecoration(
     borderRadius: BorderRadius.all(Radius.circular(24)),
     border: Border.fromBorderSide(BorderSide(color: line)),
@@ -31,13 +34,17 @@ abstract final class Night {
   );
 }
 
-/// The circle of one prayer: its hour of the day as a small picture; ticked when prayed, crossed when missed. Around the
-/// one whose time it is, a gold ring shows how much has gone.
+/// The circle of one prayer: its hour of the day as a small picture. The ring says how it stands: green =
+/// prayed; red = missed, or its time is over and it is not ticked; gold = its time is now, and how much of it
+/// has gone; grey = still to come.
 class PrayerDot extends StatelessWidget {
-  const PrayerDot({super.key, required this.prayer, required this.value, this.lit = false, this.spent, this.size = 40});
+  const PrayerDot({super.key, required this.prayer, required this.value, this.lit = false, this.over = false, this.spent, this.size = 40});
   final Prayer prayer;
   final bool? value;
   final bool lit;
+
+  /// Its time has passed.
+  final bool over;
 
   /// 0 to 1; null when it is not its time.
   final double? spent;
@@ -47,17 +54,16 @@ class PrayerDot extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
     child: CustomPaint(
-      painter: _DotPainter(prayer, value, lit, spent),
-      child: value == null ? null : Icon(value! ? Icons.check : Icons.close, size: size * .52, color: value! ? (lit ? Night.goldLight : Night.soft) : Night.colors.danger),
+      painter: _DotPainter(prayer, value, lit, over, spent),
     ),
   );
 }
 
 class _DotPainter extends CustomPainter {
-  _DotPainter(this.p, this.value, this.lit, this.spent);
+  _DotPainter(this.p, this.value, this.lit, this.over, this.spent);
   final Prayer p;
   final bool? value;
-  final bool lit;
+  final bool lit, over;
   final double? spent;
 
   @override
@@ -65,12 +71,22 @@ class _DotPainter extends CustomPainter {
     final c = size.center(Offset.zero), r = size.width / 2 - 1.5, u = size.width / 40;
     final ring = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = lit || value == true ? 2.6 * u : 1.6 * u
+      ..strokeWidth = lit || over || value != null ? 2.6 * u : 1.6 * u
       ..strokeCap = StrokeCap.round;
+    final said = value == true ? Night.prayed : (value == false || over ? Night.missed : null);
     canvas.drawCircle(c, r, Paint()..color = const Color(0xFF14213A).withValues(alpha: lit ? .35 : 1));
-    canvas.drawCircle(c, r, ring..color = lit ? Night.gold.withValues(alpha: .3) : (value == true ? Night.muted : const Color(0xFF465672)));
-    if (lit) canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * (spent ?? 0).clamp(0.0, 1.0), false, ring..color = Night.gold);
-    if (value != null) return;
+    // a soft light in the ring's colour, strongest at the ring and gone a little way outside it
+    final light = said ?? (lit ? Night.gold : null);
+    if (light != null) {
+      final far = r * 1.36;
+      canvas.drawCircle(
+        c,
+        far,
+        Paint()..shader = RadialGradient(colors: [light.withValues(alpha: .04), light.withValues(alpha: .12), light.withValues(alpha: .42), light.withValues(alpha: 0)], stops: const [0, .45, .735, 1]).createShader(Rect.fromCircle(center: c, radius: far)),
+      );
+    }
+    canvas.drawCircle(c, r, ring..color = said ?? (lit ? Night.gold.withValues(alpha: .3) : const Color(0xFF465672)));
+    if (lit && said == null) canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, 2 * math.pi * (spent ?? 0).clamp(0.0, 1.0), false, ring..color = Night.gold);
 
     final color = switch (p) {
       Prayer.dhuhr => Night.gold,
@@ -119,8 +135,11 @@ class _DotPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DotPainter o) => o.p != p || o.value != value || o.lit != lit || o.spent != spent;
+  bool shouldRepaint(_DotPainter o) => o.p != p || o.value != value || o.lit != lit || o.over != over || o.spent != spent;
 }
+
+/// Whether [p]'s time on that day has passed at [now]: Fajr's at sunrise, the others' when the next one begins.
+bool isOver(PrayerDay day, Prayer p, DateTime now) => p != Prayer.isha && !day.times[Prayer.values[p.index + 1]]!.isAfter(now);
 
 /// How much of [p]'s time has gone at [now], 0 to 1.
 double spentOf(DateTime at, DateTime until, DateTime now) {

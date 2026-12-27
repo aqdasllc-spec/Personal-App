@@ -15,7 +15,7 @@ class _Dest {
 /// The Vault's place among the tabs.
 const vaultBranch = 3;
 
-/// The planner has this place among the branches; it is opened from Home, and the bar has the Quran there instead.
+/// The planner has this place among the branches; it is opened from Settings, and the bar has the Quran there instead.
 const plannerBranch = 2;
 
 const _dests = [
@@ -32,10 +32,10 @@ class AdaptiveShell extends ConsumerWidget {
   const AdaptiveShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
-  void _go(int i, WidgetRef ref) => i == plannerBranch ? openQuran(ref) : shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  void _go(int i, WidgetRef ref) => i == plannerBranch ? QuranButton.open(ref) : shell.goBranch(i, initialLocation: i == shell.currentIndex);
 
-  /// The planner belongs to Home.
-  int get _lit => shell.currentIndex == plannerBranch ? 0 : shell.currentIndex;
+  /// The planner belongs to Settings.
+  int get _lit => shell.currentIndex == plannerBranch ? 4 : shell.currentIndex;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -126,7 +126,7 @@ class AdaptiveShell extends ConsumerWidget {
                                   message: d.label,
                                   child: Icon(d.icon),
                                 ),
-                                selectedIcon: Icon(d.selectedIcon),
+                                selectedIcon: Tooltip(message: d.label, child: Icon(d.selectedIcon)),
                                 label: Text(
                                   d.label,
                                   textAlign: TextAlign.center,
@@ -148,7 +148,7 @@ class AdaptiveShell extends ConsumerWidget {
         return Scaffold(
           body: SafeArea(child: body),
           // while typing it would sit on the keyboard
-          floatingActionButton: MediaQuery.viewInsetsOf(context).bottom > 0 ? null : const QuranButton(),
+          floatingActionButton: MediaQuery.viewInsetsOf(context).bottom > 0 ? null : QuranButton(key: QuranButton.place),
           floatingActionButtonLocation: const QuranButtonPlace(),
           floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
           bottomNavigationBar: NavigationBar(
