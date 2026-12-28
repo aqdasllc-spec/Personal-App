@@ -34,6 +34,10 @@ enum Prayer {
 /// How a prayer reminder sounds. Those that [rings] speak or play a sound through an alarm that sounds even in silent
 /// mode and keeps going (if chosen) until "I'm up" is tapped; the rest are ordinary notifications.
 enum PrayerTone {
+  taha14('Ayah 20:14, Sudais', 'طٰہٰ ۱۴، السدیس', file: 'prayer_ayat/sudais_020014.mp3', from: 'https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/020014.mp3'),
+  baqarah43('Ayah 2:43, Yasser Al-Dosari', 'البقرہ ۴۳، یاسر الدوسری', file: 'prayer_ayat/dosari_002043.mp3', from: 'https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/002043.mp3'),
+  hayyaSalah('Hayya ala-s-salah', 'حی علی الصلاۃ', asset: 'assets/sounds/hayya_salah.mp3'), // for the adhan
+  hayyaFalah('Hayya ala-l-falah', 'حی علی الفلاح', asset: 'assets/sounds/hayya_falah.mp3'), // before the iqamah
   qanun('Qanun, maqam Hijaz', 'قانون، مقام حجاز', asset: qanunSound),
   hijazkar('Qanun, maqam Hijaz Kar', 'قانون، مقام حجاز کار', asset: 'assets/sounds/qanun_hijazkar.mp3'),
   bayati('Qanun, maqam Bayati', 'قانون، مقام بیاتی', asset: 'assets/sounds/qanun_bayati.mp3'),
@@ -50,14 +54,21 @@ enum PrayerTone {
   notification('Phone notification sound', 'نوٹیفکیشن کی آواز'),
   vibrate('Vibrate only', 'صرف وائبریشن');
 
-  const PrayerTone(this.label, this.urdu, {this.asset});
+  const PrayerTone(this.label, this.urdu, {this.asset, this.file, this.from});
   final String label, urdu;
 
   /// The app's own sound (made by tool/qanun_sound.py and tool/prayer_sounds.py); null for the others.
   final String? asset;
 
+  /// A recitation the phone fetches once, [from] the internet, into [file] (in the app's documents).
+  final String? file, from;
+
+  /// Its sound: the app's own or a recitation.
+  String? get clip => asset ?? file;
+  static PrayerTone? ofFile(String sound) => values.where((t) => t.file == sound).firstOrNull;
+
   /// Rung by the alarm (speech or a sound file) rather than shown as a notification.
-  bool get rings => asset != null || this == spoken || this == voice || this == own;
+  bool get rings => clip != null || this == spoken || this == voice || this == own;
 }
 
 /// How often a reminder's sound plays.
@@ -424,7 +435,7 @@ Reminder shortAdhan(PrayerSettings s, Prayer p, DateTime at, {required int id}) 
   return Reminder(id: id, at: at, title: r.title, body: r.body, payload: r.payload, tone: 'short');
 }
 
-/// The reminder before [p]'s iqamah ([at] is when it comes): the adhan's sound again, or the user's own words.
+/// The reminder before [p]'s iqamah ([at] is when it comes): the adhan's sound again, another one, or the user's own words.
 Reminder iqamahReminder(PrayerSettings s, Prayer p, DateTime at, {required int id, String? payload}) {
   final name = p.salahOn(at), nameUrdu = p.salahUrduOn(at);
   final same = s.secondTone == PrayerTone.same, tone = same ? s.toneOf(p) : s.secondTone;
@@ -449,7 +460,7 @@ Reminder iqamahReminder(PrayerSettings s, Prayer p, DateTime at, {required int i
 
 /// Wakes its owner for sehri: the sound of Fajr's adhan, until it is stopped.
 Reminder sehriAlarm(PrayerSettings s, DateTime at, {required int id}) {
-  final t = s.toneOf(Prayer.fajr), tone = t == PrayerTone.own || t.asset != null ? t : PrayerTone.qanun;
+  final t = s.toneOf(Prayer.fajr), tone = t == PrayerTone.own || t.clip != null ? t : PrayerTone.qanun;
   return Reminder(
     id: id,
     at: at,
@@ -462,7 +473,7 @@ Reminder sehriAlarm(PrayerSettings s, DateTime at, {required int id}) {
   );
 }
 
-String? _soundOf(PrayerTone t, String? own) => t == PrayerTone.own ? own : t.asset;
+String? _soundOf(PrayerTone t, String? own) => t == PrayerTone.own ? own : t.clip;
 
 /// Texts that speak of one prayer come only with that prayer.
 const _textFor = <String, Set<Prayer>>{

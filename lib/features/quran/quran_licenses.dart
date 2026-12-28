@@ -27,6 +27,12 @@ Collected from the open datasets github.com/fawazahmed0/quran-api and github.com
 used verbatim; in the texts about prayer only the narrated words are shown and stray marks were removed. Recitation audio comes from cdn.islamic.network (Islamic Network).
 The ayat after an unanswered "Did you pray?" are recited by Mishary Rashid Alafasy, the Urdu translation is read by
 Shamshad Ali Khan; the recordings remain the copyright of their reciters.''');
+    yield const LicenseEntryWithLineBreaks(['Sounds of prayer'], '''
+"Hayya ala-s-salah" and "Hayya ala-l-falah" are cut from the recording "Azan.ogg" by Andrewler (Wikimedia Commons),
+licensed under Creative Commons Attribution-ShareAlike 4.0 International (creativecommons.org/licenses/by-sa/4.0);
+changed: two phrases cut out, faded and made equally loud. The two clips are available under the same licence.
+The ayat as reminder sounds are recited by Abdur-Rahman As-Sudais and Yasser Al-Dosari; the phone fetches them from
+everyayah.com when they are chosen. The recordings remain the copyright of their reciters.''');
     yield const LicenseEntryWithLineBreaks(['Masjid list'], '''
 Contains information from OpenStreetMap, © OpenStreetMap contributors, made available under the Open Database License 1.0
 (openstreetmap.org/copyright, opendatacommons.org/licenses/odbl/1-0), and from Overture Maps Foundation places

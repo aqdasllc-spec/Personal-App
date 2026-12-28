@@ -242,7 +242,7 @@ void main() {
     }
     const names = {
       'api.met.no': 'MET Norway', 'nominatim.openstreetmap.org': 'Nominatim', 'overpass-api.de': 'Overpass', 'photon.komoot.io': 'Photon', 'www.openstreetmap.org': 'OpenStreetMap',
-      'cdn.islamic.network': 'Islamic Network', 'cdn.jsdelivr.net': 'jsDelivr', 'raw.githubusercontent.com': 'GitHub', 'github.com': 'GitHub', 'api.github.com': 'GitHub',
+      'cdn.islamic.network': 'Islamic Network', 'everyayah.com': 'EveryAyah', 'cdn.jsdelivr.net': 'jsDelivr', 'raw.githubusercontent.com': 'GitHub', 'github.com': 'GitHub', 'api.github.com': 'GitHub',
     };
     for (final h in hosts) {
       expect(names[h], isNotNull, reason: '$h is new: say in docs/PRIVACY.md what it gets');

@@ -4,6 +4,7 @@ import 'package:auraaq/app/router.dart';
 import 'package:auraaq/features/quran/data/namaz_texts.dart';
 import 'package:auraaq/features/quran/prayer/prayer.dart';
 import 'package:auraaq/features/quran/prayer/prayer_reminders_page.dart';
+import 'package:auraaq/features/quran/prayer/prayer_ringer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,7 +42,7 @@ Future<void> _tap(WidgetTester t, String key, String list) async {
 void main() {
   test('every instrument has its file, within the 30 seconds a reminder may ring', () {
     final withFile = [for (final x in PrayerTone.values) if (x.asset != null) x];
-    expect(withFile.length, 7);
+    expect(withFile.length, 9);
     for (final x in withFile) {
       expect(File(x.asset!).lengthSync(), greaterThan(50000), reason: x.asset);
       expect(x.rings, isTrue);
@@ -49,6 +50,51 @@ void main() {
       expect(s.toneOf(Prayer.asr), x);
       expect(adhanReminder(s, Prayer.asr, DateTime(2026, 12, 21, 16), id: 1).sound, x.asset);
     }
+  });
+
+  test('a recitation is fetched once, and kept; without internet it is not there', () async {
+    final d = await Directory.systemTemp.createTemp('ayat');
+    addTearDown(() => d.delete(recursive: true));
+    final asked = <Uri>[];
+    expect(await recitation(PrayerTone.taha14, d, (u, f) async => throw const SocketException('offline')), isFalse);
+    expect(await recitation(PrayerTone.taha14, d, (u, f) async => f.writeAsBytes(List.filled(300, 1))), isFalse, reason: 'an error page is no recitation');
+    Future<void> net(Uri u, File f) async {
+      asked.add(u);
+      await f.writeAsBytes(List.filled(30000, 1));
+    }
+
+    expect(await recitation(PrayerTone.taha14, d, net), isTrue);
+    expect(await recitation(PrayerTone.taha14, d, net), isTrue);
+    expect(asked.single.path, endsWith('/020014.mp3'));
+    for (final x in [PrayerTone.taha14, PrayerTone.baqarah43]) {
+      final s = PrayerSettings.decode(PrayerSettings(lat: 1, lng: 1, alerts: const {Prayer.asr}, secondTone: x).encode())!;
+      expect(iqamahReminder(s, Prayer.asr, DateTime(2026, 12, 21, 16), id: 1).sound, x.file);
+      expect((x.rings, PrayerTone.ofFile(x.file!)), (true, x));
+    }
+  });
+
+  testWidgets('the reminder before the iqamah has its own sound', (t) async {
+    final env = await _open(t);
+    await _tap(t, 'reminders-open', 'prayer-page');
+    await _tap(t, 'open-adhan-on', 'prayer-reminders');
+    await t.tap(find.byKey(const Key('adhan-sound')));
+    await io(t);
+    expect(find.byKey(const Key('sound-hayyaSalah')), findsOneWidget);
+    expect(find.byKey(const Key('sound-hayyaFalah')), findsNothing);
+    await _tap(t, 'sound-taha14', 'sound-sheet');
+    await t.pageBack();
+    await io(t);
+    await _tap(t, 'prayer-second', 'prayer-reminders');
+    await _tap(t, 'open-prayer-second', 'prayer-reminders');
+    expect(t.widget<Text>(find.byKey(const Key('second-sound-name'))).data, 'Same as at the adhan');
+    await _tap(t, 'second-sound', 'reminder-page');
+    expect(find.byKey(const Key('sound-hayyaSalah')), findsNothing);
+    expect(find.byKey(const Key('sound-baqarah43')), findsOneWidget);
+    await _tap(t, 'sound-hayyaFalah', 'sound-sheet');
+    expect(t.widget<Text>(find.byKey(const Key('second-sound-name'))).data, 'Hayya ala-l-falah');
+    final saved = PrayerSettings.decode((await t.runAsync<String?>(() => env.store.state('prayer_settings')))!)!;
+    expect((saved.toneOf(Prayer.isha), saved.secondTone), (PrayerTone.taha14, PrayerTone.hayyaFalah));
+    await close(t);
   });
 
   test('every text has its source and all three languages; both kinds are there', () {

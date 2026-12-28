@@ -11,7 +11,9 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../planner/domain/reminders.dart';
+import '../application/quran_downloads.dart';
 import 'mp3.dart';
+import 'prayer.dart';
 import 'wav.dart';
 
 /// Words in Urdu (Arabic) script need an Urdu voice.
@@ -132,15 +134,30 @@ bool mayCancel(DateTime at, DateTime now) =>
 /// The id the "Try it" alarm uses.
 const prayerTestAlarmId = prayerNotificationIds + 0xfff1;
 
+/// Whether [t]'s recitation is on the phone, fetching it if it is not.
+Future<bool> recitation(PrayerTone t, Directory docs, FileFetcher fetch) async {
+  final f = File('${docs.path}/${t.file}');
+  bool good() => f.existsSync() && f.lengthSync() > 20000;
+  if (good()) return true;
+  try {
+    await f.parent.create(recursive: true);
+    await fetch(Uri.parse(t.from!), f).timeout(const Duration(seconds: 20));
+  } catch (e) {
+    debugPrint('${t.label} could not be fetched: $e');
+  }
+  return good();
+}
+
 /// Folder (in the app's documents) for the speech files.
 const _voiceDir = 'prayer_voice';
 
 /// Rings through the `alarm` plugin (Android alarm clock + a foreground service that plays the sound).
 class AlarmRinger implements PrayerRinger {
-  AlarmRinger({SpeechMaker? speech, Future<Directory> Function()? documents})
+  AlarmRinger({SpeechMaker? speech, Future<Directory> Function()? documents, this._fetch = httpFetch})
     : _speech = speech ?? TtsSpeechMaker(),
       _documents = documents ?? getApplicationDocumentsDirectory;
   final SpeechMaker _speech;
+  final FileFetcher _fetch;
   final Future<Directory> Function() _documents;
   Future<bool>? _ready;
   Future<RingResult> _queue = Future.value(const RingResult());
@@ -187,7 +204,17 @@ class AlarmRinger implements PrayerRinger {
   /// mention, if any.
   Future<(String?, String?)> _audioFor(Reminder r, Directory docs) async {
     final sound = r.sound;
-    if (sound != null) {
+    final ayah = sound == null ? null : PrayerTone.ofFile(sound);
+    if (ayah != null && !await recitation(ayah, docs, _fetch)) {
+      // until it can be fetched, the qanun
+      final (instead, _) = await _file(qanunSound, r, docs);
+      return (instead, 'The recitation is not on the phone yet, so the qanun plays instead. Open this page once with internet.');
+    }
+    if (sound != null) return _file(sound, r, docs);
+    return _spoken(r, docs);
+  }
+
+  Future<(String?, String?)> _file(String sound, Reminder r, Directory docs) async {
       final own = File('${docs.path}/$sound'), ours = sound.startsWith('assets/'); // comes with the app
       if (ours || await own.exists()) {
         if (r.insistent || r.times < 2) return (sound, null);
@@ -195,7 +222,9 @@ class AlarmRinger implements PrayerRinger {
         return (twice ?? sound, twice == null ? 'Only MP3 and WAV files can ring twice, so your sound plays once. Choose “Until I stop it”, or an MP3 file.' : null);
       }
       return (null, 'Your sound file is missing; the phone\'s alarm sound is used instead. Choose it again.');
-    }
+  }
+
+  Future<(String?, String?)> _spoken(Reminder r, Directory docs) async {
     final words = r.speech;
     if (words == null || words.trim().isEmpty) return (null, null);
     final times = r.insistent ? 1 : r.times;

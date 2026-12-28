@@ -5,6 +5,7 @@ Shown to users under "What's new" when they update. One `## version` per release
 ## 1.13.0
 
 - Masjid: a prayer is marked only after 10 minutes within 20 m of the masjid. Lunch next door no longer counts; if your phone is not sure, it asks once when you leave and remembers
+- New sounds (Prayer times, Reminders): Quran 20:14 by Sudais and 2:43 by Yasser Al-Dosari; Hayya ala-s-salah for the adhan and Hayya ala-l-falah for the iqamah. The reminder before the iqamah now has its own sound
 - Once a prayer is done, your phone stops looking for a masjid until the next one
 
 ## 1.12.0
