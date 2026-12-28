@@ -2,6 +2,11 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.13.0
+
+- Masjid: a prayer is marked only after 10 minutes within 20 m of the masjid. Lunch next door no longer counts; if your phone is not sure, it asks once when you leave and remembers
+- Once a prayer is done, your phone stops looking for a masjid until the next one
+
 ## 1.12.0
 
 - Ramadan timetable (Prayer times, Ramadan): sehri and iftar for every day on one page, in English or Urdu. Send it to your family as a picture

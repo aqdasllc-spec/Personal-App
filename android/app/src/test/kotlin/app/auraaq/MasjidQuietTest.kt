@@ -73,7 +73,7 @@ class MasjidQuietTest {
     /** The visit that is over took [minutes], and ended [ago] minutes ago. */
     private fun visited(minutes: Int, ago: Int) = visits().let { a ->
         val out = System.currentTimeMillis() - ago * 60_000L
-        a.getJSONObject(a.length() - 1).put("in", out - minutes * 60_000L).put("out", out)
+        a.getJSONObject(a.length() - 1).put("in", out - minutes * 60_000L).put("out", out).put("near", minutes * 60_000L)
         prefs.edit().putString("visits", a.toString()).commit()
     }
 
@@ -138,13 +138,14 @@ class MasjidQuietTest {
         prefs.edit().remove("marked").remove("there").putString("windows", "[[$w,${w + 3600_000}]]").commit()
     }
     private var what = ""
+    private var asrFor = false
 
     @Test fun `a prayer at the masjid counts as prayed, passing by does not`() {
         asr(-10)
         look(31.5202)
         MasjidQuiet.markPrayed(c)
         assertEquals("only just come", null, PrayerWidget.marked(c, what))
-        val inside = visits().also { it.getJSONObject(0).put("in", System.currentTimeMillis() - 6 * 60_000) }
+        val inside = visits().also { it.getJSONObject(0).put("in", System.currentTimeMillis() - 11 * 60_000).put("of", what).put("near", 11 * 60_000L) }
         prefs.edit().putString("visits", inside.toString()).commit()
         MasjidQuiet.markPrayed(c)
         assertEquals(true, PrayerWidget.marked(c, what))
@@ -159,29 +160,90 @@ class MasjidQuietTest {
         asr(-10)
         PrayerWidget.answer(c, "prayed", what, 0)
         look(31.5202)
-        prefs.edit().putString("visits", visits().also { it.getJSONObject(0).put("in", System.currentTimeMillis() - 6 * 60_000) }.toString()).commit()
+        prefs.edit().putString("visits", visits().also { it.getJSONObject(0).put("in", System.currentTimeMillis() - 11 * 60_000).put("of", what).put("near", 11 * 60_000L) }.toString()).commit()
         MasjidQuiet.markPrayed(c)
         MasjidQuiet.notHere(c)
         assertEquals(listOf("prayed|$what", "masjid|$what", "elsewhere|$what"), PrayerWidget.take(c))
         assertEquals(true, PrayerWidget.marked(c, what))
     }
 
-    @Test fun `time at the masjid before the adhan is not the prayer, and the message on leaving says it`() {
-        asr(-3)
-        look(31.5202)
-        prefs.edit().putString("visits", visits().also { it.getJSONObject(0).put("in", System.currentTimeMillis() - 30 * 60_000) }.toString()).commit()
-        MasjidQuiet.markPrayed(c)
-        assertEquals(null, PrayerWidget.marked(c, what))
-        asr(-10)
-        look(31.525)
+    /** [minutes] of looks, one in 15 seconds, at [lat]. */
+    private fun sit(lat: Double, minutes: Double) = repeat((minutes * 4).toInt()) { walk = walk!! + 15; MasjidQuiet.fix(c, at(lat)) }
+
+    @Test fun `ten minutes within twenty metres are the prayer, then it stops looking once the masjid is left`() {
+        asr(-5)
+        settle(31.52005)
+        sit(31.52005, 8.0)
+        assertEquals("not yet ten", null, PrayerWidget.marked(c, what))
+        sit(31.52005, 2.5)
         assertEquals(true, PrayerWidget.marked(c, what))
+        repeat(4) { walk = walk!! + 5; MasjidQuiet.fix(c, at(31.525)) }
+        assertEquals("You have left A", title(leftNote))
         assertEquals(true, leftNote.extras.getString("android.text")!!.contains("Asr is marked as prayed"))
+        assertEquals(0, leftNote.actions?.size ?: 0)
+        walk = walk!! + 11 * 60
+        call("finish")
+        assertEquals(null, MasjidQuiet.pace(c))
+    }
+
+    @Test fun `time in the masjid before the adhan is not the prayer`() {
+        asr(8)
+        settle(31.52005)
+        sit(31.52005, 15.0)
+        assertEquals(null, PrayerWidget.marked(c, what))
+        sit(31.52005, 6.0)
+        assertEquals(true, PrayerWidget.marked(c, what))
+    }
+
+    @Test fun `lunch next to the masjid is not a prayer, and after one no the phone stays loud there`() {
+        asr(-5)
+        settle(31.5204) // 44 m
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+        sit(31.5204, 25.0)
+        assertEquals(null, PrayerWidget.marked(c, what))
+        repeat(4) { walk = walk!! + 5; MasjidQuiet.fix(c, at(31.525)) }
+        assertEquals(true, leftNote.extras.getString("android.text")!!.contains("Did you pray there?"))
+        assertEquals(listOf("Yes, prayed", "No"), leftNote.actions.map { it.title.toString() })
+        MasjidQuiet.prayedThere(c, visits().getJSONObject(0).getLong("in"), false)
+        assertEquals(null, PrayerWidget.marked(c, what))
+        assertEquals(0, visits().length())
+        call("finish")
+        assertEquals("the masjid is still looked for", 0L, prefs.getLong("done", 0))
+        sit(31.5204, 5.0)
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+        sit(31.52005, 2.0) // the masjid itself
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+    }
+
+    @Test fun `a large masjid - after one yes it counts by itself where I sit`() {
+        asr(-5)
+        settle(31.5204)
+        sit(31.5204, 12.0)
+        repeat(4) { walk = walk!! + 5; MasjidQuiet.fix(c, at(31.525)) }
+        MasjidQuiet.prayedThere(c, visits().getJSONObject(0).getLong("in"), true)
+        assertEquals(true, PrayerWidget.marked(c, what))
+        assertEquals(listOf("prayed|$what", "masjid|$what"), PrayerWidget.take(c))
+        val spots = prefs.getString("spots", "")!!
+        asr(-5)
+        prefs.edit().putString("spots", spots).putString("visits", "[]").commit()
+        put("track", MasjidTrack())
+        settle(31.52045)
+        sit(31.52045, 10.5)
+        assertEquals(true, PrayerWidget.marked(c, what))
+    }
+
+    @Test fun `a prayer that its owner ticked is not looked for any more`() {
+        asr(-5)
+        assertEquals(true, MasjidQuiet.pace(c) != null)
+        PrayerWidget.answer(c, "prayed", what, 0)
+        call("finish")
+        assertEquals(null, MasjidQuiet.pace(c))
     }
 
     @Test fun `I am not at a masjid opens the prayer again, and an answer Missed is never changed`() {
         asr(-10)
         look(31.5202)
-        prefs.edit().putString("visits", visits().also { it.getJSONObject(0).put("in", System.currentTimeMillis() - 6 * 60_000) }.toString()).commit()
+        prefs.edit().putString("visits", visits().also { it.getJSONObject(0).put("in", System.currentTimeMillis() - 11 * 60_000).put("of", what).put("near", 11 * 60_000L) }.toString()).commit()
         MasjidQuiet.markPrayed(c)
         assertEquals(true, PrayerWidget.marked(c, what))
         MasjidQuiet.notHere(c)
@@ -568,6 +630,7 @@ class MasjidQuietTest {
         val begin = byHand()
         MasjidQuiet.senses = { true }
         prefs.edit().putString("at", "31.52,74.36").putInt("listOf", 0).putString("windows", "[[${begin - (begins * 1000).toLong()},${begin + 7200_000},0,${begin - (begins * 1000).toLong() + 25 * 60_000}]]").commit()
+        if (asrFor) asr(-1)
         val e = doubleArrayOf(0.0, 0.0)
         var quiet: Double? = null
         var t = rng.nextDouble() * 12
@@ -623,6 +686,23 @@ class MasjidQuietTest {
         assertEquals(emptyList<Double>(), all.filter { it.back!! < it.up }.map { it.back })
         assertEquals(true, quiet[30] < 45 && quiet[53] < 110)
         assertEquals(true, back[30] < 45 && back[53] < 75)
+    }
+
+    @Test fun `with a drifting GPS - prayers in the masjid count, lunches next door do not`() {
+        val rng = java.util.Random(11)
+        fun marks(metres: Double, pin: Double, times: Int) = (1..times).count {
+            asrFor = true
+            val a = rng.nextDouble() * 6.28
+            val o = listOf(rng.nextGaussian() * pin, rng.nextGaussian() * pin)
+            go(rng, 1500.0, 60.0) { t -> val d = maxOf(metres, 260 - 1.3 * t); listOf(o[0] + d * Math.cos(a), o[1] + d * Math.sin(a), 1.0, if (d > metres) 1.0 else 0.0) }
+            PrayerWidget.marked(c, what) == true
+        }.also { asrFor = false }
+        val inside = marks(6.0, 5.0, 40)
+        val lunch = marks(45.0, 0.0, 40)
+        val close = marks(32.0, 0.0, 40)
+        println("NEAR inside $inside of 40, 32 m $close, 45 m $lunch")
+        assertEquals(true, inside >= 34)
+        assertEquals(true, lunch == 0 && close <= 4)
     }
 
     @Test fun `a red light, driving past and walking past at some distance are not visits`() {

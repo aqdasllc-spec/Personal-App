@@ -306,7 +306,15 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
                 padding: const EdgeInsets.fromLTRB(Space.s16, Space.s8, Space.s8, Space.s8),
                 child: Row(
                   children: [
-                    Expanded(child: Text('How near', style: t.titleSmall?.copyWith(fontSize: 15))),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Go quiet within', style: t.titleSmall?.copyWith(fontSize: 15)),
+                          Text('A prayer counts only within 20 m, for 10 minutes', style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted)),
+                        ],
+                      ),
+                    ),
                     DropdownButton<int>(
                       key: const Key('masjid-radius'),
                       value: s.radius,
