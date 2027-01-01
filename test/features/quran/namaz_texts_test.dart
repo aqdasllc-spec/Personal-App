@@ -35,7 +35,9 @@ Future<void> _tap(WidgetTester t, String key, String list) async {
   if (f.evaluate().isEmpty) await t.scrollUntilVisible(f, 150, scrollable: find.descendant(of: find.byKey(Key(list)), matching: find.byType(Scrollable)).first);
   await t.ensureVisible(f);
   await io(t, rounds: 2);
-  await t.tap(f);
+  // a card with a long ayah (on Fridays) can be taller than the screen: then its top is tapped
+  final tall = t.getSize(f).height > t.view.physicalSize.height / 2;
+  tall ? await t.tapAt(t.getTopLeft(f) + const Offset(40, 40)) : await t.tap(f);
   await io(t);
 }
 

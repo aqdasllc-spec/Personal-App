@@ -371,6 +371,9 @@ void main() {
       await t.pageBack();
       await wait(t, 6);
       expect(t.widget<Text>(find.byKey(const Key('prayer-time-isha'))).data, isNot(before));
+      // back to the top, where the small compass is (how far it was scrolled depends on the day's ayah)
+      await t.drag(find.byKey(const Key('prayer-page')), const Offset(0, 3000));
+      await wait(t, 3);
 
       await t.tap(find.byKey(const Key('qibla-open')));
       await wait(t, 6);
