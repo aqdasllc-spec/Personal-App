@@ -124,6 +124,10 @@ void backAgain(WidgetTester t) {
 
 /// To the top of the vault, where the counts are.
 Future<void> toTop(WidgetTester t) async {
+  // a slow computer may still be saving
+  for (var i = 0; i < 40 && find.byKey(const Key('vault-list')).evaluate().isEmpty; i++) {
+    await io(t);
+  }
   await t.drag(find.byKey(const Key('vault-list')), const Offset(0, 4000));
   await io(t);
 }

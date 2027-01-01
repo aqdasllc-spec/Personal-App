@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -23,7 +25,7 @@ class _PrivacyPageState extends State<PrivacyPage> {
         title: 'Privacy',
         listKey: const Key('privacy-page'),
         children: [
-          for (final l in (x.data ?? '').split('\n').skip(1))
+          for (final l in const LineSplitter().convert(x.data ?? '').skip(1))
             if (l.startsWith('## '))
               Padding(padding: const EdgeInsets.only(top: Space.s16, bottom: Space.s4), child: Semantics(header: true, child: Text(l.substring(3), style: t.titleMedium)))
             else if (l.startsWith('- '))
