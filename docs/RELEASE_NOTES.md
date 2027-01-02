@@ -2,6 +2,12 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.15.0
+
+- Ramadan in Saudi Arabia: Isha is two hours after Maghrib, as in the Umm al-Qura calendar, so the adhan no longer comes half an hour early
+- Choose the day of the first fast, and 29 or 30 fasts, when the moon is seen (Prayer times, Ramadan)
+- Your phone stays quiet through taraweeh until you leave the masjid
+
 ## 1.14.0
 
 - Quiet at the masjid is new: within 50 m your phone looks every second, within 20 m it goes quiet, and when you walk out of the 20 m the sound is back. It remembers where you prayed, so the next time it is quicker still. Drifting GPS inside the building no longer brings the sound back

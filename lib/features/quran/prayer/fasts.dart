@@ -90,7 +90,7 @@ typedef RamadanNow = ({DateTime day, int number, bool sehri, DateTime until, Dat
 RamadanNow? ramadanNow(PrayerSettings s, DateTime now) {
   if (!s.hasLocation) return null;
   for (var i = 0; i < 2; i++) {
-    final d = DateTime(now.year, now.month, now.day + i), h = hijriDate(d, s.hijriOffset);
+    final d = DateTime(now.year, now.month, now.day + i), h = hijriDate(d, s.hijri);
     if (h.month != 9) continue;
     final t = prayerDay(s, d).times, fajr = t[Prayer.fajr]!, maghrib = t[Prayer.maghrib]!;
     if (!now.isBefore(maghrib)) continue; // today's fast is over: tomorrow's

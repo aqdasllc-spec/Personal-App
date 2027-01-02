@@ -30,6 +30,58 @@ void main() {
     expect(ramadanDays(DateTime(2026, 12, 26), -1).first, DateTime(2027, 2, 9));
   });
 
+  test('every day of Ramadan, in Riyadh and in Sialkot', () {
+    // in Riyadh as another calculator has them, in Riyadh's time
+    const other = {'2-8': ['05:12', '17:43', '19:43'], '2-28': ['04:59', '17:55', '19:55']};
+    const saudi = PrayerSettings(lat: 24.7136, lng: 46.6753, method: PrayerMethod.ummAlQura, sehri: true, alerts: {...Prayer.values});
+    const sialkot = PrayerSettings(lat: 32.4927, lng: 74.5313, sehri: true, hijriOffset: -1, alerts: {...Prayer.values});
+    for (final s in const [saudi, sialkot]) {
+      final l = ramadanDays(DateTime(2027, 1, 2), s.hijri);
+      expect(l.first, DateTime(2027, 2, s == saudi ? 8 : 9));
+      for (final (i, d) in l.indexed) {
+        final t = prayerDay(s, d).times, fajr = t[Prayer.fajr]!, maghrib = t[Prayer.maghrib]!;
+        final fast = maghrib.difference(fajr).inMinutes, isha = t[Prayer.isha]!.difference(maghrib).inMinutes;
+        expect(fast, inInclusiveRange(11 * 60, 14 * 60), reason: '$d');
+        if (s == saudi) expect(isha, 120, reason: '$d');
+        if (s != saudi) expect(isha, inInclusiveRange(70, 95), reason: '$d');
+        if (other['${d.month}-${d.day}'] case final o? when s == saudi) {
+          String at(DateTime x) => x.toUtc().add(const Duration(hours: 3)).toIso8601String().substring(11, 16);
+          int min(String x) => int.parse(x.substring(0, 2)) * 60 + int.parse(x.substring(3));
+          for (final (n, x) in [fajr, maghrib, t[Prayer.isha]!].indexed) {
+            expect((min(at(x)) - min(o[n])).abs(), lessThanOrEqualTo(1), reason: '$d ${at(x)} ${o[n]}');
+          }
+        }
+        // the alarm for sehri, then the five adhans: each once
+        final rings = prayerAlarms(s, fajr.subtract(const Duration(hours: 1)), days: 2).where((r) => !r.at.isAfter(t[Prayer.isha]!));
+        expect(rings.map((r) => r.payload), ['prayer-again:sehri', for (final p in Prayer.values) if (p.isPrayer) 'prayer:${p.name}']);
+        final noon = ramadanNow(s, fajr.add(const Duration(hours: 1)))!;
+        expect((noon.number, noon.until), (i + 1, maghrib));
+      }
+    }
+    // the evening before the first fast and Eid itself: an hour and a half again
+    for (final d in [DateTime(2027, 2, 7), DateTime(2027, 3, 9)]) {
+      final t = prayerDay(saudi, d).times;
+      expect(t[Prayer.isha]!.difference(t[Prayer.maghrib]!).inMinutes, 90);
+    }
+  });
+
+  test('the moon gives 30 fasts where the calendar has 29, and the other way round', () {
+    expect(days, hasLength(29));
+    final more = PrayerSettings.decode(riyadh.copyWith(ramadanLength: (year: 1448, days: 30)).encode())!;
+    final l = ramadanDays(days[3], more.hijri), last = DateTime(2027, 3, 9);
+    expect((l.first, l.length, l.last), (first, 30, last));
+    expect(ramadanNow(more, DateTime(2027, 3, 9, 12))!.number, 30);
+    expect(hijriDate(DateTime(2027, 3, 10), more.hijri), (day: 1, month: 10, year: 1448));
+    expect(hijriDate(DateTime(2027, 3, 9), riyadh.hijri), (day: 1, month: 10, year: 1448));
+    expect(hijriDate(DateTime(2027, 4, 20), more.hijri), hijriDate(DateTime(2027, 4, 20), 0), reason: 'Shawwal makes up for it');
+    final y = List.generate(8, (i) => 1448 + i).firstWhere((y) => ramadanDays(DateTime(2027 + y - 1448, 1, 1), 0).length == 30);
+    final full = ramadanDays(DateTime(2027 + y - 1448, 1, 1), 0), less = riyadh.copyWith(hijriOffset: -1, ramadanLength: (year: hijriDate(full.first, 0).year, days: 29));
+    expect(ramadanDays(full.first, less.hijri), hasLength(29));
+    for (final o in [-2, -1, 0, 1, 2]) {
+      expect(ramadanDays(DateTime(2027, 1, 2), riyadh.copyWith(hijriOffset: o).hijri).first, DateTime(2027, 2, 8 - o));
+    }
+  });
+
   test('counts to the end of sehri, then to iftar, from the evening before the first fast to the last iftar', () {
     final eve = DateTime(first.year, first.month, first.day - 1), last = days.last;
     expect(ramadanNow(riyadh, at(eve, Prayer.maghrib).subtract(min)), isNull);
@@ -153,6 +205,13 @@ void main() {
       await tap('sehri-on');
       await tap('sehri-60');
       expect((c.read(prayerSettingsProvider).sehri, c.read(prayerSettingsProvider).sehriBefore), (true, 60));
+      await t.scrollUntilVisible(find.byKey(const Key('fasts-30')), 200, scrollable: find.byType(Scrollable).first);
+      await tap('first-fast--1');
+      expect(c.read(prayerSettingsProvider).hijriOffset, -1);
+      await tap('first-fast-0');
+      await tap('fasts-30');
+      expect(c.read(prayerSettingsProvider).ramadanLength, (year: 1448, days: 30));
+      expect(find.textContaining('Mar 10'), findsOneWidget, reason: 'Eid after 30 fasts');
       await close(t);
     });
 
@@ -164,9 +223,13 @@ void main() {
       await t.tap(find.byKey(const Key('home-fasting')).first);
       await io(t, rounds: 2);
       expect(c.read(fastLogProvider).on(DateTime(2027, 2, 14)), isTrue);
+      now = DateTime(2027, 3, 8, 22);
+      await t.pump(const Duration(seconds: 31));
+      expect(find.byKey(const Key('home-eid')), findsNWidgets(2), reason: 'after the 29th fast the moon decides');
       now = DateTime(2026, 12, 26, 12);
       await t.pump(const Duration(seconds: 31));
       expect(find.byKey(const Key('home-ramadan')), findsNothing);
+      expect(find.byKey(const Key('home-eid')), findsNothing);
       await close(t);
     });
 

@@ -7,7 +7,6 @@ import '../presentation/quran_style.dart';
 import 'countdown.dart';
 import 'fasts.dart';
 import 'islamic.dart';
-import 'islamic_dates_page.dart';
 import 'night.dart';
 import 'prayer.dart';
 import 'prayer_providers.dart';
@@ -45,11 +44,11 @@ class _RamadanPageState extends ConsumerState<RamadanPage> {
   Widget build(BuildContext context) {
     final s = ref.watch(prayerSettingsProvider), log = ref.watch(fastLogProvider);
     final now = (widget.now ?? DateTime.now)(), today = DateTime(now.year, now.month, now.day);
-    final t = Theme.of(context).textTheme, c = context.colors, ml = MaterialLocalizations.of(context);
-    final r = ramadanNow(s, now), days = ramadanDays(now, s.hijriOffset);
+    final t = Theme.of(context).textTheme, c = context.colors;
+    final r = ramadanNow(s, now), days = ramadanDays(now, s.hijri);
     // the month of the fasts: this Ramadan, or in the month after it the one that just ended; none long before the next
-    final h = hijriDate(now, s.hijriOffset);
-    final month = h.month == 10 ? ramadanDays(DateTime(now.year, now.month, now.day - h.day), s.hijriOffset) : (h.month == 9 ? days : const <DateTime>[]);
+    final h = hijriDate(now, s.hijri);
+    final month = h.month == 10 ? ramadanDays(DateTime(now.year, now.month, now.day - h.day), s.hijri) : (h.month == 9 ? days : const <DateTime>[]);
     final fasted = month.where((d) => log.on(d) == true).length;
     final small = t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted);
     return PrayerScaffold(
@@ -59,7 +58,7 @@ class _RamadanPageState extends ConsumerState<RamadanPage> {
         Container(
           decoration: Night.box,
           padding: const EdgeInsets.all(20),
-          child: r == null ? _wait(context, days, today) : _clock(context, r),
+          child: r == null ? _wait(context, days, today, sure: s.ramadanLength?.year == hijriDate(days.first, s.hijri).year) : _clock(context, r),
         ),
         const SizedBox(height: Space.s16),
         Group(
@@ -139,30 +138,46 @@ class _RamadanPageState extends ConsumerState<RamadanPage> {
             ),
           ],
         ),
-        Group(
-          children: [
-            LinkRow(
-              key: const Key('ramadan-moon'),
-              icon: Icons.nightlight_outlined,
-              title: 'Moon sighting',
-              subtitle: 'Today is ${hijriEnglish(now, s.hijriOffset)}. Change it if Ramadan starts on another day where you are.',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => IslamicDatesPage(now: widget.now))),
-            ),
-          ],
-        ),
-        if (r == null) Text('By the Hijri calendar: ${ml.formatMediumDate(days.first)} to ${ml.formatMediumDate(days.last)}.', style: small),
+        _moon(context, s, now, month.isEmpty ? days : month),
       ],
     );
   }
 
-  Widget _wait(BuildContext context, List<DateTime> days, DateTime today) {
+  /// The two things only the moon decides: the day of the first fast, and whether there are 29 or 30.
+  Widget _moon(BuildContext context, PrayerSettings s, DateTime now, List<DateTime> days) {
+    final ml = MaterialLocalizations.of(context), t = Theme.of(context).textTheme;
+    final year = hijriDate(days.first, s.hijri).year, eid = DateTime(days.last.year, days.last.month, days.last.day + 1);
+    void set(PrayerSettings v) => ref.read(prayerSettingsProvider.notifier).set(v);
+    PrayerSettings cur() => ref.read(prayerSettingsProvider);
+    Widget row(String title, Widget cells) => Padding(
+      padding: const EdgeInsets.fromLTRB(Space.s16, Space.s12, Space.s16, Space.s12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(title, style: t.titleSmall?.copyWith(fontSize: 15)), const SizedBox(height: Space.s8), cells]),
+    );
+    return Group(
+      title: 'When the moon is seen',
+      children: [
+        row('First fast', CellRow<int>(
+          cells: [for (final o in const [1, 0, -1, -2]) ('first-fast-$o', o, ml.formatShortMonthDay(DateTime(days.first.year, days.first.month, days.first.day + s.hijriOffset - o)))],
+          chosen: {s.hijriOffset},
+          onTap: (o) => set(cur().copyWith(hijriOffset: o)),
+        )),
+        row('Eid al-Fitr: ${ml.formatMediumDate(eid)}', CellRow<int>(
+          cells: const [('fasts-29', 29, '29 fasts'), ('fasts-30', 30, '30 fasts')],
+          chosen: {days.length},
+          onTap: (n) => set(cur().copyWith(ramadanLength: (year: year, days: n))),
+        )),
+      ],
+    );
+  }
+
+  Widget _wait(BuildContext context, List<DateTime> days, DateTime today, {required bool sure}) {
     final left = DateTime.utc(days.first.year, days.first.month, days.first.day).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
     final over = left <= 0; // the evening after the last iftar
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(over ? 'The last fast is done' : 'Ramadan begins ${left == 1 ? 'tomorrow' : 'in'}', style: prayerText(17, Night.muted, weight: FontWeight.w600)),
-        if (over) Text('Eid Mubarak', style: prayerText(38, Night.text, weight: FontWeight.w700)) else if (left > 1) Text('$left days', key: const Key('ramadan-wait'), style: prayerText(44, Night.text, weight: FontWeight.w700)),
+        if (over && !sure && days.length == 29) Text('Eid tomorrow, if the moon is seen', style: prayerText(26, Night.text, weight: FontWeight.w700)) else if (over) Text('Eid Mubarak', style: prayerText(38, Night.text, weight: FontWeight.w700)) else if (left > 1) Text('$left days', key: const Key('ramadan-wait'), style: prayerText(44, Night.text, weight: FontWeight.w700)),
         Text('رمضان المبارک', textDirection: TextDirection.rtl, style: urduText(16, color: Night.goldLight).copyWith(height: 2)),
       ],
     );
@@ -246,7 +261,26 @@ class RamadanLine extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(prayerSettingsProvider), r = ramadanNow(s, now);
-    if (r == null) return const SizedBox.shrink();
+    if (r == null) {
+      // the evening after the 29th fast: Eid, or one more
+      final d = DateTime(now.year, now.month, now.day), h = hijriDate(d, s.hijri);
+      if (!s.hasLocation || h.month != 9 || h.day != 29) return const SizedBox.shrink();
+      return InkWell(
+        key: const Key('home-eid'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => RamadanPage(now: clock))),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              const Icon(Icons.nightlight_outlined, size: 20, color: Night.goldLight),
+              const SizedBox(width: Space.s8),
+              Expanded(child: Text(urdu ? 'چاند نظر آیا تو کل عید ہے' : 'Eid tomorrow, if the moon is seen', style: urdu ? urduText(13, color: Night.goldLight, weight: FontWeight.w600).copyWith(height: 1.9) : prayerText(15, Night.goldLight, weight: FontWeight.w600))),
+            ],
+          ),
+        ),
+      );
+    }
     final today = DateTime(now.year, now.month, now.day), fasting = ref.watch(fastLogProvider).on(today) == true;
     final left = leftText(r.until.difference(now), urdu);
     TextStyle style(double size, Color color, [FontWeight w = FontWeight.w500]) => urdu ? urduText(size - 2, color: color, weight: w).copyWith(height: 1.9) : prayerText(size, color, weight: w);
@@ -276,7 +310,7 @@ class RamadanLine extends ConsumerWidget {
           ),
         ),
         // the fast of the day it is, from Fajr on
-        if (hijriDate(today, s.hijriOffset).month == 9 && !now.isBefore(prayerDay(s, today).times[Prayer.fajr]!))
+        if (hijriDate(today, s.hijri).month == 9 && !now.isBefore(prayerDay(s, today).times[Prayer.fajr]!))
           TextButton.icon(
             key: const Key('home-fasting'),
             style: TextButton.styleFrom(foregroundColor: fasting ? Night.gold : Night.soft, minimumSize: const Size(48, 48)),
@@ -294,7 +328,7 @@ String ramadanSummary(BuildContext context, PrayerSettings s, DateTime now, Fast
   final r = ramadanNow(s, now);
   final owed = log.owed == 0 ? '' : ' · ${log.owed} to make up';
   if (r != null) return 'Day ${r.number} · ${r.sehri ? 'Sehri ends ${hm(context, r.fajr)}' : 'Iftar ${hm(context, r.maghrib)}'}$owed';
-  final d = ramadanDays(now, s.hijriOffset).first;
+  final d = ramadanDays(now, s.hijri).first;
   final left = DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
   return '${left <= 0 ? 'The last fast is done' : 'Begins ${inDays(left)}'}$owed';
 }

@@ -46,20 +46,20 @@ class _MoonPageState extends ConsumerState<MoonPage> {
   (int, double, double)? _for;
   List<_Coming> _coming = const [];
 
-  int get _offset => ref.read(prayerSettingsProvider).hijriOffset;
+  int get _offset => ref.read(prayerSettingsProvider).hijri;
   static DateTime _evening(DateTime d) => DateTime(d.year, d.month, d.day, 20);
 
   /// The next twelve months: the evening of the 29th before each, and the first evening the crescent is seen.
   void _work(PrayerSettings s) {
-    final key = (s.hijriOffset, s.lat ?? 0, s.lng ?? 0);
+    final key = (s.hijri, s.lat ?? 0, s.lng ?? 0);
     if (_for == key) return;
-    if (_for != null && _for!.$1 != s.hijriOffset) _month = MoonMonth.of(_today, s.hijriOffset);
+    if (_for != null && _for!.$1 != s.hijri) _month = MoonMonth.of(_today, s.hijri);
     _for = key;
-    var m = MoonMonth.of(_today, s.hijriOffset);
+    var m = MoonMonth.of(_today, s.hijri);
     final list = <_Coming>[];
     for (var i = 0; i < 12; i++) {
       final evenings = [for (var n = 29; n < 33; n++) crescentOn(m.day(n), s.lat!, s.lng!)];
-      m = m.next(s.hijriOffset);
+      m = m.next(s.hijri);
       list.add((month: m, on29: evenings.first, seen: evenings.where((e) => e?.seen == Crescent.easy || e?.seen == Crescent.maybe).firstOrNull));
     }
     _coming = list;
@@ -95,7 +95,7 @@ class _MoonPageState extends ConsumerState<MoonPage> {
 
   Widget _hero(PrayerSettings s, bool south) {
     final ml = MaterialLocalizations.of(context), d = _picked ?? _today, at = _picked == null ? _now : _evening(d);
-    final age = moonAge(at), full = nextMoon(at, 180), young = nextMoon(at, 0), h = hijriDate(d, s.hijriOffset);
+    final age = moonAge(at), full = nextMoon(at, 180), young = nextMoon(at, 0), h = hijriDate(d, s.hijri);
     String when(DateTime x) {
       final l = x.toLocal(), n = DateTime.utc(l.year, l.month, l.day).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
       return '${ml.formatShortMonthDay(l)}${_picked == null ? ', ${inDays(n)}' : ''}';
@@ -200,7 +200,7 @@ class _MoonPageState extends ConsumerState<MoonPage> {
                 key: const Key('moon-before'),
                 tooltip: 'Month before',
                 color: Night.soft,
-                onPressed: () => setState(() => _month = _month.before(s.hijriOffset)),
+                onPressed: () => setState(() => _month = _month.before(s.hijri)),
                 icon: const Icon(Icons.chevron_left),
               ),
               Expanded(
@@ -224,7 +224,7 @@ class _MoonPageState extends ConsumerState<MoonPage> {
                 key: const Key('moon-next'),
                 tooltip: 'Next month',
                 color: Night.soft,
-                onPressed: () => setState(() => _month = _month.next(s.hijriOffset)),
+                onPressed: () => setState(() => _month = _month.next(s.hijri)),
                 icon: const Icon(Icons.chevron_right),
               ),
             ],

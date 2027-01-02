@@ -90,7 +90,7 @@ class _Header extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     // in Urdu the greeting is the Islamic one
     final urdu = ref.watch(homeLangProvider) == DailyLang.urdu;
-    final offset = ref.watch(prayerSettingsProvider.select((s) => s.hijriOffset));
+    final offset = ref.watch(prayerSettingsProvider.select((s) => s.hijri));
     final muted = t.bodyMedium?.copyWith(color: context.colors.textMuted);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

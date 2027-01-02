@@ -39,7 +39,7 @@ class _RamadanTimetablePageState extends ConsumerState<RamadanTimetablePage> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(prayerSettingsProvider), now = (widget.now ?? DateTime.now)();
-    final days = ramadanDays(now, s.hijriOffset), year = hijriDate(days.first, s.hijriOffset).year;
+    final days = ramadanDays(now, s.hijri), year = hijriDate(days.first, s.hijri).year;
     final t = Theme.of(context).textTheme, c = context.colors;
     if (!s.hasLocation) return const PrayerScaffold(title: 'Ramadan timetable', children: [Text('Set your place in Prayer times first.')]);
     return PrayerScaffold(

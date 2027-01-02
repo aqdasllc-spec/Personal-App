@@ -202,7 +202,8 @@ List<List<int>> masjidWindows(PrayerSettings p, IslamicSettings s, DateTime now,
       // when those who prayed at the masjid begin to leave
       final over = friday
           ? DateTime(day.year, day.month, day.day, s.khutbahAt.hour, s.khutbahAt.minute + 25)
-          : t[pr]!.add(Duration(minutes: p.iqamahAfter(pr) + 5));
+          // in Ramadan many stay for taraweeh
+          : t[pr]!.add(Duration(minutes: p.iqamahAfter(pr) + (pr == Prayer.isha && hijriDate(day, p.hijri).month == 9 ? 65 : 5)));
       if (to.isAfter(now)) out.add([from.millisecondsSinceEpoch, to.millisecondsSinceEpoch, friday ? 1 : 0, over.millisecondsSinceEpoch]);
     }
   }

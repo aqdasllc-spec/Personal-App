@@ -69,7 +69,7 @@ class _PrayerPageState extends ConsumerState<PrayerPage> with PlaceFinder {
     final today = DateTime(now.year, now.month, now.day);
     final quiet = ref.watch(masjidQuietProvider);
     final always = ref.watch(alwaysOnProvider).value ?? const AlwaysOnState();
-    final date = upcomingIslamicDates(today, s.hijriOffset).firstOrNull;
+    final date = upcomingIslamicDates(today, s.hijri).firstOrNull;
     final bells = s.alerts.length;
     final reminders = [
       if (bells > 0) 'At ${bells == 5 ? 'every' : bells} adhan${bells > 1 && bells < 5 ? 's' : ''}',
@@ -204,7 +204,7 @@ class _Hero extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               spacing: Space.s12,
               children: [
-                Text(hijriEnglish(now, s.hijriOffset), key: const Key('prayer-hijri'), style: prayerText(15, Night.goldLight, weight: FontWeight.w600)),
+                Text(hijriEnglish(now, s.hijri), key: const Key('prayer-hijri'), style: prayerText(15, Night.goldLight, weight: FontWeight.w600)),
                 Text(MaterialLocalizations.of(context).formatMediumDate(now), style: prayerText(15, Night.muted)),
               ],
             ),

@@ -133,6 +133,7 @@ enum PrayerMethod {
 /// Everything the prayer times depend on. Stored on this device only.
 class PrayerSettings {
   const PrayerSettings({
+    this.ramadanLength,
     this.sehri = false,
     this.watch = false,
     this.sehriBefore = 45,
@@ -219,6 +220,12 @@ class PrayerSettings {
   /// Days to add to the Umm al-Qura Hijri date, for local moon sighting (-2 .. +2; in Pakistan often -1).
   final int hijriOffset;
 
+  /// How many days a Ramadan really had, when the moon said otherwise than the calendar.
+  final ({int year, int days})? ramadanLength;
+
+  /// Both of them as one number, for [hijriDate].
+  int get hijri => hijriOffset + (ramadanLength == null ? 0 : 10 * (ramadanLength!.year * 2 + (ramadanLength!.days == 30 ? 1 : 0)));
+
   /// Prayers that get a reminder at their time.
   final Set<Prayer> alerts;
 
@@ -231,6 +238,7 @@ class PrayerSettings {
     PrayerMethod? method,
     bool? hanafi,
     int? hijriOffset,
+    ({int year, int days})? ramadanLength,
     Set<Prayer>? alerts,
     Map<Prayer, PrayerTone>? tones,
     Map<Prayer, String>? sounds,
@@ -258,6 +266,7 @@ class PrayerSettings {
     method: method ?? this.method,
     hanafi: hanafi ?? this.hanafi,
     hijriOffset: hijriOffset ?? this.hijriOffset,
+    ramadanLength: ramadanLength ?? this.ramadanLength,
     alerts: alerts ?? this.alerts,
     tones: tones ?? this.tones,
     sounds: sounds ?? this.sounds,
@@ -309,6 +318,7 @@ class PrayerSettings {
     'sehri': sehri,
     'watch': watch,
     'sehriBefore': sehriBefore,
+    if (ramadanLength case final r?) 'ramadan': [r.year, r.days],
   });
 
   static PrayerSettings? decode(String raw) {
@@ -343,6 +353,7 @@ class PrayerSettings {
         watch: j['watch'] as bool? ?? false,
         sehriBefore: ((j['sehriBefore'] as num?) ?? 45).toInt().clamp(10, 180),
         hijriOffset: ((j['hijri'] as num?) ?? 0).toInt().clamp(-2, 2),
+        ramadanLength: switch (j['ramadan']) { [final int y, final int d] when d == 29 || d == 30 => (year: y, days: d), _ => null },
         alerts: alerts,
         tones: tones,
         sounds: _byPrayer(j['sounds'], (v) => v is String && v.isNotEmpty ? v : null),
@@ -380,6 +391,8 @@ class PrayerDay {
 /// implementation of the same astronomical formulas: within a minute).
 PrayerDay prayerDay(PrayerSettings s, DateTime date) {
   final params = s.method.method.getParameters()..madhab = s.hanafi ? adhan.Madhab.hanafi : adhan.Madhab.shafi;
+  // Makkah: two hours after Maghrib in Ramadan, so that there is time for iftar; an hour and a half else
+  if (s.method == PrayerMethod.ummAlQura && hijriDate(date, s.hijri).month == 9) params.ishaInterval = 120;
   final t = adhan.PrayerTimes(adhan.Coordinates(s.lat!, s.lng!), adhan.DateComponents(date.year, date.month, date.day), params);
   DateTime at(Prayer p, DateTime utc) => utc.toLocal().add(Duration(minutes: s.offsets[p] ?? 0));
   return PrayerDay(DateTime(date.year, date.month, date.day), {
@@ -512,7 +525,7 @@ List<Reminder> prayerAlarms(PrayerSettings s, DateTime now, {int days = 7, DateT
     final day = prayerDay(s, date);
     final dayNo = DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
     final base = prayerNotificationIds + (dayNo % 4000) * 16; // 16 ids a day: 0-5 at the time, 8-13 before iqamah, 6 sehri
-    if (s.sehri && hijriDate(date, s.hijriOffset).month == 9) {
+    if (s.sehri && hijriDate(date, s.hijri).month == 9) {
       final at = day.times[Prayer.fajr]!.subtract(Duration(minutes: s.sehriBefore));
       if (at.isAfter(now)) out.add(sehriAlarm(s, at, id: base + 6));
     }
@@ -562,10 +575,18 @@ const hijriMonthsUrdu = [
   'رجب', 'شعبان', 'رمضان', 'شوال', 'ذوالقعدہ', 'ذوالحجہ',
 ];
 
-/// The Hijri date (Umm al-Qura calendar, moved by [offset] days for local moon sighting).
-({int day, int month, int year}) hijriDate(DateTime date, int offset) {
-  final h = HijriCalendar.fromDate(DateTime(date.year, date.month, date.day).add(Duration(days: offset)));
-  return (day: h.hDay, month: h.hMonth, year: h.hYear);
+/// The Hijri date (Umm al-Qura calendar, moved by [moon] days for local moon sighting; or [PrayerSettings.hijri], which
+/// also knows a Ramadan that was a day longer or shorter than in the calendar: then Shawwal makes up for it).
+({int day, int month, int year}) hijriDate(DateTime date, int moon) {
+  final n = (moon + 5) ~/ 10, offset = n <= 0 ? moon : moon - 10 * n;
+  final h = HijriCalendar.fromDate(DateTime(date.year, date.month, date.day + offset));
+  final plain = (day: h.hDay, month: h.hMonth, year: h.hYear);
+  if (n <= 0 || n ~/ 2 != h.hYear || (h.hMonth != 9 && h.hMonth != 10)) return plain;
+  final has = h.getDaysInMonth(h.hYear, 9), had = n.isOdd ? 30 : 29;
+  if (has == had) return plain;
+  if (had == 30) return h.hMonth == 9 ? plain : (h.hDay == 1 ? (day: 30, month: 9, year: h.hYear) : (day: h.hDay - 1, month: 10, year: h.hYear));
+  if (h.hMonth == 9) return h.hDay == 30 ? (day: 1, month: 10, year: h.hYear) : plain;
+  return (day: h.hDay == 30 ? 30 : h.hDay + 1, month: 10, year: h.hYear);
 }
 
 String hijriEnglish(DateTime date, int offset) {
@@ -631,7 +652,7 @@ ExtraTimes extraTimes(PrayerSettings s, DateTime date) {
     midnight: maghrib.add(night ~/ 2),
     lastThird: maghrib.add(night * 2 ~/ 3),
     nextFajr: fajr2,
-    ramadan: hijriDate(date, s.hijriOffset).month == 9,
+    ramadan: hijriDate(date, s.hijri).month == 9,
   );
 }
 

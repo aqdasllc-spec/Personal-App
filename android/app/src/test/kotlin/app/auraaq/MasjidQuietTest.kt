@@ -721,6 +721,7 @@ class MasjidQuietTest {
         prefs.edit().putString("at", "31.52,74.36").putInt("listOf", 0).putString("windows", "[[${begin - (begins * 1000).toLong()},${begin + 7200_000},0,${begin - (begins * 1000).toLong() + 25 * 60_000}]]").commit()
         if (asrFor) asr(-1)
         known?.let { (e, n) -> prefs.edit().putString("spots", JSONArray(listOf(JSONObject().put("lat", 31.52 + n / 111_000).put("lng", 74.36 + e / (111_320 * Math.cos(Math.toRadians(31.52)))).put("in", true))).toString()).commit() }
+        nights?.let { prefs.edit().putString("windows", "[[${begin - 60_000},${begin + 3540_000},0,${begin + it * 1000L}]]").commit() }
         overAt?.let { prefs.edit().putString("windows", "[[${begin - 60_000},${begin + 7200_000},1,${begin + it * 1000L}]]").commit() }
         val e = doubleArrayOf(0.0, 0.0)
         var quiet: Double? = null
@@ -761,6 +762,21 @@ class MasjidQuietTest {
     /** Friday: seconds from the start until the prayer is over. */
     private var overAt: Int? = null
 
+    /** A night of Ramadan: the phone looks for an hour, the prayer goes on for longer. */
+    private var nights: Int? = null
+
+    @Test fun `Isha with taraweeh goes on long after the hour, and the phone stays quiet until one leaves`() {
+        val rng = java.util.Random(21)
+        nights = 4800
+        val all = List(20) { visit(rng, long = 5400.0 + rng.nextDouble() * 1800) }
+        nights = null
+        val back = all.map { (it.back ?: 9999.0) - it.out }.sorted()
+        println("TARAWEEH never quiet ${all.count { it.quiet == null }}, loud in the prayer ${all.count { it.back != null && it.back < it.up }} of 20; back median ${back[10].toInt()} s, 19 of 20 ${back[18].toInt()} s")
+        assertEquals(0, all.count { it.quiet == null })
+        assertEquals(0, all.count { it.back != null && it.back < it.up })
+        assertEquals(true, back[18] < 60)
+    }
+
     @Test fun `a whole Jumu'ah, wherever one sits and moves up, stays quiet until one walks out after it`() {
         val rng = java.util.Random(9)
         val all = List(40) {
@@ -784,11 +800,11 @@ class MasjidQuietTest {
 
     private operator fun <T> List<T>.component4() = this[3]
 
-    private fun visit(rng: java.util.Random, regular: Boolean = false): Way {
+    private fun visit(rng: java.util.Random, regular: Boolean = false, long: Double? = null): Way {
         val from = rng.nextDouble() * 6.28
         val to = rng.nextDouble() * 6.28
         val start = 200 + rng.nextDouble() * 250
-        val stay = 1260 + rng.nextDouble() * 600
+        val stay = long ?: (1260 + rng.nextDouble() * 600)
         val r = rng.nextDouble() * 14
         val off = listOf(rng.nextGaussian() * 6, rng.nextGaussian() * 6) // the point on the map is not exact either
         val there = (start - r) / 1.3

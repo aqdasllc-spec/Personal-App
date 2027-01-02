@@ -29,10 +29,10 @@ String prayerWidgetData(PrayerSettings s, PrayerLog log, DateTime now) {
       final t = prayerDay(s, d).times;
       days[k] = {
         't': [for (final p in Prayer.values) t[p]!.millisecondsSinceEpoch],
-        'h': hijriEnglish(d, s.hijriOffset),
+        'h': hijriEnglish(d, s.hijri),
         'ask': [for (final p in Prayer.values.where((p) => p.isPrayer)) askIdOf(d, p)],
         if (d.weekday == DateTime.friday) 'fri': true,
-        if (hijriDate(d, s.hijriOffset).month == 9) 'ram': true,
+        if (hijriDate(d, s.hijri).month == 9) 'ram': true,
       };
     }
     if (log.days[k] case final m?) marks[k] = {for (final e in m.entries) e.key.name: e.value};
@@ -289,7 +289,7 @@ class IslamicRemindersController extends Notifier<IslamicSettings> {
         ...sunnahReminders(s, t),
         ...eveningChecks(p, s, t, log: log),
         ...prayedChecks(p, s, t, log: log),
-        ...islamicDateReminders(s, p.hijriOffset, t),
+        ...islamicDateReminders(s, p.hijri, t),
       ])
         if (short == null || !r.at.isBefore(short)) r,
     ];

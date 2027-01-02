@@ -33,7 +33,7 @@ class IslamicDatesPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(prayerSettingsProvider), s = ref.watch(islamicRemindersProvider);
     final n = (now ?? DateTime.now)(), today = DateTime(n.year, n.month, n.day);
-    final list = upcomingIslamicDates(today, p.hijriOffset).take(9).toList();
+    final list = upcomingIslamicDates(today, p.hijri).take(9).toList();
     final t = Theme.of(context).textTheme, c = context.colors, ml = MaterialLocalizations.of(context);
     void set(IslamicSettings v) => ref.read(islamicRemindersProvider.notifier).set(v);
     IslamicSettings cur() => ref.read(islamicRemindersProvider);
@@ -127,7 +127,7 @@ class IslamicDatesPage extends ConsumerWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     alignment: WrapAlignment.spaceBetween,
                     children: [
-                      Text('Today is ${hijriEnglish(n, p.hijriOffset)}', key: const Key('hijri-today'), style: t.titleSmall?.copyWith(fontSize: 15)),
+                      Text('Today is ${hijriEnglish(n, p.hijri)}', key: const Key('hijri-today'), style: t.titleSmall?.copyWith(fontSize: 15)),
                       MinuteStepper(
                         name: 'hijri',
                         value: p.hijriOffset,

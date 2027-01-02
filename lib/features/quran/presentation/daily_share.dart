@@ -56,7 +56,7 @@ class _DailyShareSheetState extends ConsumerState<_DailyShareSheet> {
     final q = ref.watch(quranDataProvider).value;
     final h = ref.watch(hadithDataProvider).value;
     if (q == null || h == null) return const SizedBox(height: 200, child: Center(child: CircularProgressIndicator()));
-    final offset = ref.watch(prayerSettingsProvider).hijriOffset;
+    final offset = ref.watch(prayerSettingsProvider).hijri;
     final now = widget.now;
     final urdu = _lang != ShareLang.english, english = _lang != ShareLang.urdu;
 
