@@ -720,6 +720,7 @@ class MasjidQuietTest {
         MasjidQuiet.counts = { true }
         prefs.edit().putString("at", "31.52,74.36").putInt("listOf", 0).putString("windows", "[[${begin - (begins * 1000).toLong()},${begin + 7200_000},0,${begin - (begins * 1000).toLong() + 25 * 60_000}]]").commit()
         if (asrFor) asr(-1)
+        known?.let { (e, n) -> prefs.edit().putString("spots", JSONArray(listOf(JSONObject().put("lat", 31.52 + n / 111_000).put("lng", 74.36 + e / (111_320 * Math.cos(Math.toRadians(31.52)))).put("in", true))).toString()).commit() }
         overAt?.let { prefs.edit().putString("windows", "[[${begin - 60_000},${begin + 7200_000},1,${begin + it * 1000L}]]").commit() }
         val e = doubleArrayOf(0.0, 0.0)
         var quiet: Double? = null
@@ -754,6 +755,9 @@ class MasjidQuietTest {
         return quiet to null
     }
 
+    /** Where the phone has learned that they pray, in metres from the masjid's point on the map. */
+    private var known: Pair<Double, Double>? = null
+
     /** Friday: seconds from the start until the prayer is over. */
     private var overAt: Int? = null
 
@@ -780,7 +784,7 @@ class MasjidQuietTest {
 
     private operator fun <T> List<T>.component4() = this[3]
 
-    private fun visit(rng: java.util.Random): Way {
+    private fun visit(rng: java.util.Random, regular: Boolean = false): Way {
         val from = rng.nextDouble() * 6.28
         val to = rng.nextDouble() * 6.28
         val start = 200 + rng.nextDouble() * 250
@@ -788,12 +792,23 @@ class MasjidQuietTest {
         val r = rng.nextDouble() * 14
         val off = listOf(rng.nextGaussian() * 6, rng.nextGaussian() * 6) // the point on the map is not exact either
         val there = (start - r) / 1.3
+        known = if (regular) off[0] + r * Math.cos(from) + rng.nextGaussian() * 5 to off[1] + r * Math.sin(from) + rng.nextGaussian() * 5 else null
         val (q, b) = go(rng, there + stay + 500, 300.0) { t ->
             val d = if (t < there) start - 1.3 * t else if (t < there + stay) r else r + 1.3 * (t - there - stay)
             val a = if (t < there + stay) from else to
             listOf(off[0] + d * Math.cos(a), off[1] + d * Math.sin(a), if (d < 25) 1.0 else 0.0, if (t < there || t > there + stay) 1.0 else 0.0)
         }
+        known = null
         return Way(q, b, (start - 20) / 1.3, there + stay + (20 - r) / 1.3, there + stay)
+    }
+
+    @Test fun `where they prayed is the masjid from then on`() {
+        byHand()
+        asr(-1)
+        settle(31.52012)
+        sit(31.52012, 8.0)
+        assertEquals(true, PrayerWidget.marked(c, what))
+        assertEquals(true, JSONArray(prefs.getString("spots", "[]")).let { it.length() == 1 && it.getJSONObject(0).getBoolean("in") })
     }
 
     @Test fun `two hundred walks to the masjid and back, quiet and loud again within seconds, never loud in the prayer`() {
@@ -801,9 +816,14 @@ class MasjidQuietTest {
         val all = List(200) { visit(rng) }
         val quiet = all.map { (it.quiet ?: 9999.0) - it.door }.sorted()
         val back = all.filter { it.quiet != null }.map { (it.back ?: 9999.0) - it.out }.sorted()
-        println("VISITS quiet median ${quiet[100].toInt()} s, 8 of 10 ${quiet[160].toInt()} s, 9 of 10 ${quiet[180].toInt()} s, never ${all.count { it.quiet == null }}; back median ${back[back.size / 2].toInt()} s, 9 of 10 ${back[back.size * 9 / 10].toInt()} s; loud in the prayer ${all.count { it.back != null && it.back < it.up }}")
+        println("VISITS quiet median ${quiet[100].toInt()} s, before or at 20 m ${quiet.count { it <= 0 }}, within 2 s ${quiet.count { it <= 2 }}, 8 of 10 ${quiet[160].toInt()} s, earliest ${quiet[0].toInt()} s, 1 of 20 ${quiet[10].toInt()} s, 9 of 10 ${quiet[180].toInt()} s, never ${all.count { it.quiet == null }}; back median ${back[back.size / 2].toInt()} s, 9 of 10 ${back[back.size * 9 / 10].toInt()} s; loud in the prayer ${all.count { it.back != null && it.back < it.up }}")
         assertEquals(true, all.count { it.back != null && it.back < it.up } <= 1)
-        assertEquals(true, quiet[100] < 12 && quiet[160] < 30 && quiet[180] < 120) // the rest: a point on the map or a GPS that is 20 m off
+        assertEquals(true, quiet[100] < 12 && quiet[160] < 12 && quiet[180] < 25)
+        val mine = List(100) { visit(rng, regular = true) }
+        val soon = mine.map { (it.quiet ?: 9999.0) - it.door }.sorted()
+        val home = mine.map { (it.back ?: 9999.0) - it.out }.sorted()
+        println("REGULAR quiet median ${soon[50].toInt()} s, by 20 m ${soon.count { it <= 0 }}, 9 of 10 ${soon[90].toInt()} s, 19 of 20 ${soon[95].toInt()} s; back median ${home[50].toInt()} s, 9 of 10 ${home[90].toInt()} s; loud in the prayer ${mine.count { it.back != null && it.back < it.up }}")
+        assertEquals(true, soon[90] < 10)
         assertEquals(true, back[back.size / 2] < 25 && back[back.size * 9 / 10] < 45)
     }
 
@@ -832,7 +852,8 @@ class MasjidQuietTest {
         val rng = java.util.Random(3)
         fun car(waits: Int) = (1..40).count { go(rng, 300.0, 300.0) { t -> listOf(if (t < 30) 300 - 10 * t else if (t < 30 + waits) 0.0 else -10 * (t - 30 - waits), 55.0, 0.0, 1.0) }.first != null }
         val past = (1..40).count { go(rng, 460.0, 300.0) { t -> listOf(300 - 1.3 * t, 60.0, 0.0, 1.0) }.first != null }
-        println("PAST red light ${car(40)} of 40, driving ${car(0)}, walking $past")
+        val beside = (1..40).count { go(rng, 460.0, 300.0) { t -> listOf(300 - 1.3 * t, 32.0, 0.0, 1.0) }.first != null }
+        println("PAST at 32 m $beside; red light ${car(40)} of 40, driving ${car(0)}, walking $past")
         assertEquals(0, car(40))
         assertEquals(0, car(0))
         assertEquals(true, past <= 4)

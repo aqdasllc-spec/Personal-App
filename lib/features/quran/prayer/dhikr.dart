@@ -12,10 +12,10 @@ typedef DhikrWords = ({String arabic, String english, String urdu, String sound}
 
 const dhikrWords = <DhikrWords>[
   (arabic: 'سُبْحَانَ اللّٰه', english: 'Glory be to Allah', urdu: 'اللہ پاک ہے', sound: 'dhikr_subhanallah'),
-  (arabic: 'الْحَمْدُ لِلّٰه', english: 'All praise is for Allah', urdu: 'تمام تعریف اللہ کے لیے ہے', sound: 'dhikr_alhamdulillah'),
+  (arabic: 'الْحَمْدُ لِلّٰهِ حَمْدًا كَثِيرًا طَيِّبًا مُبَارَكًا فِيه', english: 'All praise is for Allah: abundant, good and blessed', urdu: 'تمام تعریف اللہ کے لیے ہے: بہت زیادہ، پاکیزہ اور بابرکت', sound: 'dhikr_alhamdulillah'),
   (arabic: 'اللّٰهُ أَكْبَر', english: 'Allah is the greatest', urdu: 'اللہ سب سے بڑا ہے', sound: 'dhikr_allahuakbar'),
   (arabic: 'لَا إِلٰهَ إِلَّا اللّٰه', english: 'There is no god but Allah', urdu: 'اللہ کے سوا کوئی معبود نہیں', sound: 'dhikr_tahlil'),
-  (arabic: 'أَسْتَغْفِرُ اللّٰه', english: 'I ask Allah to forgive me', urdu: 'میں اللہ سے بخشش مانگتا ہوں', sound: 'dhikr_istighfar'),
+  (arabic: 'أَسْتَغْفِرُ اللّٰهَ وَأَتُوبُ إِلَيْه', english: 'I ask Allah to forgive me, and turn to Him', urdu: 'میں اللہ سے بخشش مانگتا ہوں اور اس کی طرف لوٹتا ہوں', sound: 'dhikr_istighfar'),
 ];
 
 /// Three times a day: twice between sunrise and Dhuhr, once between Dhuhr and Asr. Then none until the next morning.

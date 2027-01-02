@@ -102,6 +102,7 @@ object MasjidQuiet {
     private const val MOVING_MS = 90_000L // the sensor speaks once in a while, not all the time, when its owner walks
     private const val NOTES = "scheduled_notifications" // where flutter_local_notifications keeps what it has planned
     private const val RECENT_MS = 5 * 60_000L
+    private const val AHEAD_S = 3 // what a look and the phone need until it is quiet
     private const val STEP_MS = 5_000L // steps come twice a second
     private const val HUSH_MS = 10_000L
 
@@ -227,6 +228,11 @@ object MasjidQuiet {
         if (prayer != null && now >= prayer.third) {
             val key = if (inIt(c, lat, lng) ?: reach(c, lat, lng).any { (id, m) -> id in inside(c) && m <= QUIET }) "near" else "beside"
             v.put(key, v.optLong(key) + minOf(passed, now - prayer.third))
+            // it was the prayer: the next time this place is the masjid at once, wherever its point on the map is
+            if (key == "near" && v.optLong("near") >= PRAYED_MS && !v.optBoolean("kept") && v.has("slat")) {
+                v.put("kept", true)
+                if (inIt(c, v.getDouble("slat"), v.getDouble("slng")) != false) spot(c, v.getDouble("slat"), v.getDouble("slng"), true)
+            }
         }
         // where they sit, from all looks but those on the way: to be remembered if its owner says what this place is
         if (!senses(c) || ticks() - moved >= 8000) {
@@ -677,11 +683,23 @@ object MasjidQuiet {
         // a phone that lies still drifts on the map: there its mean place counts, else lunch next door would be a visit
         val sitting = if (counts()) recent.filter { ticks() - stepped >= now - it.first } else recent.toList()
         val at = if (walking) last else sitting.takeIf { it.isNotEmpty() && now - it.first().first >= 30_000 } ?: return
+        val open = list(c).filter { !it.optBoolean("off") }.map { it.getString("id") }
+        // on the way to it: one look is enough, and where they will be when the phone has become quiet is what counts
+        if (walking && l.accuracy <= 20) {
+            val d = reach(c, l)
+            val was = recent.lastOrNull { now - it.first in 3_000..9_000 }?.let { (t, o) -> reach(c, o) to (now - t) / 1000f }
+            if (was != null) {
+                val soon = open.filter { id ->
+                    val rate = (was.first[id]!! - d[id]!!) / was.second
+                    rate > .5f && d[id]!! - minOf(rate, 1.6f) * AHEAD_S <= QUIET + 2
+                }
+                if (soon.isNotEmpty()) return arrive(c, soon, l)
+            }
+        }
         if (at.size < 2) return
         val place = mean(at.map { it.second })
         val far = reach(c, place)
         val close = if (walking) reach(c, l) else far
-        val open = list(c).filter { !it.optBoolean("off") }.map { it.getString("id") }
         // indoors the place gets vague: then a few metres more are still the masjid
         val edge = if (walking) QUIET + 2 + ((l.accuracy - 10) / 2).coerceIn(0f, 8f) else QUIET.toFloat()
         val there = open.filter { far[it]!! <= edge && close[it]!! <= edge }
