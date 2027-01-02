@@ -20,7 +20,7 @@ You can delete all of it in the app, or by removing the app. The backup files yo
 Auraaq uses your location only after you ask it to:
 
 - To work out prayer times and the direction of the Qibla. This happens on your phone. You can type a place instead.
-- For Quiet at the masjid, if you switch it on: your phone then notices that you are at a masjid, also while Auraaq is closed or not in use, and turns the sound off and on again. This happens on your phone.
+- For Quiet at the masjid, if you switch it on: your phone then notices that you are at a masjid, also while Auraaq is closed or not in use, and turns the sound off and on again. Near a masjid it also uses the motion sensor to notice whether you are walking. This happens on your phone, and the movements are not kept.
 - For In safar, while it is on: about every half hour your phone looks whether you are back home. This happens on your phone.
 
 ## What leaves your phone

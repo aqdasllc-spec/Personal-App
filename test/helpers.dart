@@ -50,6 +50,7 @@ import 'package:auraaq/features/quran/prayer/masjid_bank.dart';
 import 'package:auraaq/features/quran/prayer/masjid_quiet.dart';
 import 'package:auraaq/features/quran/prayer/always_on.dart';
 import 'package:auraaq/features/quran/prayer/battery.dart';
+import 'package:auraaq/features/quran/prayer/dhikr.dart';
 import 'package:auraaq/features/quran/prayer/prayer_voice.dart';
 import 'package:auraaq/features/quran/presentation/quran_style.dart' show QuranTranslation;
 import 'package:auraaq/features/library/application/open_with.dart';
@@ -442,6 +443,7 @@ class TestEnv {
   final battery = FakeBattery();
   final masjids = FakeMasjids();
   final voice = FakeVoice();
+  final dhikr = FakeDhikr();
   final always = FakeAlwaysOn();
   final watch = FakeWatch();
   final safar = FakeSafar();
@@ -489,6 +491,7 @@ class TestEnv {
         masjidPortProvider.overrideWithValue(masjids),
         bankPickerProvider.overrideWithValue(() async => bankFile),
         prayerVoicePortProvider.overrideWithValue(voice),
+        dhikrPortProvider.overrideWithValue(dhikr),
         alwaysOnPortProvider.overrideWithValue(always),
         watchPortProvider.overrideWithValue(watch),
         safarPortProvider.overrideWithValue(safar),
@@ -705,14 +708,29 @@ class FakeVoice implements PrayerVoicePort {
   void onAnswer(void Function() h) => heard = h;
 }
 
+class FakeDhikr implements DhikrPort {
+  bool on = false;
+  Map<String, dynamic> plan = const {};
+  int tried = 0;
+  String? why;
+  @override
+  bool get available => on;
+  @override
+  Future<void> set(String p) async => plan = jsonDecode(p) as Map<String, dynamic>;
+  @override
+  Future<String?> tryIt() async {
+    tried++;
+    return why;
+  }
+}
+
 class FakeMasjids implements MasjidPort {
   bool on = false;
   final calls = <String>[];
   MasjidQuietState now = const MasjidQuietState();
-  MasjidQuietState _with({bool? enabled, bool? silent, int? radius, bool? fine, bool? background, bool? ask, List<Masjid>? masjids, String? problem}) => now = MasjidQuietState(
+  MasjidQuietState _with({bool? enabled, bool? silent, bool? fine, bool? background, bool? ask, List<Masjid>? masjids, String? problem}) => now = MasjidQuietState(
     enabled: enabled ?? now.enabled,
     silent: silent ?? now.silent,
-    radius: radius ?? now.radius,
     fine: fine ?? now.fine,
     background: background ?? now.background,
     masjids: masjids ?? now.masjids,
@@ -737,11 +755,12 @@ class FakeMasjids implements MasjidPort {
       windows = jsonDecode(args['windows']! as String) as List;
       return now;
     }
+    if (method == 'hush') return now;
     calls.add(method);
     final p = nextProblem;
     nextProblem = null;
     return switch (method) {
-      'configure' => _with(enabled: args['enabled'] as bool, silent: args['silent'] as bool, radius: args['radius'] as int),
+      'configure' => _with(enabled: args['enabled'] as bool, silent: args['silent'] as bool),
       'try' => _with(problem: p),
       'find' => p != null ? _with(problem: p) : _with(masjids: found),
       'addHere' => _with(masjids: [Masjid(id: 'own-1', name: args['name'] as String, own: true), ...now.masjids]),

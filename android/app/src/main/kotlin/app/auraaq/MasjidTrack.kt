@@ -29,7 +29,7 @@ class MasjidTrack {
             val c = car
             if (c == null) {
                 if (pace < 1.6f) car = l
-            } else if (metres(c, l) > l.accuracy + 20 && pace > .6f) walked = true
+            } else if (metres(c, l) > l.accuracy + 8 && pace > .6f) walked = true
         }
         val r = rest
         if (r == null || metres(r, l) > maxOf(15f, l.accuracy)) {
@@ -38,13 +38,11 @@ class MasjidTrack {
         }
     }
 
-    /** [metres] from a masjid whose circle is [radius] wide: is this a visit? */
-    fun settled(now: Long, metres: Float, radius: Int): Boolean {
-        if (rest == null) return false
-        val still = now - since
-        if (drove > 0 && now - drove < CAR_MS && !walked) return still >= IN_CAR_MS
-        return still >= if (metres <= maxOf(60f, radius * .6f)) STILL_MS else 2 * STILL_MS
-    }
+    /** In a car, or waiting in one at a red light. */
+    fun riding(now: Long) = drove > 0 && now - drove < CAR_MS && !walked && now - since < IN_CAR_MS
+
+    /** Come to rest, and not at a red light. */
+    fun settled(now: Long) = rest != null && !riding(now) && now - since >= STILL_MS
 
     private fun metres(a: Location, b: Location) = a.distanceTo(b)
 
@@ -53,6 +51,6 @@ class MasjidTrack {
         private const val DRIVING = 4f // metres a second
         private const val CAR_MS = 240_000L
         private const val IN_CAR_MS = 100_000L // longer than a red light
-        private const val STILL_MS = 20_000L
+        private const val STILL_MS = 40_000L
     }
 }

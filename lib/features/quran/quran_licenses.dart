@@ -33,6 +33,10 @@ licensed under Creative Commons Attribution-ShareAlike 4.0 International (creati
 changed: two phrases cut out, faded and made equally loud. The two clips are available under the same licence.
 The ayat as reminder sounds are recited by Abdur-Rahman As-Sudais and Yasser Al-Dosari; the phone fetches them from
 everyayah.com when they are chosen. The recordings remain the copyright of their reciters.''');
+    yield const LicenseEntryWithLineBreaks(['Words of dhikr'], '''
+The words of dhikr through the day are cut from the clips "Hisn al-Muslim" by Qanawat Al-Huda (Wikimedia Commons; a computer-made voice),
+licensed under Creative Commons Attribution-ShareAlike 4.0 International (creativecommons.org/licenses/by-sa/4.0);
+changed: shortened, faded, softened and made equally loud. The clips are available under the same licence.''');
     yield const LicenseEntryWithLineBreaks(['Masjid list'], '''
 Contains information from OpenStreetMap, © OpenStreetMap contributors, made available under the Open Database License 1.0
 (openstreetmap.org/copyright, opendatacommons.org/licenses/odbl/1-0), and from Overture Maps Foundation places

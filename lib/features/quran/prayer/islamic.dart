@@ -44,6 +44,8 @@ class IslamicSettings {
     this.monThu = false,
     this.whiteDays = false,
     this.eveningAt = (hour: 21, minute: 0),
+    this.dhikr = true,
+    this.dhikrEars = false,
   });
 
   /// Surah Al-Kahf on Fridays, and Surah Al-Mulk every night.
@@ -76,6 +78,9 @@ class IslamicSettings {
   final bool dates, monThu, whiteDays;
   final Clock eveningAt;
 
+  /// A few soft words of remembrance three times a day; [dhikrEars]: only when earphones are connected.
+  final bool dhikr, dhikrEars;
+
   IslamicSettings copyWith({
     bool? kahf,
     Clock? kahfAt,
@@ -96,6 +101,8 @@ class IslamicSettings {
     bool? monThu,
     bool? whiteDays,
     Clock? eveningAt,
+    bool? dhikr,
+    bool? dhikrEars,
   }) => IslamicSettings(
     kahf: kahf ?? this.kahf,
     kahfAt: kahfAt ?? this.kahfAt,
@@ -116,6 +123,8 @@ class IslamicSettings {
     monThu: monThu ?? this.monThu,
     whiteDays: whiteDays ?? this.whiteDays,
     eveningAt: eveningAt ?? this.eveningAt,
+    dhikr: dhikr ?? this.dhikr,
+    dhikrEars: dhikrEars ?? this.dhikrEars,
   );
 
   String encode() => jsonEncode({
@@ -138,6 +147,8 @@ class IslamicSettings {
     'monThu': monThu,
     'white': whiteDays,
     'evening': clockText(eveningAt),
+    'dhikr': dhikr,
+    'dhikrEars': dhikrEars,
   });
 
   static IslamicSettings decode(String? raw) {
@@ -166,6 +177,8 @@ class IslamicSettings {
         monThu: j['monThu'] as bool? ?? d.monThu,
         whiteDays: j['white'] as bool? ?? d.whiteDays,
         eveningAt: _clock(j['evening']) ?? d.eveningAt,
+        dhikr: j['dhikr'] as bool? ?? d.dhikr,
+        dhikrEars: j['dhikrEars'] as bool? ?? d.dhikrEars,
       );
     } catch (_) {
       return d;

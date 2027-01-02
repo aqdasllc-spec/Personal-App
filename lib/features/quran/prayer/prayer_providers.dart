@@ -15,6 +15,7 @@ import 'prayer.dart';
 import 'prayer_voice.dart';
 import 'prayer_ringer.dart';
 import 'occasion.dart';
+import 'dhikr.dart';
 import 'islamic.dart';
 import '../../planner/data/notification_answers.dart' show takeNotificationAnswers;
 
@@ -120,6 +121,9 @@ class PrayerSettingsController extends Notifier<PrayerSettings> {
       final fallback = r.ok ? const <Reminder>[] : [for (final a in ringing) _asNotification(a)];
       await sched.replacePrayerAlarms([...quiet, ...fallback, if (r.ok) ...watchNotes(s, ringing, now), ...nudge]).catchError((Object _) {});
       if (!ref.mounted) return;
+      // set anew while at a masjid: they must not ring there
+      final masjid = ref.read(masjidPortProvider);
+      if (masjid.available) unawaited(masjid.call('hush'));
       ref.read(prayerRingProblemProvider.notifier).set(
         r.ok ? r.problem : (ringing.isEmpty ? null : 'Spoken reminders could not be set on this phone, so they come as loud alarm notifications.'),
       );
@@ -291,6 +295,8 @@ class IslamicRemindersController extends Notifier<IslamicSettings> {
     ];
     unawaited(ref.read(reminderSchedulerProvider).replaceIslamicReminders(all).catchError((Object _) {}));
     unawaited(ref.read(prayerVoiceProvider.notifier).sync());
+    final dhikr = ref.read(dhikrPortProvider);
+    if (dhikr.available) unawaited(dhikr.set(dhikrPlan(p, s, t, shortUntil: short)).catchError((Object _) {}));
     final masjid = ref.read(masjidPortProvider);
     if (masjid.available) unawaited(masjid.call('windows', {'windows': jsonEncode(masjidWindows(p, s, t))}));
   }

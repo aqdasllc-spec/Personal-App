@@ -12,6 +12,7 @@ import '../../planner/application/planner_controller.dart' show reminderSchedule
 import '../../planner/domain/reminders.dart';
 import '../application/quran_downloads.dart' show fileFetcherProvider;
 import 'battery.dart';
+import 'dhikr.dart';
 import 'islamic.dart';
 import 'islamic_dates_page.dart' show ClockButton;
 import 'masjid_quiet.dart';
@@ -278,6 +279,13 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
             ),
           ],
         ),
+        if (ref.watch(dhikrPortProvider).available)
+          Group(
+            title: 'Through the day',
+            children: [
+              _Line(switchKey: const Key('dhikr'), title: 'Remember Allah', now: i.dhikrEars ? '3 times · in your earphones' : '3 times · softly', value: i.dhikr, onChanged: (v) => _seti(_curi.copyWith(dhikr: v)), onOpen: () => _open('Remember Allah', _dhikrPage)),
+            ],
+          ),
         Group(
           title: 'Every evening',
           children: [
@@ -455,6 +463,57 @@ class _PrayerRemindersPageState extends ConsumerState<PrayerRemindersPage> with 
               )]),
       Group(children: [_qaza(i)]),
     ];
+  }
+
+  List<Widget> _dhikrPage(BuildContext context, WidgetRef ref) {
+    final i = ref.watch(islamicRemindersProvider), s = ref.watch(prayerSettingsProvider);
+    final t = Theme.of(context).textTheme, c = context.colors, small = t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted);
+    final at = s.hasLocation ? [for (final x in dhikrTimes(s, _now)) hm(context, x)] : const <String>[];
+    return [
+      Group(children: [
+        for (final w in dhikrWords)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.s16, vertical: Space.s8),
+            child: Row(children: [
+              Expanded(flex: 2, child: Text('${w.english}\n${w.urdu}', style: small)),
+              const SizedBox(width: Space.s12),
+              Expanded(flex: 2, child: Text(w.arabic, textAlign: TextAlign.right, textDirection: TextDirection.rtl, style: TextStyle(fontFamily: 'ScheherazadeNew', fontSize: 24, height: 1.5, color: c.text))),
+            ]),
+          ),
+      ]),
+      Group(children: [
+        _box(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SegmentedButton<bool>(
+            key: const Key('dhikr-how'),
+            showSelectedIcon: false,
+            segments: const [ButtonSegment(value: false, label: Text('Softly')), ButtonSegment(value: true, label: Text('Earphones only'))],
+            selected: {i.dhikrEars},
+            onSelectionChanged: (v) => _seti(_curi.copyWith(dhikrEars: v.first)),
+          ),
+          const SizedBox(height: Space.s12),
+          Text('${at.isEmpty ? 'Twice before Dhuhr and once before Asr' : 'Today at ${at[0]}, ${at[1]} and ${at[2]}'}, one of these each time. Never at a masjid, in a call, or when your phone is quiet: then you only see the words.', style: small),
+          const SizedBox(height: Space.s12),
+          OutlinedButton.icon(key: const Key('dhikr-try'), onPressed: _tryDhikr, icon: const Icon(Icons.play_arrow_rounded, size: 18), label: const Text('Hear it now')),
+        ])),
+      ]),
+    ];
+  }
+
+  Future<void> _tryDhikr() async {
+    String? why;
+    try {
+      why = await ref.read(dhikrPortProvider).tryIt();
+    } catch (_) {
+      why = 'refused';
+    }
+    if (why == null) return;
+    _say(switch (why) {
+      'quiet' => 'Your phone is on silent or vibrate, so it stays quiet.',
+      'masjid' => 'You are at a masjid, so it stays quiet.',
+      'call' => 'Not during a call.',
+      'ears' => 'Connect your earphones to hear it.',
+      _ => 'Your phone did not play it. Try again.',
+    });
   }
 
   Widget _qaza(IslamicSettings i) => SwitchRow(

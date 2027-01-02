@@ -6,12 +6,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.hardware.TriggerEvent
 import android.hardware.TriggerEventListener
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
@@ -41,12 +44,42 @@ class MasjidWatch : Service() {
         }
     }
 
+    /** Close to a masjid and inside it: the beat of walking. */
+    private val beats = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            if (!steps.add(e.timestamp / 1_000_000, e.values[0], e.values[1], e.values[2])) return
+            MasjidQuiet.step()
+            again()
+        }
+
+        override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
+    }
+    private var steps = Steps()
+    private var awake: PowerManager.WakeLock? = null // this sensor is silent while the phone sleeps
+
+    private fun count(on: Boolean) {
+        if (on == counting) return
+        val m = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        if (on) {
+            val s = m.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+            steps = Steps()
+            if (!m.registerListener(beats, s, 40_000)) return
+            awake = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "auraaq:steps").apply { setReferenceCounted(false); acquire(3 * 60 * 60_000L) }
+        } else {
+            m.unregisterListener(beats)
+            awake?.let { if (it.isHeld) it.release() }
+            awake = null
+        }
+        counting = on
+    }
+
     private fun listenForSteps() {
         sensor(this)?.let { (getSystemService(Context.SENSOR_SERVICE) as SensorManager).requestTriggerSensor(walks, it) }
     }
 
     private fun again() {
         val ms = MasjidQuiet.pace(this)
+        count(ms != null && ms > 0 && MasjidQuiet.close(this))
         if (ms == null) stopSelf() else if (ms != every) listen(ms)
     }
 
@@ -78,6 +111,7 @@ class MasjidWatch : Service() {
     }
 
     override fun onDestroy() {
+        count(false)
         LocationServices.getFusedLocationProviderClient(this).removeLocationUpdates(places)
         sensor(this)?.let { (getSystemService(Context.SENSOR_SERVICE) as SensorManager).cancelTriggerSensor(walks, it) }
         on = false
@@ -87,6 +121,10 @@ class MasjidWatch : Service() {
     companion object {
         /** Running: its note is on the screen. */
         @Volatile var on = false
+            private set
+
+        /** Steps are being listened to. */
+        @Volatile var counting = false
             private set
 
         /** Notices walking and driving, wakes the phone for it, and needs next to no battery. Not every phone has it. */

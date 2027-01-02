@@ -70,7 +70,6 @@ class MasjidQuietState {
   const MasjidQuietState({
     this.enabled = false,
     this.silent = false,
-    this.radius = 100,
     this.masjids = const [],
     this.fine = false,
     this.background = false,
@@ -88,7 +87,6 @@ class MasjidQuietState {
 
   /// Auraaq may show notifications.
   final bool notes;
-  final int radius;
   final List<Masjid> masjids;
 
   /// Where the phone is quiet now, if it is.
@@ -132,7 +130,6 @@ class MasjidQuietState {
   static MasjidQuietState fromMap(Map<String, Object?> m) => MasjidQuietState(
     enabled: m['enabled'] == true,
     silent: m['silent'] == true,
-    radius: (m['radius'] as int?) ?? 100,
     fine: m['fine'] == true,
     background: m['background'] == true,
     policy: m['policy'] == true,
@@ -185,8 +182,7 @@ class AndroidMasjidPort implements MasjidPort {
   }
 }
 
-/// When to watch for arriving at a masjid, as [start, end] pairs: from each adhan for an hour, longer where the user's
-/// iqamah is later. On Friday from 11 to 2 instead of Dhuhr (longer if the khutbah is later), marked with a third number, 1.
+/// When to watch for arriving at a masjid, as [start, end] pairs: from each adhan for an hour. On Friday from 11 to 2 instead of Dhuhr (longer if the khutbah is later), marked with a third number, 1.
 List<List<int>> masjidWindows(PrayerSettings p, IslamicSettings s, DateTime now, {int days = 45}) {
   if (!p.hasLocation) return const [];
   final out = <List<int>>[];
@@ -194,7 +190,7 @@ List<List<int>> masjidWindows(PrayerSettings p, IslamicSettings s, DateTime now,
     final day = DateTime(now.year, now.month, now.day + d), t = prayerDay(p, day).times;
     for (final pr in Prayer.values.where((x) => x.isPrayer)) {
       final friday = pr == Prayer.dhuhr && day.weekday == DateTime.friday;
-      var from = t[pr]!, to = from.add(Duration(minutes: math.max(60, p.iqamahAfter(pr) + 30)));
+      var from = t[pr]!, to = from.add(Duration(minutes: 60));
       if (friday) {
         final k = DateTime(day.year, day.month, day.day, s.khutbahAt.hour, s.khutbahAt.minute), a = k.subtract(const Duration(minutes: 30)), b = k.add(const Duration(minutes: 60));
         if (a.isBefore(from)) from = a;
@@ -266,8 +262,8 @@ class MasjidQuietController extends Notifier<MasjidQuietState> {
   /// Also has Android watch again: it forgets when location is switched off.
   Future<bool> refresh() => _do('refresh');
 
-  Future<bool> set({bool? enabled, bool? silent, int? radius}) =>
-      _do('configure', {'enabled': enabled ?? state.enabled, 'silent': silent ?? state.silent, 'radius': radius ?? state.radius});
+  Future<bool> set({bool? enabled, bool? silent}) =>
+      _do('configure', {'enabled': enabled ?? state.enabled, 'silent': silent ?? state.silent});
   Future<bool> find() => _do('find');
 
   Future<bool> where() => _do('where');

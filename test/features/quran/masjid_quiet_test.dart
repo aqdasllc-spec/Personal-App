@@ -194,7 +194,7 @@ void main() {
     expect(m(0, 0).directions(here).toString(), contains('24.7,46.7;24.7,46.7'));
   });
 
-  test('watched only around prayer: an hour from each adhan, longer for a late iqamah, 11 to 2 on Friday', () {
+  test('watched only around prayer: an hour from each adhan, 11 to 2 on Friday', () {
     const p = PrayerSettings(lat: 31.5204, lng: 74.3587, iqamah: {Prayer.isha: 75});
     final now = DateTime(2026, 11, 11, 12); // a Wednesday
     final w = masjidWindows(p, const IslamicSettings(), now, days: 4);
@@ -206,7 +206,7 @@ void main() {
     const hour = 3600000;
     final asr = of(12, Prayer.asr), isha = of(12, Prayer.isha), jumuah = of(13, Prayer.dhuhr);
     expect(asr[1] - asr[0], hour);
-    expect(isha[1] - isha[0], 105 * 60000);
+    expect(isha[1] - isha[0], hour, reason: 'an hour, however late the iqamah is');
     final khutbah = DateTime(2026, 11, 13, 13, 30).millisecondsSinceEpoch;
     expect(jumuah[0] <= khutbah - hour ~/ 2 && jumuah[1] >= khutbah + hour, isTrue);
     expect(asr[2], 0);

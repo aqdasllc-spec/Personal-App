@@ -302,29 +302,6 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
               ),
               if (s.silent && !s.policy)
                 LinkRow(key: const Key('masjid-policy'), icon: Icons.do_not_disturb_on_outlined, title: 'Allow Do Not Disturb access', subtitle: 'Until then the phone vibrates', alert: true, onTap: _n.askPolicy),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Space.s16, Space.s8, Space.s8, Space.s8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Go quiet within', style: t.titleSmall?.copyWith(fontSize: 15)),
-                          Text('A prayer counts only within 20 m, for 10 minutes', style: t.bodySmall?.copyWith(fontSize: 13, color: c.textMuted)),
-                        ],
-                      ),
-                    ),
-                    DropdownButton<int>(
-                      key: const Key('masjid-radius'),
-                      value: s.radius,
-                      underline: const SizedBox(),
-                      items: [for (final r in const [50, 100, 150]) DropdownMenuItem(value: r, child: Text('$r m'))],
-                      onChanged: (v) => v == null ? null : _n.set(radius: v),
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
           Group(
@@ -390,9 +367,9 @@ class _MasjidQuietPageState extends ConsumerState<MasjidQuietPage> with WidgetsB
             ],
           ),
           Text(
-            'At each prayer time (on Friday from 11 to 2) it checks every few minutes where you are, and closely only when you come near a masjid. Android shows a small silent notification while it does. You get one message when you arrive and one when you leave, once a prayer. Between prayers nothing runs.\n\n'
-            'In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off, or choose 50 m.\n\n'
-            'Auraaq\'s own adhan waits while you are inside. Other alarms still ring.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\nMasjids: © OpenStreetMap contributors, Overture Maps, Foursquare, and for Saudi Arabia the Database of the Kingdom\'s mosques (KACST and the Ministry of Islamic Affairs, through Wikidata).',
+            'For an hour from each adhan (on Friday from 11 to 2) it looks for a masjid. Within 50 m it looks every second. Within 20 m your phone goes quiet, and when you walk out of the 20 m the sound is back. After 7 minutes inside, the prayer is marked. At Jumu\'ah the whole 50 m count until the prayer is over. Android shows a small silent notification meanwhile. Between prayers nothing runs.\n\n'
+            'In a new area it finds the masjids there by itself. Live or work next to one? Switch that masjid off.\n\n'
+            'Nothing of Auraaq rings while you are inside. Alarms of other apps still do.\n\nYour visits stay on this phone. Times are right to a few minutes.\n\nMasjids: © OpenStreetMap contributors, Overture Maps, Foursquare, and for Saudi Arabia the Database of the Kingdom\'s mosques (KACST and the Ministry of Islamic Affairs, through Wikidata).',
             style: t.bodySmall?.copyWith(color: c.textMuted),
           ),
         ],

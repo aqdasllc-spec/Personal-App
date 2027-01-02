@@ -2,6 +2,13 @@
 
 Shown to users under "What's new" when they update. One `## version` per release, newest first; short lines.
 
+## 1.14.0
+
+- Quiet at the masjid is new: within 50 m your phone looks every second, within 20 m it goes quiet, and when you walk out of the 20 m the sound is back. Drifting GPS inside the building no longer brings the sound back
+- After 7 minutes at the masjid the prayer is marked. Your phone looks for one hour after each adhan, on Friday from 11 to 2
+- At Jumu'ah and every prayer, nothing of Auraaq rings while you are inside the masjid
+- New: Remember Allah. Three times a day a few soft words of dhikr, or only in your earphones (Prayer times, Reminders)
+
 ## 1.13.0
 
 - Masjid: a prayer is marked only after 10 minutes within 20 m of the masjid. Lunch next door no longer counts; if your phone is not sure, it asks once when you leave and remembers

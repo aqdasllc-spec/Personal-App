@@ -432,6 +432,27 @@ void main() {
       await endIt(t);
     });
 
+    testWidgets('dhikr through the day: on, softly or in the earphones only, "Hear it now"', (t) async {
+      final (env, _) = await open(t);
+      env.dhikr.on = true;
+      await toPrayerPageWithPlace(t, env);
+      await to(t, 'reminders-open');
+      await center(t, find.text('Remember Allah'));
+      expect(find.text('3 times · softly'), findsOneWidget);
+      expect((env.dhikr.plan['at'] as List).length, greaterThan(50));
+      await to(t, 'open-dhikr');
+      await center(t, find.byKey(const Key('dhikr-try')));
+      await to(t, 'dhikr-try');
+      expect(env.dhikr.tried, 1);
+      env.dhikr.why = 'masjid';
+      await to(t, 'dhikr-try');
+      expect(find.textContaining('You are at a masjid'), findsOneWidget);
+      await t.tap(find.text('Earphones only'));
+      await wait(t);
+      expect(env.dhikr.plan['ears'], isTrue);
+      await endIt(t);
+    });
+
     testWidgets('no answer: ask again and recite; its times, "Hear it now", and why it stays quiet', (t) async {
       final (env, _) = await open(t);
       env.voice.on = true;

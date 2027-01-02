@@ -126,9 +126,10 @@ class MainActivity : AudioServiceFragmentActivity() {
                     "state" -> done(null)
                     "refresh" -> { MasjidQuiet.register(this); MasjidQuiet.renew(this); done(null) }
                     "configure" -> {
-                        MasjidQuiet.configure(this, call.argument<Boolean>("enabled")!!, call.argument<Boolean>("silent")!!, call.argument<Int>("radius")!!)
+                        MasjidQuiet.configure(this, call.argument<Boolean>("enabled")!!, call.argument<Boolean>("silent")!!)
                         done(null)
                     }
+                    "hush" -> { MasjidQuiet.hush(this, atOnce = true); done(null) }
                     "windows" -> { MasjidQuiet.setWindows(this, call.argument<String>("windows") ?: "[]"); done(null) }
                     "home" -> { MasjidQuiet.setHome(this, call.argument<String>("place") ?: ""); done(null) }
                     "try" -> MasjidQuiet.tryIt(this) { done(it) }
@@ -168,6 +169,14 @@ class MainActivity : AudioServiceFragmentActivity() {
                 }
                 "try" -> result.success(PrayerVoice.tryIt(this, call.argument<String>("prayer")!!, call.argument<String>("title")!!))
                 "stop" -> { PrayerVoice.stop(this); result.success(null) }
+                else -> result.notImplemented()
+            }
+        }
+        // Dhikr through the day.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "auraaq/dhikr").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "set" -> { Dhikr.set(applicationContext, call.arguments as? String ?: "{}"); result.success(null) }
+                "try" -> result.success(Dhikr.tryIt(applicationContext))
                 else -> result.notImplemented()
             }
         }
