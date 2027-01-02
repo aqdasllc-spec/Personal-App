@@ -1,16 +1,15 @@
 # Auraaq — what's inside and where to find it
 
-Five tabs along the bottom (a side rail on tablets and desktop): **Home, Library, Planner, Vault, Settings**.
+Five places along the bottom (a side rail on tablets and desktop): **Home, Library, Quran, Vault, Settings**.
 Everything works offline and without an account. To move to another phone, use Settings → Backup.
 
 ---
 
 ## The bar
-Home, Library, **قرآن** (the golden seal in the middle: the Quran opens as a book), Vault, Settings. Tap the seal and it rises out of the bar, lights up and opens. The planner is in Settings → **More** → **Planner**.
+Home, Library, **قرآن** (the golden seal in the middle: the Quran opens as a book), Vault, Settings. Tap the seal and it rises out of the bar, lights up and opens.
 
 ## Home
 - **Greeting** with today's date in both calendars, and a **search** button (all your books).
-- **The amber line** (only when there is something to do; it shows the most urgent and how many more): late tasks, tasks due tomorrow, vault papers that ended or end soon, an old backup. Tap it for the list: *Done* ticks a task; vault papers are counted but not named until you unlock.
 - **Prayer card**: how long the prayer lasts (or how long until the next), counting down by the second, the sun on its way through the day, and the five prayers: tap a circle to mark it prayed, tap again to take it back. Tap the top for the Prayer times page.
 - **Ayah or Hadith of the day**, large and centred, with the translation. Above it: Ayah / Hadith, اردو or English (remembered; it changes only the ayah and hadith; the greeting and prayer card have their own choice in *Settings → Appearance and language*), **Listen**, **Share** as a picture. Tap the text to read it in full.
 - **Prayer times page:** both dates, the prayer whose time it is with a countdown in hours, minutes and seconds until it ends, and a picture of the day's light: dark at Fajr, a first glow at sunrise, full light at noon, fading to sunset. The sun (a moon at night) stands where the day is now, with the five prayers on its way. In the list the prayer stays highlighted until its time ends, with a bar for how much has gone; between sunrise and Dhuhr the next one is highlighted. Under it two tabs:
@@ -68,10 +67,14 @@ Home, Library, **قرآن** (the golden seal in the middle: the Quran opens as a
   - **Listen without internet** (download button in a surah): this surah or the whole Quran for the chosen reciter (about 0.8-2.4 GB depending on the reciter's quality); played from the phone by itself; stop, continue, delete. On Wi-Fi only by default: on mobile data it asks first (with the size) and pauses if Wi-Fi is lost.
   - **Ayah of the day each morning** (Quran settings): a notification at the time you choose.
   - **Backups** include Quran bookmarks, khatm, hifz settings, your place, reciter, translation and all prayer settings and the prayer log. Everything except the recitation works offline; recitations stream from the internet.
-- **Today**: tasks due (tick them here), events, and a one-line box to add a task.
 - **Reading**: books you have started. The small menu switches between *Recently read first* and *My order*.
-- **Coming up**: the next 7 days.
 - Tap a book for a preview card; tap again to read.
+
+### The simple and calm look
+Switch with the leaf at the top of Home or Settings → **Simple and calm**; the arrow on Home brings the old look back.
+- **Circles**: only the status. Tap: prayed; tap again to take it back.
+- **Name or time** of a prayer: tap for three seconds of the countdown to its iqamah. Hold it for one line to set the iqamah (− and +), the reminder, and **More** (rak'ahs, last seven days, dhikr). It marks nothing and goes by itself after a few seconds.
+- **Clock**: all five iqamah times for a moment. **Sky**: pull it down for the full page; tap a bird and it comes to the hill.
 
 ## Library
 The Library opens as a **desk**.
@@ -116,12 +119,6 @@ The Library opens as a **desk**.
 - Any book: ⋮ menu → **Make searchable (scans, handwriting)**; **Text of this page** shows and copies what was read; **Read the pages again** redoes it.
 - Honest limits: works for printed text in Latin script (English and most European languages). **Handwriting is often not recognised**, and faint or skewed scans give weaker results. Phones and tablets only.
 
-## Planner
-- **Day / Week / Month** views. Quick-add at the top of the Day view.
-- Tasks have notes, due date/time, repeat, reminders, **sub-tasks** (drag to reorder).
-- Drag a task onto a day (Month/Week) or a time slot (Day) to move it.
-- Events live on the same timeline.
-
 ## Vault
 Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. They are not in Auraaq's normal backup.
 
@@ -133,7 +130,8 @@ Your IDs, certificates, CV and other papers, encrypted, **only on this phone**. 
 - **Add the new one** (on an expired paper): the old one goes to the archive, not the bin.
 - **Share a copy:** choose what it is for. Auraaq writes that across the copy, can black out the number (if it cannot find it, you cover it by hand, or nothing is sent) and can put a password on the PDF. A copy that was sent cannot be taken back.
 - **Ready to send:** job, visa and university packs, with what is missing. *Send several* makes one PDF of any papers.
-- **Reminders** before a paper ends, on the day, and weekly for a month after. They do not name the paper unless you switch that on.
+- **Renewing:** what ended or ends soon stands first in the vault, under *To renew*. If a paper has ended, the Vault icon in the bar is red and sways now and then until you have opened the vault; it stays red until you replace or archive the paper. Nothing about it is on Home.
+- **Reminders:** the phone tells you twice for each paper: once when it is time to renew (6 months before for a passport or visa, 2 for insurance, 3 for the rest) and once on its last day. They do not name the paper unless you switch that on.
 - **Backup:** Vault settings → *Save an encrypted backup*. It opens with your passphrase or recovery code. **Without it, a lost phone means lost papers.**
 - **Deleted papers** wait 30 days in the bin.
 - Limits: reading text works for Latin script only; scanning and blocking screenshots need Android.

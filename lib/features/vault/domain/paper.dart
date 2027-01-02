@@ -75,7 +75,7 @@ enum PaperKind {
     return other;
   }
 
-  /// Days before the end when the reminders come; the first one is also when "Renew soon" starts.
+  /// Days before the end that matter; at the first one "Renew soon" starts and the phone reminds once.
   List<int> get leadDays => switch (this) {
     passport || visa => const [183, 91, 30],
     insurance || healthCard => const [60, 14],
@@ -83,9 +83,9 @@ enum PaperKind {
   };
 
   String get leadLabel => switch (this) {
-    passport || visa => '6, 3 and 1 months before',
-    insurance || healthCard => '2 months and 2 weeks before',
-    _ => '3 months, 1 month and 1 week before',
+    passport || visa => 'Once 6 months before, and once on the last day',
+    insurance || healthCard => 'Once 2 months before, and once on the last day',
+    _ => 'Once 3 months before, and once on the last day',
   };
 
   bool get usuallyEnds => switch (this) {

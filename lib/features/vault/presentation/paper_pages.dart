@@ -341,7 +341,7 @@ class _PaperState extends ConsumerState<_Paper> {
             fact('Drawer', p.section.label),
             if (n.isNotEmpty)
               fact('Number', _number ? n : '•••••• ${n.length > 5 ? n.substring(n.length - 3) : ''}', trailing: TextButton(key: const Key('paper-number'), onPressed: () => setState(() => _number = !_number), child: Text(_number ? 'Hide' : 'Show'))),
-            if (p.expires != null && p.active) fact('Reminders', st == PaperStatus.expired ? 'Weekly for a month, until you replace it' : p.kind.leadLabel),
+            if (p.expires != null && p.active) fact('Reminders', st == PaperStatus.expired ? 'The Vault icon stays red until you replace or archive it' : p.kind.leadLabel),
             fact('Last shared', last == null ? 'Never' : '${longDate(last.at)}, ${last.purpose}'),
           ],
         ),

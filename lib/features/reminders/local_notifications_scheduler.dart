@@ -6,7 +6,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart'
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../domain/reminders.dart';
+import 'reminders.dart';
 import 'notification_answers.dart';
 import 'reminder_scheduler.dart';
 
@@ -28,7 +28,7 @@ ReminderScheduler createReminderScheduler() {
 ///
 /// Scheduling mode is *inexact while idle*: no special "exact alarm" permission is needed, but Android may
 /// deliver a reminder a few minutes late while the device is dozing. Everything is wrapped so a plugin
-/// failure degrades to "no reminders" and never breaks the planner.
+/// failure degrades to "no reminders" and never breaks the app.
 class LocalNotificationsScheduler implements ReminderScheduler {
   LocalNotificationsScheduler([fln.FlutterLocalNotificationsPlugin? plugin])
     : _plugin = plugin ?? fln.FlutterLocalNotificationsPlugin();
@@ -63,9 +63,9 @@ class LocalNotificationsScheduler implements ReminderScheduler {
   }
 
   static const _channel = fln.AndroidNotificationDetails(
-    'planner_reminders',
-    'Planner reminders',
-    channelDescription: 'Reminders for tasks and events in your planner',
+    'tests',
+    'Tests',
+    channelDescription: 'The test buttons in Settings, Notifications',
     importance: fln.Importance.high,
     priority: fln.Priority.high,
   );
@@ -181,7 +181,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
     }
   }
 
-  /// Ids reserved for the test buttons; [replaceAll] never cancels these.
+  /// Ids reserved for the test buttons; nothing cancels these.
   static const _testNowId = 0x7ffffff0;
   static const _testLaterId = 0x7ffffff1;
 
@@ -426,26 +426,15 @@ class LocalNotificationsScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> replaceAll(List<Reminder> reminders) async {
-    if (!await _init()) {
-      _lastError = 'Notifications are not available on this device.';
-      return;
-    }
+  Future<void> clearPlannerReminders() async {
+    if (!await _init()) return;
     try {
-      // cancel what we scheduled before, but keep the test notifications and the prayer reminders
       for (final p in await _plugin.pendingNotificationRequests()) {
-        if (p.id < reservedNotificationIds) {
-          await _plugin.cancel(id: p.id);
-        }
+        if (p.id < reservedNotificationIds) await _plugin.cancel(id: p.id);
       }
-      final exact = await _canUseExact();
-      for (final r in reminders) {
-        await _scheduleOne(r.id, r.at, r.title, r.body, r.payload, exact);
-      }
-      _lastError = null;
+      await _android?.deleteNotificationChannel(channelId: 'planner_reminders');
     } catch (e) {
-      _lastError = '$e';
-      rethrow; // the planner logs it; Settings shows [_lastError]
+      debugPrint('Clearing the old planner reminders: $e'); // next time
     }
   }
 
@@ -455,7 +444,7 @@ class LocalNotificationsScheduler implements ReminderScheduler {
     var pending = 0;
     try {
       pending = (await _plugin.pendingNotificationRequests())
-          .where((p) => p.id < reservedNotificationIds)
+          .where((p) => p.id < _testNowId)
           .length;
     } catch (_) {}
     return ReminderDiagnostics(

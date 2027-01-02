@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design_system/tokens.dart';
-import '../planner/presentation/format.dart' show monthLong;
+import '../../app/format.dart' show monthLong;
 import '../quran/application/quran_downloads.dart' show onMobileDataProvider;
 import 'update.dart';
 

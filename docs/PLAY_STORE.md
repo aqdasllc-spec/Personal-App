@@ -56,7 +56,6 @@ an APK installed by hand and the Play version cannot replace each other (Android
 
   AND
   • A vault for your papers, encrypted, with reminders before they expire
-  • A planner for tasks and events
   • Backups you keep yourself
 
   What you put into Auraaq stays on your phone. The privacy policy says exactly what the app fetches from the internet.
@@ -76,14 +75,14 @@ an APK installed by hand and the Play version cannot replace each other (Android
 | `ACCESS_FINE_LOCATION`, `ACCESS_BACKGROUND_LOCATION` | *Quiet at the masjid*: the phone notices, with the app closed, that the user arrived at a masjid and switches to vibrate. *In safar*: while on, it looks about every 30 minutes whether the user is back home, on the phone only. Off until the user turns it on; an explanation is shown before the permission is asked. **Google must approve this**: a declaration form and a short video of the feature are needed, and it can be refused. |
 | `ACCESS_NOTIFICATION_POLICY` | Only for the *Silent* choice of the same feature. |
 | `REQUEST_INSTALL_PACKAGES` | The in-app updater for hand-installed APKs. **Must be left out of the Play build**: Play apps may only update through Play. |
-| `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE`, `WAKE_LOCK` | Reminders (planner, prayer, ayah of the day), kept after a restart. |
+| `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE`, `WAKE_LOCK` | Reminders (prayer, papers that end, ayah of the day), kept after a restart. |
 | `USE_BIOMETRIC` | The optional app lock. |
 
 `READ_EXTERNAL_STORAGE` is removed on purpose: files are chosen with the system picker and copied into the app.
 
 ## 5. Data safety form
 
-- **Data collected by us:** none. There is no account and no server; books, notes, tasks, prayers and settings stay on the phone and in the
+- **Data collected by us:** none. There is no account and no server; books, notes, prayers and settings stay on the phone and in the
   backups its owner makes.
 - **Collected by a part of the app:** Google's ML Kit (scanning papers, making scanned books searchable) sends Google diagnostics: device and app
   information, an installation id, performance figures ([Google's list](https://developers.google.com/ml-kit/android-data-disclosure)). Declare

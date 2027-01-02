@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../app/providers.dart';
-import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
-import '../../planner/domain/reminders.dart';
+import '../../reminders/reminder_providers.dart' show reminderSchedulerProvider;
+import '../../reminders/reminders.dart';
 import 'battery.dart';
 import 'masjid_quiet.dart';
 import 'night.dart';
@@ -17,7 +17,7 @@ import 'prayer_ringer.dart';
 import 'occasion.dart';
 import 'dhikr.dart';
 import 'islamic.dart';
-import '../../planner/data/notification_answers.dart' show takeNotificationAnswers;
+import '../../reminders/notification_answers.dart' show takeNotificationAnswers;
 
 /// What the home-screen widget is given: the days from [now] on (times of Fajr, sunrise, Dhuhr, Asr, Maghrib and Isha,
 /// and the ids of "Did you pray?"), what is marked today, and the colours of the prayer card.

@@ -68,6 +68,6 @@ void handleQuickAction(WidgetRef ref, String type) {
     case QuickAction.library:
       router.go(Routes.library);
     case null: // a shortcut of an earlier version, kept on the phone's home screen
-      if (type == 'add_task' || type == 'today') router.go(Routes.planner);
+      router.go(Routes.home);
   }
 }

@@ -12,9 +12,9 @@ import 'package:auraaq/features/quran/prayer/prayer_ringer.dart';
 import 'package:auraaq/app/router.dart';
 import 'package:go_router/go_router.dart';
 import 'package:auraaq/app/app.dart';
-import 'package:auraaq/features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
-import 'package:auraaq/features/planner/data/reminder_scheduler.dart';
-import 'package:auraaq/features/planner/domain/reminders.dart';
+import 'package:auraaq/features/reminders/reminder_providers.dart' show reminderSchedulerProvider;
+import 'package:auraaq/features/reminders/reminder_scheduler.dart';
+import 'package:auraaq/features/reminders/reminders.dart';
 import 'package:auraaq/features/quran/prayer/prayer.dart';
 import 'package:auraaq/features/quran/prayer/prayer_page.dart' show urduClock;
 import 'package:auraaq/features/quran/prayer/prayer_providers.dart';
@@ -211,12 +211,6 @@ void main() {
       expect(n.at, DateTime(2026, 11, 29, 21, 30));
       expect(n.payload, 'prayer-renew');
       expect(a.any((r) => r.id == n.id), isFalse);
-    });
-
-    test('planner reminder ids never fall in the prayer range', () {
-      for (var i = 0; i < 5000; i++) {
-        expect(stableId('task:$i:${i * 7919}'), lessThan(reservedNotificationIds));
-      }
     });
 
     test('Hijri date (Umm al-Qura, checked against another converter) and the moon-sighting adjustment', () {

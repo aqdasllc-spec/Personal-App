@@ -33,7 +33,7 @@ flutter run -d <device>
 4. Add the upgrade step in `migration.onUpgrade` and a `from N to M` test with seeded data.
 
 ## Storing something new
-Planner items and settings are written through `SyncedStore.setFields` / `setState` (`lib/data/sync/`), never directly; the fields of each table are listed in `synced_tables.dart`. A setting that belongs in the backup goes into `syncedPrefKeys` there. The names come from the time the app had cloud sync; that, and the account, were removed after 1.9.0 (`git show 1840e74` still has them).
+Settings and vault or library records are written through `SyncedStore.setFields` / `setState` (`lib/data/sync/`), never directly; the fields of each table are listed in `synced_tables.dart`. A setting that belongs in the backup goes into `syncedPrefKeys` there. The names come from the time the app had cloud sync; that, and the account, were removed after 1.9.0 (`git show 1840e74` still has them).
 
 ## Secrets
 The app holds none. The database encryption key lives in the OS secure store (`DatabaseKeyService`). Do not commit keys or `.env` files.

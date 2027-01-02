@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../design_system/brand.dart';
 import '../../design_system/tokens.dart';
 import '../../features/home/sky/sky_view.dart' show skyOpenProvider;
+import '../../features/vault/presentation/vault_icon.dart';
 import '../calm.dart';
 import 'quran_button.dart';
 
@@ -14,11 +15,8 @@ class _Dest {
   final IconData icon, selectedIcon;
 }
 
-/// The Vault's place among the tabs.
-const vaultBranch = 3;
-
-/// The planner has this place among the branches; it is opened from Settings, and the bar has the Quran there instead.
-const plannerBranch = 2;
+/// Places in the bar. The Quran opens as a book over everything, so it is no branch of the router.
+const quranPlace = 2, vaultPlace = 3;
 
 const _dests = [
   _Dest('Home', Icons.home_outlined, Icons.home),
@@ -28,16 +26,20 @@ const _dests = [
   _Dest('Settings', Icons.settings_outlined, Icons.settings),
 ];
 
+Widget _icon(_Dest d, bool selected, {double? size, Color? color}) {
+  final i = selected ? d.selectedIcon : d.icon;
+  return d == _dests[vaultPlace] ? VaultIcon(icon: i, size: size, color: color) : Icon(i, size: size, color: color);
+}
+
 /// Sidebar (expanded) · rail (medium) · bottom bar (compact). Settings sits in the bottom
 /// bar's overflow on compact screens (profile button in the top bar).
 class AdaptiveShell extends ConsumerWidget {
   const AdaptiveShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
-  void _go(int i, WidgetRef ref) => i == plannerBranch ? QuranButton.open(ref) : shell.goBranch(i, initialLocation: i == shell.currentIndex);
+  void _go(int i, WidgetRef ref) => i == quranPlace ? QuranButton.open(ref) : shell.goBranch(i < quranPlace ? i : i - 1, initialLocation: i == _lit);
 
-  /// The planner belongs to Settings.
-  int get _lit => shell.currentIndex == plannerBranch ? 4 : shell.currentIndex;
+  int get _lit => shell.currentIndex < quranPlace ? shell.currentIndex : shell.currentIndex + 1;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -128,9 +130,9 @@ class AdaptiveShell extends ConsumerWidget {
                               NavigationRailDestination(
                                 icon: Tooltip(
                                   message: d.label,
-                                  child: Icon(d.icon),
+                                  child: _icon(d, false),
                                 ),
-                                selectedIcon: Tooltip(message: d.label, child: Icon(d.selectedIcon)),
+                                selectedIcon: Tooltip(message: d.label, child: _icon(d, true)),
                                 label: Text(
                                   d.label,
                                   textAlign: TextAlign.center,
@@ -161,8 +163,8 @@ class AdaptiveShell extends ConsumerWidget {
             destinations: [
               for (final (i, d) in _dests.indexed)
                 NavigationDestination(
-                  icon: i == plannerBranch ? const SizedBox(height: 24) : Icon(d.icon),
-                  selectedIcon: Icon(d.selectedIcon),
+                  icon: i == quranPlace ? const SizedBox(height: 24) : _icon(d, false),
+                  selectedIcon: _icon(d, true),
                   label: d.label.split(' ').first,
                 ),
             ],
@@ -204,11 +206,7 @@ class _SidebarItem extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    selected ? dest.selectedIcon : dest.icon,
-                    size: 20,
-                    color: selected ? c.accent : c.textMuted,
-                  ),
+                  _icon(dest, selected, size: 20, color: selected ? c.accent : c.textMuted),
                   const SizedBox(width: Space.s12),
                   Expanded(
                     child: Text(

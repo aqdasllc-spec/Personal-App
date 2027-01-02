@@ -12,7 +12,7 @@ import '../../design_system/tokens.dart';
 import '../backup/auto_backup.dart' show autoBackupProvider;
 import '../backup/backup_controller.dart' show lastBackupProvider;
 import '../library/domain_format.dart' show formatBytes;
-import '../planner/application/planner_controller.dart' show reminderDiagnosticsProvider;
+import '../reminders/reminder_providers.dart' show reminderDiagnosticsProvider;
 import '../quran/prayer/masjid_quiet.dart';
 import '../quran/prayer/masjid_quiet_page.dart';
 import '../quran/prayer/prayer_place_page.dart';
@@ -164,7 +164,7 @@ class SettingsPage extends ConsumerWidget {
                   key: const Key('settings-more'),
                   icon: Icons.more_horiz,
                   title: 'More',
-                  subtitle: 'Planner, storage, updates, help',
+                  subtitle: 'Storage, updates, help',
                   onTap: () => open(const SettingsMorePage()),
                 ),
               ],
@@ -209,17 +209,6 @@ class SettingsMorePage extends ConsumerWidget {
           ),
         Group(
           children: [
-            LinkRow(
-              key: const Key('settings-planner'),
-              icon: Icons.checklist,
-              title: 'Planner',
-              subtitle: 'Tasks, events and their reminders',
-              onTap: () {
-                final router = GoRouter.of(context);
-                Navigator.of(context).pop();
-                router.go(Routes.planner);
-              },
-            ),
             _part(context, SettingsPart.storage, store == null ? null : '${store.bookCount} ${store.bookCount == 1 ? 'book' : 'books'} · ${formatBytes(store.bookBytes)}'),
             _part(context, SettingsPart.notifications, notes == null || !notes.supported ? null : (blocked ? 'Blocked: nothing can remind you' : 'Allowed'), alert: blocked),
             if (update.app != null) _part(context, SettingsPart.updates, update.update != null ? 'Version ${update.update!.version} is ready' : 'Version ${update.app!.version}'),

@@ -8,8 +8,8 @@ import 'package:just_audio/just_audio.dart' as ja;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../design_system/tokens.dart';
-import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
-import '../../planner/domain/reminders.dart';
+import '../../reminders/reminder_providers.dart' show reminderSchedulerProvider;
+import '../../reminders/reminders.dart';
 import '../application/quran_downloads.dart' show fileFetcherProvider;
 import 'battery.dart';
 import 'dhikr.dart';

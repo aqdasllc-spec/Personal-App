@@ -40,7 +40,7 @@ class PrayerWidget : AppWidgetProvider() {
         private const val ACTION_TICK = "app.auraaq.PRAYER_WIDGET_TICK"
         private const val ACTION_MARK = "app.auraaq.PRAYER_WIDGET_MARK"
 
-        /** Where the notification buttons' answers wait for the app (lib/features/planner/data/notification_answers.dart). */
+        /** Where the notification buttons' answers wait for the app (lib/features/reminders/notification_answers.dart). */
         const val ANSWERS_FILE = "FlutterSharedPreferences"
         const val ANSWERS = "flutter.auraaq_notification_answers"
 

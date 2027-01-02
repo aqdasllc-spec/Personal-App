@@ -263,47 +263,57 @@ void main() {
       expect(s.alerts, {Prayer.asr});
     });
 
-    testWidgets('tap: prayed and the line opens; again: undone; it leaves by itself', (t) async {
+    testWidgets('the circle is only the status; held, the name or the time opens the line, which leaves by itself', (t) async {
       final now = iqamah.add(const Duration(minutes: 40));
       final (_, o) = await start(t, now: now);
       bool? prayed() => o.read(prayerLogProvider).on(now, Prayer.dhuhr);
+      final circle = find.byKey(const Key('home-pray-dhuhr')), name = find.byKey(const Key('home-time-dhuhr')), box = find.byKey(const Key('water-box'));
+      expect(t.getSize(circle).height, greaterThanOrEqualTo(48));
+      expect(t.getSize(name).height, greaterThanOrEqualTo(48));
       expect(find.byKey(const Key('water-hint')), findsOneWidget);
-      await t.tap(find.byKey(const Key('home-pray-dhuhr')));
+      await t.tap(circle);
       await t.pump(const Duration(milliseconds: 500));
       expect(prayed(), isTrue);
-      expect(find.byKey(const Key('water-box')), findsOneWidget);
+      expect(box, findsNothing);
       expect(find.byKey(const Key('water-hint')), findsNothing);
-      await t.tap(find.byKey(const Key('home-pray-dhuhr')));
+      await t.tap(circle);
       await t.pump(const Duration(milliseconds: 500));
       expect(prayed(), isNull);
-      await t.tap(find.byKey(const Key('home-pray-dhuhr')));
+      expect(box, findsNothing);
+      await t.longPress(name);
       await t.pump();
-      await t.pump(const Duration(seconds: 4));
-      expect(find.byKey(const Key('water-box')), findsOneWidget);
+      await t.pump(const Duration(seconds: 5));
+      expect(box, findsOneWidget);
+      expect(prayed(), isNull);
       await t.pump(const Duration(seconds: 2));
       await t.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const Key('water-box')), findsNothing);
-      // marked and closed: the first tap only shows
-      await t.tap(find.byKey(const Key('home-pray-dhuhr')));
+      expect(box, findsNothing);
+      // the time below the name opens it too; the circle still works while it is open; held again it closes
+      await t.longPressAt(t.getRect(name).bottomCenter - const Offset(0, 14));
       await t.pump(const Duration(milliseconds: 500));
+      expect(box, findsOneWidget);
+      await t.tap(circle);
+      await t.pump(const Duration(milliseconds: 500));
+      expect(prayed(), isTrue);
+      expect(box, findsOneWidget);
+      await t.longPress(name);
+      await t.pump(const Duration(milliseconds: 500));
+      expect(box, findsNothing);
       expect(prayed(), isTrue);
       await close(t);
     });
 
-    testWidgets('hold shows without marking; iqamah, reminder, dhikr and more', (t) async {
+    testWidgets('the line marks nothing; iqamah, reminder, dhikr and more', (t) async {
       final now = iqamah.add(const Duration(minutes: 40));
       final (_, o) = await start(t, now: now);
-      await t.longPress(find.byKey(const Key('home-pray-dhuhr')));
+      await t.longPress(find.byKey(const Key('home-time-dhuhr')));
+      await t.pump();
       await t.pump(const Duration(milliseconds: 500));
       expect(o.read(prayerLogProvider).on(now, Prayer.dhuhr), isNull);
-      await t.tap(find.byKey(const Key('water-iqamah')));
-      await t.pump(const Duration(milliseconds: 400));
       await t.tap(find.byKey(const Key('water-later')));
       await t.tap(find.byKey(const Key('water-later')));
       await t.pump();
       expect(o.read(prayerSettingsProvider).iqamahAfter(Prayer.dhuhr), 17);
-      await t.tap(find.byKey(const Key('water-set')));
-      await t.pump(const Duration(milliseconds: 400));
       await t.tap(find.byKey(const Key('water-calls')));
       await t.pump(const Duration(milliseconds: 100));
       await t.pump(const Duration(milliseconds: 100));
@@ -330,7 +340,30 @@ void main() {
       await t.tap(find.byKey(const Key('home-pray-isha')));
       await t.pump(const Duration(milliseconds: 500));
       expect(o.read(prayerLogProvider).on(now, Prayer.isha), isNull);
-      expect(find.text('Ends'), findsOneWidget);
+      expect(find.textContaining('Isha is at'), findsOneWidget);
+      await close(t);
+    });
+
+    testWidgets('a tap on the time shows the iqamah countdown for three seconds', (t) async {
+      final now = iqamah.add(const Duration(minutes: 5));
+      final (_, o) = await start(t, now: now);
+      String under(String p) => t.widgetList<Text>(find.descendant(of: find.byKey(Key('home-time-$p')), matching: find.byType(Text))).map((x) => x.data).join(' ');
+      final asr = under('asr'), dhuhr = under('dhuhr');
+      await t.tap(find.byKey(const Key('home-time-asr')));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(under('asr'), matches(RegExp(r'^Iqamah −\d:\d\d:\d\d$')));
+      expect(find.byKey(const Key('water-box')), findsNothing);
+      expect(o.read(prayerLogProvider).on(now, Prayer.asr), isNull);
+      // the iqamah of Dhuhr has been: its time
+      await t.tap(find.byKey(const Key('home-time-dhuhr')));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(under('asr'), asr);
+      expect(under('dhuhr'), matches(RegExp(r'^Iqamah \d+:\d\d$')));
+      await t.pump(const Duration(milliseconds: 2100));
+      await t.pump(const Duration(seconds: 1));
+      expect(under('dhuhr'), dhuhr);
       await close(t);
     });
 

@@ -128,7 +128,7 @@ Future<void> toTop(WidgetTester t) async {
   for (var i = 0; i < 40 && find.byKey(const Key('vault-list')).evaluate().isEmpty; i++) {
     await io(t);
   }
-  await t.drag(find.byKey(const Key('vault-list')), const Offset(0, 4000));
+  await t.drag(find.byKey(const Key('vault-list')), const Offset(0, 20000));
   await io(t);
 }
 

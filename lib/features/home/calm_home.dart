@@ -9,7 +9,7 @@ import '../../app/calm.dart';
 import '../../app/router.dart';
 import '../../design_system/tokens.dart';
 import '../library/application/library_controller.dart';
-import '../planner/presentation/format.dart';
+import '../../app/format.dart';
 import '../quran/application/quran_providers.dart' show DailyLang, homeLangProvider;
 import '../quran/prayer/masjid_quiet.dart' show masjidQuietProvider;
 import '../quran/prayer/night.dart';
@@ -24,7 +24,6 @@ import '../quran/presentation/quran_cabinet.dart';
 import '../quran/presentation/quran_style.dart' show urduDigits, urduText;
 import '../update/update_ui.dart';
 import '../welcome/welcome_page.dart';
-import 'attention.dart';
 import 'home_page.dart' show greeting;
 import 'sky/sky_sound.dart';
 import 'sky/sky_view.dart';
@@ -82,7 +81,6 @@ class _CalmHomeState extends ConsumerState<CalmHome> {
                       const WelcomeGate(),
                       const UpdateLine(),
                       _Prayer(urdu: urdu, now: ref.watch(skyClockProvider)),
-                      const Padding(padding: EdgeInsets.only(top: Space.s12), child: AttentionLine(plain: true)),
                       line,
                       const QuranCabinet(plain: true),
                       if (reading != null) ...[

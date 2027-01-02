@@ -1,23 +1,24 @@
-import '../../planner/domain/reminders.dart' show Reminder, vaultNotificationIds;
+import '../../reminders/reminders.dart' show Reminder, vaultNotificationIds;
 import '../data/vault_service.dart' show LockedPaper;
 import 'paper.dart';
 
 const vaultReminderHour = 9;
 
-/// What to notify, at 9 in the morning: before each paper ends, on its last day, and weekly for a month after.
+/// What to notify, at 9 in the morning: once when it is time to renew a paper, and once on its last
+/// day. Nothing repeats: after that the red Vault in the bar tells it.
 /// Several papers on one day share a notification. Papers are only named when [LockedPaper.name] is set.
 List<Reminder> vaultReminders(List<LockedPaper> papers, DateTime now, {int max = 20}) {
   final byDay = <DateTime, List<(LockedPaper, int)>>{};
   for (final p in papers) {
     final e = p.expires;
     if (e == null) continue;
-    for (final before in {...p.leadDays, 0, -7, -14, -21, -28}) {
+    for (final before in {?p.leadDays.firstOrNull, 0}) {
       final at = DateTime(e.year, e.month, e.day - before, vaultReminderHour);
       if (at.isAfter(now)) byDay.putIfAbsent(at, () => []).add((p, before));
     }
   }
   final days = byDay.keys.toList()..sort();
-  String when(int d) => d == 0 ? 'ends today' : d > 0 ? 'ends in $d days' : 'ended ${-d} days ago';
+  String when(int d) => d == 0 ? 'ends today' : 'ends in $d days';
   return [
     for (final (i, at) in days.take(max).indexed)
       () {
@@ -35,7 +36,7 @@ List<Reminder> vaultReminders(List<LockedPaper> papers, DateTime now, {int max =
   ];
 }
 
-/// What Home may say while the vault is locked.
+/// What may be said while the vault is locked.
 class VaultAlerts {
   const VaultAlerts({this.expired = const [], this.soon = const []});
   final List<LockedPaper> expired, soon;

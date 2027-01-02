@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design_system/tokens.dart';
-import '../planner/application/planner_controller.dart';
-import '../planner/domain/reminders.dart';
+import '../reminders/reminder_providers.dart';
+import '../reminders/reminders.dart';
 import '../quran/prayer/prayer_providers.dart';
 import '../quran/prayer/prayer_ui.dart';
 import 'watch.dart';

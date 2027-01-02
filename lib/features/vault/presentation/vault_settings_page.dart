@@ -162,7 +162,7 @@ class _SettingsState extends ConsumerState<_Settings> {
               key: const Key('vault-names'),
               contentPadding: EdgeInsets.zero,
               title: Text('Show paper names outside the vault', style: t.titleMedium),
-              subtitle: const Text('On Home and in reminders: “Passport ends in 30 days” in place of “A paper in your vault”'),
+              subtitle: const Text('In reminders: “Passport ends today” in place of “A paper in your vault”'),
               value: v.showNames,
               onChanged: _busy ? null : (x) => _do(() => _c.setShowNames(x)),
             ),

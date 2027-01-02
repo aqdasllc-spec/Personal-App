@@ -5,7 +5,7 @@ import 'dart:ui' show IsolateNameServer;
 import 'package:auraaq/app/app.dart';
 import 'package:auraaq/features/quran/prayer/qibla_page.dart';
 import 'package:auraaq/features/quran/prayer/night.dart';
-import 'package:auraaq/features/planner/data/notification_answers.dart';
+import 'package:auraaq/features/reminders/notification_answers.dart';
 import 'package:auraaq/features/quran/application/quran_providers.dart';
 import 'package:auraaq/features/quran/prayer/countdown.dart';
 import 'package:auraaq/features/quran/prayer/day_arc.dart';

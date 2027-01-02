@@ -8,7 +8,7 @@ What you put into Auraaq stays on your phone. There is no account, no server of 
 
 ## What is kept on your phone
 
-- Your books, notes, highlights, drawings, tasks and settings.
+- Your books, notes, highlights, drawings and settings.
 - Your prayer record, your qaza and your fasts.
 - The papers in your vault. They are encrypted, and open only with your passphrase, your recovery code or, if you allow it, your fingerprint.
 - The masjids you add and your visits to them, if you use Quiet at the masjid.

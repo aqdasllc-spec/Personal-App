@@ -7,8 +7,10 @@ Shown to users under "What's new" when they update. One `## version` per release
 - New look to try: simple and calm, on light paper with one gold and a new font. Tap the leaf at the top of Home, or Settings, Simple and calm. Tap the arrow to have your old look back, just as it was
 - In it, Home shows the sky outside. Birds fly with the sun and change with the hour; tap one and it comes to sit on the hill. At night it sleeps
 - Pull the sky down for a full page: a tree in blossom in the morning, green at noon, golden before sunset, under the stars at night, with a slow recitation that fits the hour. It stops by itself, for the adhan and at the masjid
-- The five prayers are water now: full at the adhan, lower as the time runs out. From the adhan to the iqamah the circle counts down. Tap a circle: prayed. Hold it: iqamah time, reminder, dhikr and more. Tap the clock: all iqamah times
+- The five prayers are water now: full at the adhan, lower as the time runs out. From the adhan to the iqamah the circle counts down. Tap a circle: prayed. Tap its time: three seconds of the countdown to its iqamah. Hold it: set the iqamah and the reminder, and more. Tap the clock: all iqamah times
 - The Qibla on Home: turn until the beam finds the Kaaba. It lights up and your phone hums once
+- Home no longer shows notices. A paper that ended turns the Vault icon red, and it sways until you look. In the vault, what to renew stands first. Your phone reminds you once in good time and once on the last day
+- The planner is gone, and its task reminders with it. Saved tasks are not deleted: they stay in your backups
 - Ramadan in Saudi Arabia: Isha is two hours after Maghrib, as in the Umm al-Qura calendar, so the adhan no longer comes half an hour early
 - Choose the day of the first fast, and 29 or 30 fasts, when the moon is seen (Prayer times, Ramadan)
 - Your phone stays quiet through taraweeh until you leave the masjid

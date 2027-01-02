@@ -34,8 +34,6 @@ import 'package:auraaq/features/library/domain_highlights.dart';
 import 'package:auraaq/features/library/domain_ink.dart';
 import 'package:auraaq/features/library/data/library_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-import 'package:auraaq/app/router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:auraaq/app/book_show.dart';
@@ -60,7 +58,7 @@ import 'package:auraaq/features/library/application/search_all.dart' show BookTe
 import 'package:auraaq/features/quran/prayer/prayer_ringer.dart';
 import 'package:auraaq/features/quran/prayer/occasion.dart';
 import 'package:auraaq/features/quran/prayer/prayer_providers.dart' show notificationAnswersProvider;
-import 'package:auraaq/features/planner/domain/reminders.dart';
+import 'package:auraaq/features/reminders/reminders.dart';
 
 /// Reads "pages=N" from the file's text instead of running a PDF engine.
 class FakePdfInspector implements PdfInspector {
@@ -929,11 +927,6 @@ Future<void> openMoreSettings(WidgetTester t) async {
 }
 
 /// The planner is opened from Home.
-Future<void> goPlanner(WidgetTester t) async {
-  GoRouter.of(t.element(find.byType(Scaffold).first)).go(Routes.planner);
-  await t.pump();
-}
-
 Future<void> openSettingsPart(WidgetTester t, String part) async {
   final row = find.byKey(Key('settings-$part'));
   if (row.evaluate().isEmpty) await openMoreSettings(t);

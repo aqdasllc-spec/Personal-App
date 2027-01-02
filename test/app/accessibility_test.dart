@@ -35,7 +35,7 @@ void main() {
   }
 
   for (final dark in [false, true]) {
-    for (final tab in ['Home', 'Library', 'Planner', 'Vault', 'Settings']) {
+    for (final tab in ['Home', 'Library', 'Vault', 'Settings']) {
       testWidgets(
         '$tab: ${dark ? 'dark' : 'light'}, text 2x, targets labelled and big enough',
         (t) async {
@@ -54,10 +54,7 @@ void main() {
           final handle = t.ensureSemantics();
           await t.pumpWidget(env.app);
           await io(t);
-          if (tab == 'Planner') {
-            await goPlanner(t);
-            await io(t);
-          } else if (tab != 'Home') {
+          if (tab != 'Home') {
             await t.tap(
               find.descendant(
                 of: find.byType(NavigationBar),

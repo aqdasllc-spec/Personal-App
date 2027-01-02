@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../features/security/lock_screen.dart';
 import '../features/settings/settings_page.dart';
 import 'providers.dart';
-import '../features/planner/presentation/planner_page.dart';
 import 'shell/adaptive_shell.dart';
 import '../features/library/presentation/desk_page.dart';
 import '../features/library/presentation/library_page.dart';
@@ -19,7 +18,6 @@ import '../features/quran/prayer/qibla_page.dart';
 import '../features/quran/presentation/adhkar_page.dart';
 import '../features/quran/presentation/tilawat_page.dart';
 import '../features/library/presentation/search_all_page.dart';
-import '../features/home/attention.dart';
 import '../features/home/home_page.dart';
 import '../features/vault/domain/paper.dart' show PaperKind, PaperPack, SharePurpose, VaultSection;
 import '../features/vault/presentation/add_page.dart';
@@ -32,8 +30,6 @@ abstract final class Routes {
   static const locked = '/locked';
   static const home = '/home';
   static const library = '/library';
-  static const planner = '/planner';
-  static const attention = '/home/attention';
   static const vault = '/vault';
   static const settings = '/settings';
   static const quran = '/home/quran';
@@ -74,7 +70,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Routes.home,
                 builder: (_, _) => const HomePage(),
                 routes: [
-                  GoRoute(path: 'attention', parentNavigatorKey: _rootKey, builder: (_, _) => const AttentionPage()),
                   GoRoute(
                     path: 'prayer',
                     parentNavigatorKey: _rootKey,
@@ -149,14 +144,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                 ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.planner,
-                builder: (_, _) => const PlannerPage(),
               ),
             ],
           ),

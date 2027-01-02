@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../../planner/domain/reminders.dart';
+import '../../reminders/reminders.dart';
 import '../application/quran_downloads.dart';
 import 'mp3.dart';
 import 'prayer.dart';

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../design_system/tokens.dart';
-import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
+import '../../reminders/reminder_providers.dart' show reminderSchedulerProvider;
 import '../presentation/quran_style.dart';
 import 'countdown.dart';
 import 'fasts.dart';

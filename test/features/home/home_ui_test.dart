@@ -4,8 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:auraaq/app/app.dart';
 import 'package:auraaq/features/home/home_page.dart';
 import 'package:auraaq/features/library/data/library_repository.dart';
-import 'package:auraaq/features/planner/application/planner_controller.dart';
-import 'package:auraaq/features/planner/data/planner_repository.dart';
+import 'package:auraaq/app/today.dart';
 
 import '../../helpers.dart';
 
@@ -27,7 +26,7 @@ Future<TestEnv> openHome(WidgetTester t, Future<void> Function(TestEnv env)? see
   addTearDown(env.db.close);
   if (seed != null) await t.runAsync(() => seed(env));
   await t.pumpWidget(ProviderScope(
-    overrides: [...env.overrides, plannerControllerProvider.overrideWith(() => PlannerController(now: () => now))],
+    overrides: [...env.overrides, todayProvider.overrideWithBuild((_, _) => now)],
     child: const AuraaqApp(),
   ));
   await settleH(t);
@@ -55,7 +54,7 @@ void main() {
     await end(t);
   });
 
-  testWidgets('tapping a recent book opens the reader; the planner opens from Settings, More', (t) async {
+  testWidgets('tapping a recent book opens the reader; the planner is gone from Settings, More', (t) async {
     final env = await openHome(t, (env) async {
       final lib = LibraryRepository(env.db, directory: env.libraryDir, inspector: FakePdfInspector());
       final b = (await lib.importPdf(await env.writePdf('Alpha.pdf', 30))).book!;
@@ -72,20 +71,13 @@ void main() {
     await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Settings')));
     await settleH(t);
     await openMoreSettings(t);
-    await t.tap(find.byKey(const Key('settings-planner')));
-    await settleH(t);
-    expect(find.byKey(const Key('planner-quick-add')), findsOneWidget);
+    expect(find.textContaining('Planner'), findsNothing);
     await end(t);
   });
 
   testWidgets('wide and landscape layouts have no overflow', (t) async {
     for (final s in [const Size(1200, 800), const Size(850, 390)]) {
-      await openHome(t, (env) async {
-        final repo = PlannerRepository(env.store);
-        for (var i = 0; i < 9; i++) {
-          await repo.saveTask(TaskInput(title: 'Task $i', due: DateTime(2026, 11, 6 + (i % 3))));
-        }
-      }, w: s.width, h: s.height);
+      await openHome(t, null, w: s.width, h: s.height);
       expect(t.takeException(), isNull);
       await end(t);
     }

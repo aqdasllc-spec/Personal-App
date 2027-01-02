@@ -6,8 +6,8 @@ import 'package:flutter/foundation.dart' show TargetPlatform, compute, defaultTa
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
-import '../../planner/domain/reminders.dart';
+import '../../reminders/reminder_providers.dart' show reminderSchedulerProvider;
+import '../../reminders/reminders.dart';
 import '../data/quran_data.dart';
 import '../presentation/quran_style.dart' show activeQuranScript;
 import '../domain/daily.dart';

@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/providers.dart';
-import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
+import '../../reminders/reminder_providers.dart' show reminderSchedulerProvider;
 import '../../security/key_service.dart';
 import '../data/copy_maker.dart';
 import '../data/vault_backup.dart';
@@ -184,6 +184,7 @@ class VaultController extends Notifier<VaultState> {
   void onResumed() {
     if (!_background) return;
     _background = false;
+    ref.invalidate(vaultAlertsProvider); // a day may have passed
     if (_visible) _back();
   }
 
@@ -481,7 +482,7 @@ class VaultController extends Notifier<VaultState> {
   }
 }
 
-/// Counts for Home: how many papers have ended or end soon. Works while the vault is locked.
+/// How many papers have ended or end soon, for the icon in the bar. Works while the vault is locked.
 final vaultAlertsProvider = FutureProvider<VaultAlerts>((ref) async {
   final s = await ref.watch(vaultServiceProvider.future);
   return VaultAlerts.of(await s.lockedView(), ref.read(vaultClockProvider)());
@@ -492,3 +493,32 @@ final vaultPaperCountProvider = FutureProvider<int>((ref) async {
   ref.watch(vaultAlertsProvider); // recounted whenever the papers change
   return (await (await ref.watch(vaultServiceProvider.future)).lockedView()).length;
 });
+
+/// One paper with the day it ended: a paper renewed and ended again is news again.
+String endedKey(LockedPaper p) => '${p.id}:${p.expires!.year}-${p.expires!.month}-${p.expires!.day}';
+
+/// The ended papers the person has already seen in the open vault; null until it is known.
+class VaultSeen extends Notifier<Set<String>?> {
+  static const key = 'vault_seen_ended';
+  @override
+  Set<String>? build() {
+    Future.microtask(() async {
+      try {
+        final v = await ref.read(syncedStoreProvider).state(key);
+        if (ref.mounted && state == null) state = {...?v?.split(',')};
+      } catch (_) {}
+    });
+    return null;
+  }
+
+  Future<void> look() async {
+    try {
+      final now = {for (final p in (await ref.read(vaultAlertsProvider.future)).expired) endedKey(p)};
+      if (!ref.mounted || (state != null && state!.length == now.length && state!.containsAll(now))) return;
+      state = now;
+      await ref.read(syncedStoreProvider).setState(key, now.join(','));
+    } catch (_) {}
+  }
+}
+
+final vaultSeenProvider = NotifierProvider<VaultSeen, Set<String>?>(VaultSeen.new);

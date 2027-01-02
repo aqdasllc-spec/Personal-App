@@ -7,14 +7,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:auraaq/app/app.dart';
 import 'package:auraaq/features/backup/backup_controller.dart';
 import 'package:auraaq/features/library/application/export_notes.dart';
-import 'package:auraaq/features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
+import 'package:auraaq/features/reminders/reminder_providers.dart' show reminderSchedulerProvider;
 import 'package:auraaq/features/vault/data/vault_crypto.dart';
 import 'package:auraaq/features/vault/data/vault_ports.dart';
 import 'package:auraaq/features/vault/domain/paper.dart';
 
 import '../../helpers.dart';
 import '../library/reader_settings_test.dart' show io;
-import '../planner/planner_ui_test.dart' show FakeScheduler;
+import '../reminders/fake_scheduler.dart';
 import 'vault_harness.dart';
 
 void main() {

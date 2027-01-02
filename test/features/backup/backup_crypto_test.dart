@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:auraaq/features/backup/backup_crypto.dart';
 import 'package:auraaq/features/backup/backup_service.dart';
-import 'package:auraaq/features/planner/data/planner_repository.dart';
 
 import 'backup_service_test.dart' show Device;
 
@@ -98,7 +97,7 @@ void main() {
     BackupService svcFor(Device d) => BackupService(d.env.db, d.env.store, libraryDir: d.libDir, kdfIterations: fast, chunkSize: 4096, scratch: work);
 
     test('create with a password, inspect/restore need it, wrong password refused, no readable copy left behind', () async {
-      await a.planner.saveTask(const TaskInput(title: 'Secret plan'));
+      await a.planner.saveTask({'title': 'Secret plan'});
       final book = (await a.lib.importPdf((File('${work.path}/s.pdf')..writeAsStringSync('pages=9')).path)).book!;
       final svc = svcFor(a);
       final file = await svc.create(work, password: 'hunter22!');

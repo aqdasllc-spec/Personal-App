@@ -37,6 +37,14 @@ class _VaultHomeState extends ConsumerState<_VaultHome> {
   PaperStatus? _filter;
 
   @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (mounted) ref.read(vaultSeenProvider.notifier).look();
+    });
+  }
+
+  @override
   void dispose() {
     _q.dispose();
     super.dispose();
@@ -54,6 +62,10 @@ class _VaultHomeState extends ConsumerState<_VaultHome> {
 
   @override
   Widget build(BuildContext context) {
+    // a paper that was added or changed here has been seen here
+    ref.listen(vaultAlertsProvider, (_, now) {
+      if (now.hasValue && TickerMode.valuesOf(context).enabled) ref.read(vaultSeenProvider.notifier).look();
+    });
     final v = widget.v, c = context.colors, today = ref.watch(vaultClockProvider)();
     final papers = v.active..sort((a, b) => byUrgency(a, b, today));
     final looking = _q.text.trim().isNotEmpty || _filter != null;
@@ -264,6 +276,7 @@ class _VaultHomeState extends ConsumerState<_VaultHome> {
     final big = MediaQuery.textScalerOf(context).scale(1) > 1.7;
     TextButton link(Key key, String t, VoidCallback f) => TextButton(key: key, onPressed: f, child: Text(t));
     return [
+      ..._renew(papers, today),
       VaultHeading('Your IDs', trailing: ids.length > 4 ? link(const Key('all-ids'), 'All ${ids.length}', () => context.push('${Routes.vault}/section/id')) : null),
       if (ids.isEmpty)
         OutlinedButton.icon(style: outlineButton(context), onPressed: () => addPaper(context, section: VaultSection.id), icon: const Icon(Icons.badge_outlined), label: const Text('Add an ID'))
@@ -272,6 +285,34 @@ class _VaultHomeState extends ConsumerState<_VaultHome> {
       VaultHeading('Drawers', trailing: papers.length > 1 ? link(const Key('send-several'), 'Send several', () => context.push('${Routes.vault}/several')) : null),
       _cabinet(papers, today, big),
       _packs(papers, today),
+    ];
+  }
+
+  /// What has ended, and what ends soon, before everything else. With none there is nothing here.
+  List<Widget> _renew(List<Paper> papers, DateTime today) {
+    final due = [for (final p in papers) if (p.status(today) == PaperStatus.expired || p.status(today) == PaperStatus.soon) p];
+    final last = widget.v.lastBackup, days = last == null ? null : today.difference(last).inDays;
+    return [
+      if (due.isNotEmpty) ...[
+        const VaultHeading('To renew'),
+        VaultCard(
+          key: const Key('vault-renew'),
+          padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+          children: [
+            for (final p in due.take(3)) PaperRow(paper: p, today: today, query: '', inside: null, onOpen: () => openPaper(context, p), onShare: () => sharePaper(context, p)),
+            if (due.length > 3)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(key: const Key('vault-renew-all'), onPressed: () => setState(() => _filter = due[3].status(today)), child: Text('${due.length - 3} more')),
+              ),
+          ],
+        ),
+      ],
+      if (days == null || days >= 14)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(key: const Key('vault-backup-due'), onPressed: () => context.push('${Routes.vault}/settings'), icon: const Icon(Icons.shield_outlined, size: 20), label: Text(days == null ? 'No vault backup yet' : 'Last vault backup $days days ago')),
+        ),
     ];
   }
 

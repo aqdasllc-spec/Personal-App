@@ -45,5 +45,7 @@ User decision: the app keeps **Home, Library, Planner, Settings**. **Goals & Pro
 ## Decisions status
 All D-1…D-13 approved as recommended (user: "Approved", 2026-11-06). D-11 (name): first the placeholder "Folio", now **Auraaq** (اوراق), app id `app.auraaq`.
 
+**Planner removed (2027-01-02, user decision).** Its pages, shortcuts and task reminders are gone. The `tasks` and `events` tables and their part of a backup stay, so nothing a user saved is lost. The shared reminder code lives in `lib/features/reminders/`.
+
 ## Honest status
 Phase 0 spikes S-1…S-4, S-7 ran on Linux (`spikes/RESULTS.md`); S-5, S-6 and all non-Linux checks are outstanding. Phase 1 foundation code exists and is tested headless on Linux only (see doc 06 §1b). Package versions/capabilities were taken from pub.dev metadata and READMEs on 2026-11-06, not from running code. The HTML concepts in `/design` are static prototypes with illustrative sample content, **not** application functionality.

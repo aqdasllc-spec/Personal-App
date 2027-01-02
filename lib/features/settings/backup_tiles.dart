@@ -8,8 +8,7 @@ import '../backup/auto_backup.dart';
 import '../backup/backup_controller.dart';
 import '../backup/backup_service.dart';
 import '../library/application/desk.dart';
-import '../planner/application/planner_controller.dart';
-import '../planner/presentation/format.dart';
+import '../../app/format.dart';
 
 String backupAge(DateTime? at, DateTime now) {
   if (at == null) return 'Never backed up';
@@ -136,7 +135,7 @@ class _BackupTilesState extends ConsumerState<BackupTiles> {
           title: const Text('Restore this backup?'),
           content: Text(
             'Made on ${dateLabel(info!.createdAt)} at ${timeLabel(info.createdAt)} · ${_mb(info.sizeBytes)}${info.encrypted ? ' · password protected' : ''}\n\n'
-            '${info.tasks} tasks · ${info.events} events · ${info.books} books · ${info.shelves} shelves\n\n'
+            '${_count(info.books, 'book')} · ${info.shelves == 1 ? '1 shelf' : '${info.shelves} shelves'}\n\n'
             'Restoring only adds what is missing on this device. Nothing here is deleted or replaced.',
           ),
           actions: [
@@ -157,7 +156,6 @@ class _BackupTilesState extends ConsumerState<BackupTiles> {
       final r = await svc.restore(path, password: password);
       if (!mounted) return;
       setState(() => _busy = false);
-      await ref.read(plannerControllerProvider.notifier).refresh();
       ref.invalidate(dataSummaryProvider);
       ref.invalidate(deskProvider);
       if (!mounted) return;
@@ -172,7 +170,7 @@ class _BackupTilesState extends ConsumerState<BackupTiles> {
           content: Text(
             [
               if (r.added > 0)
-                'Added ${r.tasks} tasks, ${r.events} events, ${r.books} books and ${r.shelves} shelves.',
+                'Added ${_count(r.books, 'book')} and ${r.shelves == 1 ? '1 shelf' : '${r.shelves} shelves'}.',
               if (r.added == 0 && r.problems.isEmpty)
                 'Everything in this backup is already on this device.',
               if (r.skipped > 0 && r.added > 0)
@@ -213,7 +211,7 @@ class _BackupTilesState extends ConsumerState<BackupTiles> {
           ),
           title: Text(backupAge(last, DateTime.now())),
           subtitle: Text(
-            '${sum == null ? '' : '${sum.tasks} tasks · ${sum.events} events · ${sum.books} books on this device.\n'}'
+            '${sum == null ? '' : '${_count(sum.books, 'book')} on this device.\n'}'
             'One file with everything except your vault. Give it a password, or keep it somewhere private.',
           ),
         ),
@@ -422,3 +420,5 @@ class _AskPasswordDialogState extends State<_AskPasswordDialog> {
     ],
   );
 }
+
+String _count(int n, String what) => n == 1 ? '1 $what' : '$n ${what}s';

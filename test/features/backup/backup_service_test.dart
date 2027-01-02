@@ -1,3 +1,7 @@
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:auraaq/data/sync/synced_store.dart';
+import 'package:auraaq/data/local/database_opener.dart';
+import 'package:auraaq/data/local/app_database.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,18 +14,34 @@ import 'package:auraaq/features/library/domain_highlights.dart';
 import 'package:auraaq/features/library/data/ocr.dart';
 import 'package:auraaq/features/library/domain_ink.dart';
 import 'package:auraaq/features/library/domain_tags.dart';
-import 'package:auraaq/features/planner/data/planner_repository.dart';
-import 'package:auraaq/features/planner/domain/models.dart';
 
 import '../../helpers.dart';
-import '../planner/planner_helpers.dart';
+import 'old_planner.dart';
+
+const steps = '[{"id":"c1","title":"Step one","done":true},{"id":"c2","title":"Step two","done":false}]';
+
+class PEnv {
+  PEnv._(this.db, this.store);
+  final AppDatabase db;
+  final SyncedStore store;
+  OldPlanner get repo => OldPlanner(store);
+  static int _clock = 1700000000000;
+
+  static Future<PEnv> create() async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = openInMemory();
+    return PEnv._(db, await SyncedStore.open(db, now: () => _clock += 7));
+  }
+
+  Future<void> close() => db.close();
+}
 
 class Device {
   Device._(this.env, this.libDir, this.lib, this.planner, this.backup);
   final PEnv env;
   final Directory libDir;
   final LibraryRepository lib;
-  final PlannerRepository planner;
+  final OldPlanner planner;
   final BackupService backup;
 
   static Future<Device> create({DateTime? now}) async {
@@ -49,11 +69,11 @@ void main() {
   String pdf(String name, int pages) => (File('${work.path}/$name')..writeAsStringSync('pages=$pages')).path;
 
   Future<void> seed() async {
-    await a.planner.saveTask(TaskInput(title: 'Weekly review', due: d(2026, 11, 9, 9), dueHasTime: true, rrule: 'FREQ=WEEKLY', remindMinutes: 0, priority: Priority.high));
-    await a.planner.saveTask(TaskInput(title: 'Plain', due: d(2026, 11, 10), checklist: const [ChecklistItem(id: 'c1', title: 'Step one', done: true), ChecklistItem(id: 'c2', title: 'Step two')]));
-    final gone = await a.planner.saveTask(const TaskInput(title: 'Deleted one'));
+    await a.planner.saveTask({'title': 'Weekly review', 'due_at': DateTime(2026, 11, 9, 9).millisecondsSinceEpoch, 'due_has_time': 1, 'rrule': 'FREQ=WEEKLY', 'remind_minutes': 0, 'priority': 'high'});
+    await a.planner.saveTask(const {'title': 'Plain', 'checklist': steps});
+    final gone = await a.planner.saveTask({'title': 'Deleted one'});
     await a.planner.deleteTask(gone);
-    await a.planner.saveEvent(EventInput(title: 'Dentist', start: d(2026, 11, 12, 10), end: d(2026, 11, 12, 11), remindMinutes: 30));
+    await a.planner.saveEvent({'title': 'Dentist', 'start_at': DateTime(2026, 11, 12, 10).millisecondsSinceEpoch, 'end_at': DateTime(2026, 11, 12, 11).millisecondsSinceEpoch, 'remind_minutes': 30});
     final shelf = await a.lib.createShelf('Work');
     final book = (await a.lib.importPdf(pdf('Spec.pdf', 40))).book!;
     await a.lib.moveToShelf(book.id, shelf.id);
@@ -91,10 +111,10 @@ void main() {
 
     final tasks = await b.planner.tasks();
     final weekly = tasks.firstWhere((t) => t.title == 'Weekly review');
-    expect((weekly.due, weekly.dueHasTime, weekly.rrule, weekly.remindMinutes, weekly.priority), (d(2026, 11, 9, 9), true, 'FREQ=WEEKLY', 0, Priority.high));
+    expect((weekly.dueAt, weekly.dueHasTime, weekly.rrule, weekly.remindMinutes, weekly.priority), (DateTime(2026, 11, 9, 9).millisecondsSinceEpoch, 1, 'FREQ=WEEKLY', 0, 'high'));
     expect((await b.planner.events()).single.title, 'Dentist');
     final plainRestored = tasks.firstWhere((t) => t.title == 'Plain');
-    expect(plainRestored.checklist.map((c) => (c.title, c.done)).toList(), [('Step one', true), ('Step two', false)], reason: 'sub-tasks come back with the task');
+    expect(plainRestored.checklist, steps, reason: 'sub-tasks come back with the task');
     final books = await b.lib.watchBooks().first;
     final spec = books.firstWhere((x) => x.title == 'Spec');
     expect((spec.favorite, spec.lastPage, spec.pageCount, b.lib.fileOf(spec).readAsStringSync()), (1, 12, 40, 'pages=40'));
@@ -171,7 +191,7 @@ void main() {
     await seed();
     final file = await a.backup.create(work);
     final plain = (await a.planner.tasks()).firstWhere((t) => t.title == 'Plain');
-    await a.planner.saveTask(const TaskInput(title: 'Plain, edited'), id: plain.id);
+    await a.planner.saveTask({'title': 'Plain, edited'}, id: plain.id);
     await a.backup.restore(file.path);
     expect((await a.planner.tasks()).map((t) => t.title), contains('Plain, edited'));
   });

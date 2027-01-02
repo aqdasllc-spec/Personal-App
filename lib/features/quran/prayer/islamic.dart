@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import '../../planner/domain/reminders.dart';
+import '../../reminders/reminders.dart';
 import 'prayer.dart';
 
-// Ids from islamicNotificationIds (planner/domain/reminders.dart): Sunnah surahs and Jumu'ah, "Did you pray?", and
+// Ids from islamicNotificationIds (reminders/reminders.dart): Sunnah surahs and Jumu'ah, "Did you pray?", and
 // Islamic dates / fasts, each kind in its own block of 0x2000.
 int _id(int kind, DateTime day, int sub) {
   final dayNo = DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;

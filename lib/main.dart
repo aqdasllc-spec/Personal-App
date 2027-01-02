@@ -18,8 +18,8 @@ import 'app/startup.dart';
 import 'data/local/app_database.dart';
 import 'data/local/database_opener.dart';
 import 'data/sync/synced_store.dart';
-import 'features/planner/application/planner_controller.dart';
-import 'features/planner/data/local_notifications_scheduler.dart';
+import 'features/reminders/reminder_providers.dart';
+import 'features/reminders/local_notifications_scheduler.dart';
 import 'features/security/app_lock.dart';
 import 'features/security/key_service.dart';
 import 'features/quran/quran_licenses.dart';
@@ -72,6 +72,8 @@ Future<void> _start(void Function(String step) at) async {
   }
 
   at('screen');
+  final scheduler = createReminderScheduler();
+  unawaited(scheduler.clearPlannerReminders()); // the planner is gone, so nothing may ring for it
 
   runApp(
     ProviderScope(
@@ -93,7 +95,7 @@ Future<void> _start(void Function(String step) at) async {
           ),
         ),
         rotationProvider.overrideWith(() => RotationController(rotation)),
-        reminderSchedulerProvider.overrideWithValue(createReminderScheduler()),
+        reminderSchedulerProvider.overrideWithValue(scheduler),
         libraryDirectoryProvider.overrideWithValue(libraryDir),
       ],
       child: const AuraaqApp(),

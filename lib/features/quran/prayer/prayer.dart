@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:adhan/adhan.dart' as adhan;
 import 'package:hijri/hijri_calendar.dart';
 
-import '../../planner/domain/reminders.dart';
+import '../../reminders/reminders.dart';
 import '../data/namaz_texts.dart';
 
 /// The five prayers, and sunrise (shown, never reminded: the time Fajr ends).

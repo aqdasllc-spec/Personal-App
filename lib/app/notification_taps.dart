@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/planner/application/planner_controller.dart' show reminderSchedulerProvider;
+import '../features/reminders/reminder_providers.dart' show reminderSchedulerProvider;
 import '../features/quran/prayer/prayer_providers.dart' show applyPrayerAnswersProvider;
 import 'book_show.dart';
 import 'router.dart';
 
 /// Where a tapped notification leads: a prayer reminder to the prayer times, the ayah of the day to that ayah,
-/// a planner reminder to the planner. Null = just open the app.
+/// a paper that ends to the vault. Null = just open the app.
 String? routeForNotification(String payload) {
   final p = payload.split(':');
   switch (p.first) {
@@ -20,8 +20,6 @@ String? routeForNotification(String payload) {
       final s = p.length > 1 ? int.tryParse(p[1]) : null, a = p.length > 2 ? int.tryParse(p[2]) : null;
       if (s == null || s < 1 || s > 114) return Routes.quran;
       return a == null ? '${Routes.quran}/$s' : '${Routes.quran}/$s?ayah=$a';
-    case 'task' || 'event':
-      return Routes.planner;
     case 'vault':
       return Routes.vault;
   }

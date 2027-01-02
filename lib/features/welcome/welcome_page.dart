@@ -16,15 +16,15 @@ class WelcomeStep {
   final List<String> bullets;
 }
 
-/// The four screens of the first-run tour (also reachable from Settings -> Help).
+/// The three screens of the first-run tour (also reachable from Settings -> Help).
 const welcomeSteps = [
   WelcomeStep(
     Icons.auto_stories_outlined,
     'Welcome to Auraaq',
-    'Your PDF library and your planner in one calm, private place. Everything works offline.',
+    'Your prayers, the Quran, your books and your papers in one calm, private place. Everything works offline.',
     [
       'Your files stay yours: Auraaq keeps its own copy and never changes the original.',
-      'Home shows your prayer times and where you stopped reading. The planner is in Settings, More.',
+      'Home shows your prayer times and where you stopped reading.',
     ],
   ),
   WelcomeStep(
@@ -38,21 +38,11 @@ const welcomeSteps = [
     ],
   ),
   WelcomeStep(
-    Icons.calendar_month_outlined,
-    'Plan your days',
-    'Tasks, events, sub-tasks, repeats and reminders, by day, week, month or year.',
-    [
-      'Press and hold a task and drop it on the schedule to give it a time.',
-      'Drop it on another day in the Week or Month view to move it.',
-      'The clock button on a task picks a time without dragging.',
-    ],
-  ),
-  WelcomeStep(
     Icons.shield_outlined,
     'Yours to keep',
     'Back up everything in one file whenever you like, with an optional password.',
     [
-      'Settings -> Backup saves your tasks, events, books, bookmarks and highlights.',
+      'Settings -> Backup saves your books, bookmarks and highlights.',
       'Removed books wait 30 days in Settings -> Storage -> Recently removed.',
       'You can reopen this tour and the tips any time from Settings -> Help.',
     ],
@@ -278,14 +268,6 @@ class HelpTiles extends StatelessWidget {
       'Select text and choose Highlight; the list icon holds bookmarks, highlights, notes and Export.',
     ),
     (
-      'Planner',
-      'Press and hold a task: drop it on the schedule (time) or on another day (Week / Month).',
-    ),
-    (
-      'Planner',
-      'Tap the 2/5 counter on a task to tick its sub-tasks in place.',
-    ),
-    (
       'Safety',
       'Settings -> Backup: one file, optional password. Settings -> Storage: space use and the 30-day bin.',
     ),
@@ -298,7 +280,7 @@ class HelpTiles extends StatelessWidget {
         key: const Key('settings-welcome'),
         leading: const Icon(Icons.waving_hand_outlined),
         title: const Text('Welcome tour'),
-        subtitle: const Text('The four-screen introduction'),
+        subtitle: const Text('The three-screen introduction'),
         onTap: () => Navigator.of(context, rootNavigator: true).push(
           MaterialPageRoute<void>(
             fullscreenDialog: true,

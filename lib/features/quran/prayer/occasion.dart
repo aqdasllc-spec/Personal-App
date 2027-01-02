@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
+import '../../reminders/reminder_providers.dart' show reminderSchedulerProvider;
 import '../application/quran_providers.dart';
 import 'my_home.dart';
 import 'prayer.dart';

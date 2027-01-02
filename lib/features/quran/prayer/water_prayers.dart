@@ -2,13 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart' show LongPressGestureRecognizer, TapGestureRecognizer, kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
+import '../../reminders/reminder_providers.dart' show reminderSchedulerProvider;
 import '../presentation/quran_style.dart';
 import 'prayer_strip.dart' show PrayerInUrdu;
 import 'night.dart';
@@ -98,14 +97,18 @@ class WaterPrayers extends ConsumerStatefulWidget {
   /// All five show their iqamah for a moment.
   final bool iqamahTimes;
 
-  static const hintKey = 'water_hint', stays = Duration(seconds: 5), staysLong = Duration(seconds: 12);
+  static const hintKey = 'water_hint', stays = Duration(seconds: 6), peeks = Duration(seconds: 3), staysLong = Duration(seconds: 12);
   @override
   ConsumerState<WaterPrayers> createState() => WaterPrayersState();
 }
 
 class WaterPrayersState extends ConsumerState<WaterPrayers> with TickerProviderStateMixin {
   Prayer? _open;
-  bool _deep = false, _setting = false, _hint = false;
+  bool _deep = false, _hint = false;
+
+  /// Shows the countdown to its iqamah for a moment, in place of its time.
+  Prayer? _peek;
+  Timer? _peeking;
   int _fingers = 0;
   final _masjid = <Prayer>{};
   late final _leave = AnimationController(vsync: this, duration: WaterPrayers.stays, animationBehavior: AnimationBehavior.preserve)
@@ -126,6 +129,7 @@ class WaterPrayersState extends ConsumerState<WaterPrayers> with TickerProviderS
 
   @override
   void dispose() {
+    _peeking?.cancel();
     _leave.dispose();
     super.dispose();
   }
@@ -135,7 +139,7 @@ class WaterPrayersState extends ConsumerState<WaterPrayers> with TickerProviderS
 
   void _close() => setState(() {
     _open = null;
-    _deep = _setting = false;
+    _deep = false;
     _leave.stop();
   });
 
@@ -145,38 +149,60 @@ class WaterPrayersState extends ConsumerState<WaterPrayers> with TickerProviderS
     _leave.value = 0;
     if (_open == null || _fingers > 0 || MediaQuery.accessibleNavigationOf(context)) return;
     _leave
-      ..duration = _deep || _setting ? WaterPrayers.staysLong : WaterPrayers.stays
+      ..duration = _deep ? WaterPrayers.staysLong : WaterPrayers.stays
       ..forward(from: 0);
   }
 
   void _show(Prayer p) {
     setState(() {
-      if (_open != p) _deep = _setting = false;
+      if (_open != p) _deep = false;
       _open = p;
-      if (_hint) {
-        _hint = false;
-        ref.read(syncedStoreProvider).setState(WaterPrayers.hintKey, '1');
-      }
     });
+    _knows();
     _stay();
   }
 
-  void _tap(Prayer p, TideDay d) {
-    final log = ref.read(prayerLogProvider), set = ref.read(prayerLogProvider.notifier).set, v = log.on(d.date, p);
-    if (!d.at[p]!.isAfter(widget.now)) {
-      if (v != true) {
-        HapticFeedback.lightImpact();
-        set(log.mark(d.date, p, true).markMasjid(d.date, p, _masjid.contains(p)));
-      } else if (_open == p) {
-        log.atMasjid(d.date, p) ? _masjid.add(p) : _masjid.remove(p);
-        set(log.mark(d.date, p, null));
-      }
-    }
-    _show(p);
+  void _knows() {
+    if (!_hint) return;
+    setState(() => _hint = false);
+    ref.read(syncedStoreProvider).setState(WaterPrayers.hintKey, '1');
   }
 
-  void _hold(Prayer p) {
-    HapticFeedback.mediumImpact();
+  /// The circle is the status and nothing else: prayed, or taken back.
+  void _mark(Prayer p, TideDay d) {
+    _knows();
+    if (d.at[p]!.isAfter(widget.now)) {
+      final at = d.at[p]!;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(duration: const Duration(seconds: 2), content: Text(_urdu ? '${p.urduOn(at)}: ${_clock(at)}' : '${p.shownOn(at)} is at ${hm(context, at)}')));
+      return;
+    }
+    final log = ref.read(prayerLogProvider), set = ref.read(prayerLogProvider.notifier).set;
+    if (log.on(d.date, p) == true) {
+      log.atMasjid(d.date, p) ? _masjid.add(p) : _masjid.remove(p);
+      set(log.mark(d.date, p, null));
+    } else {
+      HapticFeedback.lightImpact();
+      set(log.mark(d.date, p, true).markMasjid(d.date, p, _masjid.contains(p)));
+    }
+  }
+
+  /// A tap on the name or the time: the iqamah for three seconds.
+  void _look(Prayer p) {
+    _peeking?.cancel();
+    setState(() => _peek = _peek == p ? null : p);
+    if (_peek != null) {
+      _peeking = Timer(WaterPrayers.peeks, () {
+        if (mounted) setState(() => _peek = null);
+      });
+    }
+  }
+
+  /// Held: the line to set this prayer. It marks nothing.
+  void _line(Prayer p) {
+    _peeking?.cancel();
+    _peek = null;
     _open == p ? _close() : _show(p);
   }
 
@@ -233,7 +259,7 @@ class WaterPrayersState extends ConsumerState<WaterPrayers> with TickerProviderS
                     ? (_hint
                           ? Padding(
                               padding: const EdgeInsets.only(top: 8),
-                              child: Text(_urdu ? 'گھڑی دبائیں: اقامت۔ دائرہ دبائیں: نماز پڑھ لی۔' : 'Tap the clock: iqamah. Tap a circle: prayed.', key: const Key('water-hint'), textAlign: TextAlign.center, style: _style(13, Night.muted, FontWeight.w400)),
+                              child: Text(_urdu ? 'دائرہ دبائیں: نماز پڑھ لی۔ وقت دبائے رکھیں: ترتیبات۔' : 'Tap a circle: prayed. Hold a time: settings.', key: const Key('water-hint'), textAlign: TextAlign.center, style: _style(13, Night.muted, FontWeight.w400)),
                             )
                           : const SizedBox(width: double.infinity))
                     : _box(open, s, log, d),
@@ -253,11 +279,18 @@ class WaterPrayersState extends ConsumerState<WaterPrayers> with TickerProviderS
   Widget _glass(Prayer p, PrayerSettings s, PrayerLog log, TideDay d) {
     final now = widget.now, at = d.at[p]!, future = at.isAfter(now), v = log.on(d.date, p), prayed = v == true, t = widget.tide, on = t.prayer == p;
     final current = on && t.tide != Tide.rises, waits = on && t.tide == Tide.waits, missed = v == false || (v == null && !future && !current), low = on && t.tide == Tide.sinks && t.level < .2;
-    final left = t.to.difference(now).inSeconds + (t.to.difference(now).inMilliseconds % 1000 > 0 ? 1 : 0);
-    final counting = waits && !widget.iqamahTimes && left % 8 > 2, near = counting && left <= 180, iqamah = at.add(Duration(minutes: s.iqamahAfter(p)));
+    final peek = _peek == p && !widget.iqamahTimes;
+    var iqamah = at.add(Duration(minutes: s.iqamahAfter(p)));
+    // in the night the next Fajr is tomorrow's
+    if (peek && on && t.tide == Tide.rises && iqamah.isBefore(now)) iqamah = t.to.add(Duration(minutes: s.iqamahAfter(p)));
+    final gap = (peek ? iqamah : t.to).difference(now), left = gap.inSeconds + (gap.inMilliseconds % 1000 > 0 ? 1 : 0);
+    final counting = peek || (waits && !widget.iqamahTimes && left % 8 > 2), near = counting && left > 0 && left <= 180;
     final name = _urdu ? p.urduOn(at) : p.shownOn(at);
     final over = counting ? (_urdu ? 'اقامت' : 'Iqamah') : name;
-    final under = counting ? '−${_n(left ~/ 60)}:${_urdu ? urduDigits(left % 60).padLeft(2, '۰') : (left % 60).toString().padLeft(2, '0')}' : _clock(widget.iqamahTimes ? iqamah : at);
+    String two(int n) => _urdu ? urduDigits(n).padLeft(2, '۰') : '$n'.padLeft(2, '0');
+    final under = counting && left > 0
+        ? (left < 3600 ? '−${_n(left ~/ 60)}:${two(left % 60)}' : '−${_n(left ~/ 3600)}:${two(left ~/ 60 % 60)}:${two(left % 60)}')
+        : _clock(counting || widget.iqamahTimes ? iqamah : at);
     final tone = near ? Night.dusk : (low ? Night.missed : (on ? Night.gold : Night.text));
     final still = MediaQuery.disableAnimationsOf(context), dim = _open != null && _open != p;
     Widget line(String text, TextStyle style, String phase) {
@@ -270,54 +303,81 @@ class WaterPrayersState extends ConsumerState<WaterPrayers> with TickerProviderS
       );
     }
 
-    return Semantics(
-      button: true,
-      checked: prayed,
-      label: '$name, ${hm(context, at)}, iqamah ${hm(context, iqamah)}${prayed ? (log.atMasjid(d.date, p) ? ', prayed at a masjid' : '') : (missed ? ', missed' : (future ? ', its time has not come yet' : ''))}',
-      excludeSemantics: true,
-      onTap: () => _tap(p, d),
-      onLongPress: () => _hold(p),
-      child: RawGestureDetector(
-        key: Key('home-pray-${p.name}'),
-        behavior: HitTestBehavior.opaque,
-        gestures: {
-          TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(TapGestureRecognizer.new, (r) => r.onTap = () => _tap(p, d)),
-          LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(() => LongPressGestureRecognizer(duration: const Duration(milliseconds: 420), postAcceptSlopTolerance: kTouchSlop), (r) => r.onLongPress = () => _hold(p)),
-        },
-        child: AnimatedOpacity(
-          opacity: dim ? .5 : 1,
-          duration: still ? Duration.zero : const Duration(milliseconds: 350),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-            child: Column(
-              children: [
-                AnimatedScale(
-                  scale: _open == p ? 1.14 : 1,
-                  duration: still ? Duration.zero : const Duration(milliseconds: 350),
-                  child: WaterGlass(
-                    tone: on ? tone : Night.text,
-                    lit: on,
-                    prayed: prayed,
-                    missed: missed,
-                    masjid: log.atMasjid(d.date, p),
-                    level: prayed ? 1 : (on ? t.level : 0),
-                    wait: waits ? t.wait : 0,
-                    muted: callsOf(s, p) == Calls.off,
+    return AnimatedOpacity(
+      opacity: dim ? .5 : 1,
+      duration: still ? Duration.zero : const Duration(milliseconds: 350),
+      child: Column(
+        children: [
+          Semantics(
+            button: true,
+            checked: prayed,
+            label: '$name${prayed ? (log.atMasjid(d.date, p) ? ', prayed at a masjid' : ', prayed') : (missed ? ', missed' : (future ? ', its time has not come yet' : ', not prayed yet'))}',
+            excludeSemantics: true,
+            onTap: () => _mark(p, d),
+            child: GestureDetector(
+              key: Key('home-pray-${p.name}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _mark(p, d),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48, minWidth: double.infinity),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 3),
+                  child: Align(
+                    heightFactor: 1,
+                    child: AnimatedScale(
+                      scale: _open == p ? 1.14 : 1,
+                      duration: still ? Duration.zero : const Duration(milliseconds: 350),
+                      child: WaterGlass(
+                        tone: on ? tone : Night.text,
+                        lit: on,
+                        prayed: prayed,
+                        missed: missed,
+                        masjid: log.atMasjid(d.date, p),
+                        level: prayed ? 1 : (on ? t.level : 0),
+                        wait: waits ? t.wait : 0,
+                        muted: callsOf(s, p) == Calls.off,
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                line(over, _style(14, tone, on ? FontWeight.w600 : FontWeight.w500), '$counting$name'),
-                line(under, _style(15, on ? tone : (widget.iqamahTimes ? Night.gold : Night.muted)), '$counting${widget.iqamahTimes}'),
-              ],
+              ),
             ),
           ),
-        ),
+          Semantics(
+            button: true,
+            expanded: _open == p,
+            label: '$name at ${hm(context, at)}, iqamah ${hm(context, iqamah)}',
+            excludeSemantics: true,
+            onTap: () => _line(p),
+            child: GestureDetector(
+              key: Key('home-time-${p.name}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _look(p),
+              onLongPress: () {
+                HapticFeedback.mediumImpact();
+                _line(p);
+              },
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48, minWidth: double.infinity),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(2, 3, 2, 8),
+                  child: Column(
+                    children: [
+                      line(over, _style(14, tone, on ? FontWeight.w600 : FontWeight.w500), '$counting$name'),
+                      line(under, _style(15, on ? tone : (widget.iqamahTimes || peek ? Night.gold : Night.muted)), '$counting${widget.iqamahTimes}'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _box(Prayer p, PrayerSettings s, PrayerLog log, TideDay d) {
-    final now = widget.now, at = d.at[p]!, end = d.ends[p]!, future = at.isAfter(now), v = log.on(d.date, p), prayed = v == true, current = !future && now.isBefore(end);
+    final at = d.at[p]!;
     final iqamah = at.add(Duration(minutes: s.iqamahAfter(p))), count = ref.watch(dhikrCountProvider)['${PrayerLog.dayKey(d.date)}:${p.name}'] ?? 0, calls = callsOf(s, p);
     final (big, small) = dhikrShown(count, _urdu);
     Widget part(String top, String below, {String? key, VoidCallback? onTap, Color? color, String? label}) {
@@ -346,14 +406,6 @@ class WaterPrayersState extends ConsumerState<WaterPrayers> with TickerProviderS
       _stay();
     }
 
-    final left = end.difference(now);
-    final first = prayed
-        ? part(big, small, key: 'water-dhikr', onTap: counted, color: count > 0 ? Night.gold : null)
-        : future
-        ? part(_clock(end), _urdu ? 'اختتام' : 'Ends')
-        : current
-        ? part(leftText(left, _urdu), _urdu ? 'وقت باقی' : 'Time left', color: left.inMinutes < 30 ? Night.missed : null)
-        : part(_n(log.owed(p) + (v == null ? 1 : 0)), _urdu ? 'قضا' : 'Qaza', color: Night.missed);
     final before = s.iqamahBefore;
     final (call, kind) = switch (calls) {
       Calls.adhan => _urdu ? ('اذان', 'یاددہانی') : ('Adhan', 'Reminder'),
@@ -378,34 +430,20 @@ class WaterPrayersState extends ConsumerState<WaterPrayers> with TickerProviderS
             ),
           ),
           const SizedBox(height: 8),
-          if (_setting)
-            Row(
-              children: [
-                part('−', '', key: 'water-earlier', label: 'One minute earlier', onTap: () => _iqamah(p, -1)),
-                part(_clock(iqamah), _urdu ? '${_n(s.iqamahAfter(p))} منٹ' : '${s.iqamahAfter(p)} min', color: Night.gold),
-                part('+', '', key: 'water-later', label: 'One minute later', onTap: () => _iqamah(p, 1)),
-                part(_urdu ? 'ٹھیک' : 'Done', '', key: 'water-set', label: 'Done', color: Night.gold, onTap: () => setState(() {
-                  _setting = false;
-                  _stay();
-                })),
-              ],
-            )
-          else
-            Row(
-              children: [
-                first,
-                part(_clock(iqamah), _urdu ? 'اقامت' : 'Iqamah', key: 'water-iqamah', label: 'Iqamah ${hm(context, iqamah)}. Tap to set', onTap: () => setState(() {
-                  _setting = true;
-                  _stay();
-                })),
-                part(call, kind, key: 'water-calls', label: 'Reminder: $call. Tap to change', onTap: () => unawaited(_nextCalls(p))),
-                part('•••', _urdu ? (_deep ? 'کم' : 'مزید') : (_deep ? 'Less' : 'More'), key: 'water-more', label: _deep ? 'Less' : 'More about ${p.english}', onTap: () => setState(() {
-                  _deep = !_deep;
-                  _stay();
-                })),
-              ],
-            ),
-          if (_deep && !_setting) ..._details(p, s, log, d, count, big, small, counted),
+          // five places, each under a prayer
+          Row(
+            children: [
+              part('−', '', key: 'water-earlier', label: 'Iqamah one minute earlier', onTap: () => _iqamah(p, -1)),
+              part(_clock(iqamah), _urdu ? 'اقامت' : 'Iqamah', key: 'water-iqamah', color: Night.gold),
+              part('+', '', key: 'water-later', label: 'Iqamah one minute later', onTap: () => _iqamah(p, 1)),
+              part(call, kind, key: 'water-calls', label: 'Reminder: $call. Tap to change', onTap: () => unawaited(_nextCalls(p))),
+              part('•••', _urdu ? (_deep ? 'کم' : 'مزید') : (_deep ? 'Less' : 'More'), key: 'water-more', label: _deep ? 'Less' : 'More about ${p.english}', onTap: () => setState(() {
+                _deep = !_deep;
+                _stay();
+              })),
+            ],
+          ),
+          if (_deep) ..._details(p, s, log, d, count, big, small, counted),
         ],
       ),
     );
@@ -433,7 +471,7 @@ class WaterPrayersState extends ConsumerState<WaterPrayers> with TickerProviderS
         ? (_urdu ? 'پڑھ لی' : 'Prayed')
         : v == null && widget.now.isBefore(end)
         ? (_urdu ? 'ابھی نہیں پڑھی' : 'Not prayed yet')
-        : (_urdu ? 'رہ گئی، قضا باقی' : 'Missed, to make up');
+        : (_urdu ? 'رہ گئی، قضا ${_n(log.owed(p) + (v == null ? 1 : 0))}' : 'Missed, ${log.owed(p) + (v == null ? 1 : 0)} to make up');
     final best = switch (p) {
       Prayer.asr => (_clock(end.subtract(const Duration(minutes: 30))), _urdu ? 'جب تک سورج روشن ہے' : 'while the sun is bright'),
       Prayer.isha => (_clock(extraTimes(s, d.date).midnight), _urdu ? 'آدھی رات' : 'the middle of the night'),
@@ -453,7 +491,8 @@ class WaterPrayersState extends ConsumerState<WaterPrayers> with TickerProviderS
       row(_urdu ? 'وقت' : 'Time', say(_urdu ? '${_clock(at)} تا ${_clock(end)}' : '${_clock(at)} to ${_clock(end)}')),
       if (best case (final t, final why)?) row(_urdu ? 'بہتر پہلے' : 'Best before', say('$t, $why')),
       row(_urdu ? 'رکعات' : 'Rak’ahs', say(rakat)),
-      if (v != true) row(_urdu ? 'نماز کے بعد ذکر' : 'Dhikr after prayer', say(count == 0 ? (_urdu ? 'گننے کے لیے دبائیں' : 'Tap to count') : '$small $big', count > 0 ? Night.gold : null), key: const Key('water-dhikr'), onTap: counted),
+      row(_urdu ? 'اقامت' : 'Iqamah', say(_urdu ? 'اذان کے ${_n(s.iqamahAfter(p))} منٹ بعد' : '${s.iqamahAfter(p)} min after the adhan')),
+      row(_urdu ? 'نماز کے بعد ذکر' : 'Dhikr after prayer', say(count == 0 ? (_urdu ? 'گننے کے لیے دبائیں' : 'Tap to count') : '$small $big', count > 0 ? Night.gold : null), key: const Key('water-dhikr'), onTap: counted),
       row(
         _urdu ? 'پچھلے ۷ دن' : 'Last 7 days',
         Semantics(

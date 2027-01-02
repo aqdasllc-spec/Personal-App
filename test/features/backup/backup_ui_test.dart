@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'old_planner.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +9,6 @@ import 'package:auraaq/features/backup/auto_backup.dart';
 import 'package:auraaq/features/backup/backup_controller.dart';
 import 'package:auraaq/features/backup/backup_service.dart';
 import 'package:auraaq/features/library/data/library_repository.dart';
-import 'package:auraaq/features/planner/data/planner_repository.dart';
 import 'package:auraaq/features/settings/backup_tiles.dart';
 
 import '../../helpers.dart';
@@ -64,8 +64,8 @@ Future<(TestEnv, Fakes)> open(WidgetTester t, {Future<void> Function(TestEnv)? s
 }
 
 Future<void> seedData(TestEnv env) async {
-  final repo = PlannerRepository(env.store);
-  await repo.saveTask(const TaskInput(title: 'Pay rent'));
+  final repo = OldPlanner(env.store);
+  await repo.saveTask({'title': 'Pay rent'});
   final lib = LibraryRepository(env.db, directory: env.libraryDir, inspector: FakePdfInspector());
   await lib.importPdf(await env.writePdf('Alpha.pdf', 12));
 }
@@ -89,7 +89,7 @@ void main() {
     final (env, f) = await open(t, seed: seedData);
     await scrollTo(t, const Key('backup-status'));
     expect(find.text('Never backed up'), findsOneWidget);
-    expect(find.textContaining('1 tasks · 0 events · 1 books'), findsOneWidget);
+    expect(find.textContaining('1 book'), findsOneWidget);
     await scrollTo(t, const Key('backup-now'));
     await t.tap(find.byKey(const Key('backup-now')));
     await settleB(t);
@@ -142,11 +142,11 @@ void main() {
     await t.tap(find.byKey(const Key('backup-restore')));
     await settleB(t);
     expect(find.text('Restore this backup?'), findsOneWidget);
-    expect(find.textContaining('1 tasks · 0 events · 1 books'), findsOneWidget);
+    expect(find.textContaining('1 book'), findsOneWidget);
     await t.tap(find.byKey(const Key('restore-confirm')));
     await settleB(t);
     expect(find.text('Restore finished'), findsOneWidget);
-    expect(find.textContaining('Added 1 tasks, 0 events, 1 books'), findsOneWidget);
+    expect(find.textContaining('Added 1 book'), findsOneWidget);
     await t.tap(find.text('OK'));
     await settleB(t);
     expect((await t.runAsync(() => env.db.select(env.db.tasks).get()))!.single.title, 'Pay rent');
@@ -229,16 +229,13 @@ void main() {
     await end(t);
   });
 
-  testWidgets('Home nudges to back up once there is data, and stops after a backup', (t) async {
+  testWidgets('Home says nothing about backups; Settings does', (t) async {
     final (env, _) = await open(t, seed: seedData, start: 'Home');
-    expect(find.descendant(of: find.byKey(const Key('home-attention')), matching: find.textContaining('Time to make a backup')), findsOneWidget);
-    await t.runAsync(() => env.store.setState('last_backup_at', '${DateTime.now().millisecondsSinceEpoch}'));
-    await end(t);
-    final (_, _) = await open(t, seed: (e) async {
-      await seedData(e);
-      await e.store.setState('last_backup_at', '${DateTime.now().millisecondsSinceEpoch}');
-    }, start: 'Home');
-    expect(find.textContaining('Time to make a backup'), findsNothing);
+    expect(find.textContaining('backup'), findsNothing);
+    await t.tap(find.text('Settings').last);
+    await settleB(t);
+    expect(find.textContaining('Never backed up', skipOffstage: false), findsWidgets);
+    expect(env, isNotNull);
     await end(t);
   });
 

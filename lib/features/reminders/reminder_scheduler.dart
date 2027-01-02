@@ -1,4 +1,4 @@
-import '../domain/reminders.dart';
+import 'reminders.dart';
 
 /// What the OS and plugin are currently doing, for the Settings → Notifications panel.
 class ReminderDiagnostics {
@@ -28,15 +28,15 @@ class ReminderDiagnostics {
   final String? lastMode;
 }
 
-/// Schedules OS notifications. The planner only ever asks for "make exactly these reminders pending".
+/// Schedules OS notifications, one group for each kind.
 abstract interface class ReminderScheduler {
   Future<bool> hasPermission();
 
   /// Asks the user (Android 13+, iOS, macOS). Returns whether notifications are now allowed.
   Future<bool> requestPermission();
 
-  /// Cancels everything we scheduled and schedules [reminders] (already limited to the platform cap).
-  Future<void> replaceAll(List<Reminder> reminders);
+  /// Cancels what the planner of earlier versions left waiting. No other reminder is touched.
+  Future<void> clearPlannerReminders();
 
   Future<ReminderDiagnostics> diagnostics();
 
@@ -47,7 +47,6 @@ abstract interface class ReminderScheduler {
   Future<bool> scheduleTest(Duration after);
 
   /// Cancels the prayer-time reminders scheduled before and schedules [alarms] (ids from [prayerNotificationIds]).
-  /// Planner reminders are not touched, and [replaceAll] does not touch these.
   Future<void> replacePrayerAlarms(List<Reminder> alarms);
 
   /// The same for the morning ayah-of-the-day notifications (ids from [dailyAyahNotificationIds]).
@@ -80,7 +79,7 @@ class NoopReminderScheduler implements ReminderScheduler {
   @override
   Future<bool> requestPermission() async => false;
   @override
-  Future<void> replaceAll(List<Reminder> reminders) async {}
+  Future<void> clearPlannerReminders() async {}
   @override
   Future<void> replacePrayerAlarms(List<Reminder> alarms) async {}
   @override

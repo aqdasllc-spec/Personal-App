@@ -46,14 +46,14 @@ void main() {
     expect(env.quick.tap, isNotNull);
   });
 
-  quickTest('a planner shortcut of an earlier version still opens it, and Library opens the Library', (t) async {
+  quickTest('a shortcut of an earlier version opens Home, and Library opens the Library', (t) async {
     final env = await boot(t);
-    env.quick.tap!('today');
-    await io(t, rounds: 3);
-    expect(find.byKey(const Key('planner-quick-add')), findsWidgets);
     env.quick.tap!('library');
     await io(t, rounds: 3);
-    expect(find.byKey(const Key('planner-quick-add')), findsNothing);
+    expect(find.byKey(const Key('home-scroll')), findsNothing);
+    env.quick.tap!('today');
+    await io(t, rounds: 3);
+    expect(find.byKey(const Key('home-scroll')), findsOneWidget);
   });
 
   quickTest('Quran and Prayer times open their pages', (t) async {

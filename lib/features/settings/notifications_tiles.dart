@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design_system/tokens.dart';
-import '../planner/application/planner_controller.dart';
-import '../planner/presentation/format.dart';
+import '../reminders/reminder_providers.dart';
 
 /// Shows what the OS is really doing with reminders, and lets the user prove delivery works.
 /// Silent failure was the problem: this makes every failure visible.
@@ -19,7 +18,6 @@ class NotificationsTiles extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final diag = ref.watch(reminderDiagnosticsProvider);
-    final upcoming = ref.watch(upcomingRemindersProvider);
     final scheduler = ref.read(reminderSchedulerProvider);
 
     return diag.when(
@@ -32,11 +30,7 @@ class NotificationsTiles extends ConsumerWidget {
         subtitle: Text('$e'),
       ),
       data: (d) {
-        final next = upcoming.value?.firstOrNull;
-        void refresh() {
-          ref.invalidate(reminderDiagnosticsProvider);
-          ref.invalidate(upcomingRemindersProvider);
-        }
+        void refresh() => ref.invalidate(reminderDiagnosticsProvider);
 
         if (!d.supported) {
           return const ListTile(
@@ -103,7 +97,7 @@ class NotificationsTiles extends ConsumerWidget {
               key: const Key('notif-pending'),
               title: const Text('Coming up'),
               subtitle: Text(
-                '${d.pendingCount} ${d.pendingCount == 1 ? 'reminder' : 'reminders'} set${next == null ? '' : '\nNext: ${next.title}, ${dateLabel(next.at)} ${timeLabel(next.at)}'}${upcoming.value != null && upcoming.value!.isNotEmpty && d.pendingCount == 0 && d.permissionGranted ? '\nSome reminders are not set on the phone. Tap Refresh.' : ''}',
+                '${d.pendingCount} ${d.pendingCount == 1 ? 'reminder' : 'reminders'} set',
               ),
             ),
             if (d.lastError != null)

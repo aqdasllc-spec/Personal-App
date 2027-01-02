@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:auraaq/features/planner/data/planner_repository.dart';
-import 'package:auraaq/features/planner/domain/agenda.dart' show addDays;
+import 'package:auraaq/features/vault/data/vault_service.dart' show LockedPaper;
+import 'package:auraaq/features/vault/domain/vault_reminders.dart';
 
 import '../../helpers.dart';
 import '../library/reader_settings_test.dart' show io;
@@ -20,38 +20,54 @@ Future<void> openHomeTab(WidgetTester t, TestEnv env, {Size size = const Size(41
 }
 
 void main() {
-  testWidgets('nothing to do: no amber line', (t) async {
+  final red = find.byKey(const Key('vault-icon-ended'));
+
+  /// How far the icon leans now.
+  double lean(WidgetTester t) => t.widget<Transform>(find.ancestor(of: red, matching: find.byType(Transform)).first).transform.entry(1, 0).abs();
+
+  Future<bool> sways(WidgetTester t) async {
+    for (var i = 0; i < 90; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      if (lean(t) > .02) return true;
+    }
+    return false;
+  }
+
+  testWidgets('no ended paper: the Vault in the bar is as always', (t) async {
     final env = await TestEnv.create();
     await openHomeTab(t, env);
-    expect(find.byKey(const Key('home-attention')), findsNothing);
+    expect(red, findsNothing);
     await endApp(t);
   });
 
-  testWidgets('one line sums up late tasks and vault papers without naming a paper; Done ticks it off; Unlock goes to the vault', (t) async {
+  testWidgets('an ended paper: nothing on Home; the Vault turns red and sways until the vault was opened', (t) async {
     final env = await vaultEnv(t, papers: samplePapers);
-    final today = DateTime.now();
-    await t.runAsync(() async {
-      final repo = PlannerRepository(env.store);
-      await repo.saveTask(TaskInput(title: 'Electricity bill', due: addDays(DateTime(today.year, today.month, today.day), -1)));
-      await repo.saveTask(TaskInput(title: 'Call the clinic', due: addDays(DateTime(today.year, today.month, today.day), 1)));
-    });
     await openHomeTab(t, env);
-    final line = find.byKey(const Key('home-attention'));
-    expect(find.descendant(of: line, matching: find.text('Electricity bill is overdue')), findsOneWidget);
-    expect(find.descendant(of: line, matching: find.text('+4')), findsOneWidget, reason: 'an expired paper, one ending, the task of tomorrow, the vault backup');
-    expect(find.textContaining('English test'), findsNothing);
-    await tapKey(t, 'home-attention');
-    expect(find.text('Due tomorrow'), findsOneWidget);
-    expect(find.text('A paper expired 50 days ago'), findsOneWidget);
-    expect(find.text('A paper ends in 13 days'), findsOneWidget);
-    expect(find.textContaining('English test'), findsNothing);
-    expect(find.byKey(const Key('attention-vault-backup')), findsOneWidget);
-    final id = (await t.runAsync(() => env.db.select(env.db.tasks).get()))!.firstWhere((x) => x.title == 'Electricity bill').id;
-    await tapKey(t, 'attention-done-$id');
-    expect(find.text('Electricity bill'), findsNothing);
-    await tapKey(t, 'attention-unlock');
+    expect(find.textContaining('expired'), findsNothing);
+    expect(find.textContaining('backup'), findsNothing);
+    expect(red, findsOneWidget);
+    expect(await sways(t), isTrue);
+    await t.runAsync(() => env.store.setState('vault_seen_ended', ''));
+    await t.tap(red);
+    await io(t);
     expect(find.text('The vault is locked'), findsOneWidget);
+    expect(await t.runAsync(() => env.store.state('vault_seen_ended')), '', reason: 'the lock screen shows nothing yet');
+    await unlock(t);
+    await io(t);
+    expect(find.byKey(const Key('vault-renew')), findsOneWidget);
+    expect(await t.runAsync(() => env.store.state('vault_seen_ended')), isNotEmpty);
+    await t.pump(const Duration(seconds: 2));
+    expect(red, findsOneWidget, reason: 'red until it is renewed');
+    expect(await sways(t), isFalse);
     await endApp(t);
+  });
+
+  test('a paper reminds the phone twice and never again: when it is time to renew, and on its last day', () {
+    final now = DateTime(2027, 1, 2, 12);
+    final list = vaultReminders([LockedPaper(id: 'a', expires: DateTime(2028, 1, 1), leadDays: const [183, 91, 30])], now);
+    expect([for (final r in list) r.at], [DateTime(2027, 7, 2, 9), DateTime(2028, 1, 1, 9)]);
+    expect(list.last.title, 'A paper in your vault ends today');
+    expect(vaultReminders([LockedPaper(id: 'a', expires: DateTime(2026, 12, 1), leadDays: const [90, 30, 7])], now), isEmpty);
   });
 
   testWidgets('prayers are ticked on Home once their time has come; a second tap takes it back', (t) async {

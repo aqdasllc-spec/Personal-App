@@ -9,8 +9,8 @@ import '../../design_system/tokens.dart';
 import '../library/application/library_controller.dart';
 import '../library/presentation/book_peek.dart';
 import '../library/presentation/book_visuals.dart';
-import '../planner/application/planner_controller.dart';
-import '../planner/presentation/format.dart';
+import '../../app/today.dart';
+import '../../app/format.dart';
 import '../quran/application/quran_providers.dart' show DailyLang, homeLangProvider, khatmProvider, quranTodayProvider;
 import '../quran/data/quran_data.dart' show QuranData;
 import '../quran/domain/khatm.dart';
@@ -22,7 +22,6 @@ import '../quran/presentation/quran_style.dart' show urduDigits, urduText;
 import '../update/update_ui.dart';
 import '../vault/presentation/vault_style.dart' show vaultTitle;
 import '../welcome/welcome_page.dart';
-import 'attention.dart';
 import 'calm_home.dart';
 
 /// Home: the prayer whose time it is, an ayah or hadith, and where you stopped reading.
@@ -35,14 +34,13 @@ class HomePage extends ConsumerWidget {
     final c = context.colors;
     final books = ref.watch(booksProvider).value ?? const <BookRow>[];
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final today = ref.watch(plannerControllerProvider).value?.today ?? DateTime.now();
+    final today = ref.watch(todayProvider);
     const gap = SizedBox(height: Space.s16);
     final first = [
       const WelcomeGate(),
       _Header(today: today),
       const SizedBox(height: Space.s12),
       const UpdateLine(),
-      const AttentionLine(),
       const _Prayers(),
     ];
     final reading = _ReadingCard(books: books);

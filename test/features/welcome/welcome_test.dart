@@ -30,7 +30,7 @@ void main() {
     await io(t);
     expect(find.text('Welcome to Auraaq'), findsOneWidget);
     expect(find.byKey(const Key('welcome-back')), findsNothing, reason: 'nothing before the first screen');
-    for (final title in ['Your library', 'Plan your days', 'Yours to keep']) {
+    for (final title in ['Your library', 'Yours to keep']) {
       await t.tap(find.byKey(const Key('welcome-next')));
       await io(t, rounds: 4);
       expect(find.text(title), findsOneWidget);
@@ -38,7 +38,7 @@ void main() {
     expect(find.text('Get started'), findsOneWidget);
     await t.tap(find.byKey(const Key('welcome-back')));
     await io(t, rounds: 4);
-    expect(find.text('Plan your days'), findsOneWidget);
+    expect(find.text('Your library'), findsOneWidget);
     await t.tap(find.byKey(const Key('welcome-next')));
     await io(t, rounds: 4);
     await t.tap(find.byKey(const Key('welcome-next')));

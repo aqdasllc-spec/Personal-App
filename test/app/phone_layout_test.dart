@@ -45,14 +45,14 @@ void main() {
   });
 
   group('Back button', () {
-    for (final tab in ['Library', 'Planner', 'Settings']) {
+    for (final tab in ['Library', 'Vault', 'Settings']) {
       testWidgets('from $tab, back goes to Home first', (t) async {
         _size(t, 411, 890);
         final env = await TestEnv.create();
         addTearDown(env.db.close);
         await t.pumpWidget(env.app);
         await t.pumpAndSettle();
-        tab == 'Planner' ? await goPlanner(t) : await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+        await t.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
         await settle(t);
         expect(find.byKey(const Key('home-scroll')), findsNothing);
         await t.binding.handlePopRoute();
@@ -73,8 +73,8 @@ void main() {
       await t.pumpWidget(env.app);
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
-      for (final dest in ['Library', 'Planner', 'Settings', 'Home']) {
-        dest == 'Planner' ? await goPlanner(t) : await t.tap(find.byTooltip(dest));
+      for (final dest in ['Library', 'Vault', 'Settings', 'Home']) {
+        await t.tap(find.byTooltip(dest));
         await settle(t);
         expect(t.takeException(), isNull, reason: 'overflow on $dest');
       }

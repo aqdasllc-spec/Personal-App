@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
 import '../../../design_system/tokens.dart';
-import '../../planner/application/planner_controller.dart' show reminderSchedulerProvider;
+import '../../reminders/reminder_providers.dart' show reminderSchedulerProvider;
 import 'always_on.dart';
 import 'battery.dart';
 import 'day_check_page.dart';
