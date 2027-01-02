@@ -18,7 +18,7 @@ class _Wood {
   const _Wood(this.light, this.mid, this.deep, this.ink, this.muted, this.edge);
   final Color light, mid, deep, ink, muted, edge;
   static _Wood of(BuildContext c) => AppPalette.isCalm
-      ? const _Wood(Color(0xFF151517), Color(0xFF0B0B0C), Color(0xFF000000), Color(0xFFF4F4F2), Color(0xFF9B9BA0), Color(0xFF2C2C30))
+      ? const _Wood(Color(0xFFFAF8F3), Color(0xFFF5F2EA), Color(0xFFEDE9DF), Color(0xFF1C1B19), Color(0xFF65615A), Color(0xFFD5CFC1))
       : AppPalette.active == AppPalette.midnight
       ? Theme.of(c).brightness == Brightness.dark
             ? const _Wood(Color(0xFF1C3252), Color(0xFF13233E), Color(0xFF0A1122), Color(0xFFF6F8FF), Color(0xFFB9C5DB), Color(0xFF35507A))

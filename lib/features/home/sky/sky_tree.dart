@@ -90,12 +90,12 @@ class SkyTree {
     _drawn = '';
   }
 
-  void _draw(SkyScene s, Color light, double lean) {
-    final key = '${(s.hour / 3).round()} ${(lean * 4).round()}';
+  void _draw(SkyScene s, Color light, double lean, bool lit) {
+    final key = '${(s.hour / 3).round()} ${(lean * 4).round()} $lit';
     if (key == _drawn) return;
     dispose();
     _drawn = key;
-    final tree = _Grown.tree, n = s.night, f = ramp(_foliage, s.hour), bark = mix(mix(f, const Color(0xFF281E1C), .78), const Color(0xFF120F10), .35 - .1 * n);
+    final tree = _Grown.tree, n = s.night, f = ramp(_foliage, s.hour), bark = mix(mix(f, const Color(0xFF281E1C), .78), lit ? const Color(0xFF5C4A42) : const Color(0xFF120F10), lit ? .55 : .35 - .1 * n);
     final rec = [for (var i = 0; i < 3; i++) ui.PictureRecorder()];
     final to = [for (final r in rec) Canvas(r)..scale(ratio)..translate(_w / 2, _h - 8)];
     final t = to[0], pen = Paint()
@@ -109,15 +109,15 @@ class SkyTree {
       }
     }
     t.drawPath(Path()..moveTo(-8.4, -40)..quadraticBezierTo(-7, -8, -27, 5)..lineTo(25, 5)..quadraticBezierTo(7, -8, 3, -40)..close(), Paint()..color = bark);
-    final hi = n > .5 ? const Color(0xFF96ACCE) : mix(Colors.white, light, .35), lo = n > .5 ? const Color(0xFF0C1420) : mix(mix(f, const Color(0xFF28163C), .5), const Color(0xFF141428), .25);
+    final hi = n > .5 ? const Color(0xFF96ACCE) : mix(Colors.white, light, .35), lo = n > .5 ? const Color(0xFF0C1420) : mix(mix(f, const Color(0xFF28163C), .5), const Color(0xFF141428), lit ? 0 : .25);
     final c = tree.box.center, half = tree.box.size / 2;
-    final lit = [for (final l in tree.leaves) (l, cl(.36 + .27 * (l.at.dx - c.dx) / half.width * lean + .3 * (c.dy - l.at.dy) / half.height + (l.shade - .5) * .62))]..sort((a, b) => a.$2.compareTo(b.$2));
-    for (final (l, v) in lit) {
+    final shaded = [for (final l in tree.leaves) (l, cl(.36 + .27 * (l.at.dx - c.dx) / half.width * lean + .3 * (c.dy - l.at.dy) / half.height + (l.shade - .5) * .62))]..sort((a, b) => a.$2.compareTo(b.$2));
+    for (final (l, v) in shaded) {
       final g = to[l.v > .5 ? 2 : 1];
       g.save();
       g.translate(l.at.dx, l.at.dy);
       g.rotate(l.turn);
-      g.drawOval(Rect.fromCenter(center: Offset.zero, width: l.r * 2, height: l.r * 1.44), Paint()..color = fade(v < .5 ? mix(mix(f, lo, .72), f, v * 2) : mix(f, hi, (v - .5) * (n > .5 ? .5 : 1.15)), .9));
+      g.drawOval(Rect.fromCenter(center: Offset.zero, width: l.r * 2, height: l.r * 1.44), Paint()..color = fade(v < .5 ? mix(mix(f, lo, lit ? .55 : .72), f, v * 2) : mix(f, hi, (v - .5) * (n > .5 ? .5 : 1.15)), lit ? .86 : .9));
       g.restore();
     }
     _layers = [
@@ -130,13 +130,13 @@ class SkyTree {
     ];
   }
 
-  void paint(Canvas g, Size size, {required double horizon, required SkyScene s, required double open, required double? time, required Color land, required Color light, required Offset sunAt}) {
+  void paint(Canvas g, Size size, {required double horizon, required SkyScene s, required double open, required double? time, required Color land, required Color light, required Offset sunAt, required bool lit}) {
     final w = size.width, h = size.height, H = horizon, e = open, T = time ?? 0, n = s.night, a = s.sun, box = _Grown.tree.box;
-    _draw(s, light, a > -4 ? cl((sunAt.dx / w - .62) * 2, -1) : (s.moon > 0 ? -.8 : 0));
+    _draw(s, light, a > -4 ? cl((sunAt.dx / w - .62) * 2, -1) : (s.moon > 0 ? -.8 : 0), lit);
     final o = cl((e - .12) / .55), wind = math.sin(T * .55) * .6 + math.sin(T * 1.27) * .4;
     final k = math.min(w * .47 / (box.width / 2 + 8), H * .74 / box.height) * (.86 + .14 * e), at = Offset(w * .52 - box.center.dx * k * .8, H + 26 * e);
     final shade = a > 0 ? cl((at.dx - sunAt.dx) / w, -.6, .6) * 90 : 0.0;
-    g.drawOval(Rect.fromCenter(center: at + Offset(shade, 4), width: 190 * k + shade.abs(), height: 14), Paint()..color = fade(Colors.black, o * .3 * (1 - n * .6)));
+    g.drawOval(Rect.fromCenter(center: at + Offset(shade, 4), width: 190 * k + shade.abs(), height: 14), Paint()..color = fade(Colors.black, o * (lit ? .16 : .3) * (1 - n * .6)));
     for (final (i, l) in _layers.indexed) {
       g.save();
       g.translate(at.dx, at.dy);
@@ -149,7 +149,7 @@ class SkyTree {
     if (s.morning && a > -5) {
       for (final (i, b) in _Grown.tree.perches.indexed) {
         final p = at + (b.a / 4 + b.b / 2 + b.c / 4) * k - Offset(0, b.w * .4 * k);
-        _bird(g, p, flip: i > 0, hop: math.max(0, math.sin(T * 1.1 + i * 2.4) - .93) * 40, look: math.sin(T * .9 + i * 3) > .3 ? 1 : -1, o: o);
+        _bird(g, p, flip: i > 0, hop: math.max(0, math.sin(T * 1.1 + i * 2.4) - .93) * 40, look: math.sin(T * .9 + i * 3) > .3 ? 1 : -1, o: o, lit: lit);
       }
     }
 
@@ -158,7 +158,7 @@ class SkyTree {
       ..strokeCap = StrokeCap.round;
     for (final (i, (gx, z, len)) in _grass.indexed) {
       final x = gx * w, y = H + 12 + z * (h - H) * 1.02, l = (7 + len * 11) * (.7 + z), lean = wind * 3 * (.6 + z) + (i % 5 - 2) * 2;
-      g.drawPath(Path()..moveTo(x, y)..quadraticBezierTo(x + lean * .3, y - l * .6, x + lean, y - l), blade..color = fade(mix(land, f, .13), e * (.35 + z * .5))..strokeWidth = 1 + z * .6);
+      g.drawPath(Path()..moveTo(x, y)..quadraticBezierTo(x + lean * .3, y - l * .6, x + lean, y - l), blade..color = fade(lit ? mix(land, const Color(0xFF46603A), .5) : mix(land, f, .13), e * (.35 + z * .5))..strokeWidth = 1 + z * .6);
       if (len > .72 && a > -5 && s.hour < 1040) g.drawCircle(Offset(x + lean, y - l - 1), 1.3 + z * 1.1, Paint()..color = fade(s.hour < 690 ? mix(f, Colors.white, .35) : const Color(0xFFF0E8D6), e * .85 * cl((a + 5) / 6)));
     }
     if (time != null) _fall(g, s, f, at, k, wind, o, T, H, h);
@@ -205,8 +205,8 @@ class SkyTree {
     }
   }
 
-  static void _bird(Canvas g, Offset at, {required bool flip, required double hop, required int look, required double o}) {
-    final body = Paint()..color = fade(const Color(0xFF0E0C12), o);
+  static void _bird(Canvas g, Offset at, {required bool flip, required double hop, required int look, required double o, required bool lit}) {
+    final body = Paint()..color = fade(lit ? const Color(0xFF3A2E36) : const Color(0xFF0E0C12), o);
     g.save();
     g.translate(at.dx, at.dy - hop);
     g.scale(flip ? -.85 : .85, .85);

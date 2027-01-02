@@ -11,6 +11,7 @@ import '../../../design_system/tokens.dart';
 import '../../library/application/reader_prefs.dart' show screenHoldProvider;
 import '../../quran/prayer/prayer_providers.dart' show prayerSettingsProvider;
 import '../../quran/prayer/prayer_ui.dart';
+import 'sky_birds.dart';
 import 'sky_painter.dart';
 import 'sky_scene.dart';
 import 'sky_sound.dart';
@@ -77,7 +78,7 @@ class SkyHeader extends ConsumerStatefulWidget {
 
 class _SkyHeaderState extends ConsumerState<SkyHeader> with TickerProviderStateMixin, _Moves {
   final _portal = OverlayPortalController(), _place = GlobalKey();
-  final _open = ValueNotifier<double>(0);
+  final _open = ValueNotifier<double>(0), _birds = SkyBirds();
   Timer? _minute;
   late final _glide = AnimationController(vsync: this)..addListener(_glides);
   bool _hinted = true, _dragging = false, _said = false, _closing = false;
@@ -89,9 +90,9 @@ class _SkyHeaderState extends ConsumerState<SkyHeader> with TickerProviderStateM
   DateTime get _now => ref.read(skyClockProvider)();
 
   @override
-  double get rate => 30;
+  double get rate => _scene.sun < -6 && !_birds.busy ? 12 : 30; // at night there is only the sleeping bird
   @override
-  bool get moving => _open.value == 0 && TickerMode.valuesOf(context).enabled && (_scene.morning && _scene.sun > -4 && _scene.sun < 24);
+  bool get moving => _open.value == 0 && TickerMode.valuesOf(context).enabled;
 
   @override
   void initState() {
@@ -127,6 +128,13 @@ class _SkyHeaderState extends ConsumerState<SkyHeader> with TickerProviderStateM
     _life.dispose();
     _open.dispose();
     super.dispose();
+  }
+
+  /// A finger on a bird wakes or frightens it; anywhere else it opens the sky.
+  bool _touched(Offset p, double width) {
+    final met = _birds.touch(p, width);
+    if (met) HapticFeedback.selectionClick();
+    return met;
   }
 
   /// How far open, 0 to 1.
@@ -224,6 +232,8 @@ class _SkyHeaderState extends ConsumerState<SkyHeader> with TickerProviderStateM
         small: h,
         head: pad + 84,
         scene: () => _scene,
+        birds: _birds,
+        onTouch: _touched,
         onClose: () => _go(false),
         onDragStart: drag.start,
         onDrag: drag.update,
@@ -243,12 +253,14 @@ class _SkyHeaderState extends ConsumerState<SkyHeader> with TickerProviderStateM
                 child: GestureDetector(
                   key: const Key('sky'),
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => _go(true),
+                  onTapUp: (d) {
+                    if (!_touched(d.localPosition, size.width)) _go(true);
+                  },
                   onVerticalDragStart: drag.start,
                   onVerticalDragUpdate: drag.update,
                   onVerticalDragEnd: drag.end,
                   onVerticalDragCancel: drag.cancel,
-                  child: RepaintBoundary(child: CustomPaint(painter: _SmallSky(_scene, time, pad + 84), size: Size.infinite)),
+                  child: RepaintBoundary(child: CustomPaint(painter: _SmallSky(_scene, time, pad + 84, _birds), size: Size.infinite)),
                 ),
               ),
             ),
@@ -290,14 +302,15 @@ class _Grip extends StatelessWidget {
 }
 
 class _SmallSky extends CustomPainter {
-  _SmallSky(this.s, this.time, this.head) : super(repaint: time);
+  _SmallSky(this.s, this.time, this.head, this.birds) : super(repaint: time);
+  final SkyBirds birds;
   final SkyScene s;
   final ValueNotifier<double?> time;
   final double head;
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
-    paintSky(canvas, size, horizon: size.height - 2, s: s, time: time.value, head: head);
+    paintSky(canvas, size, horizon: size.height - 2, s: s, time: time.value, head: head, birds: birds);
   }
 
   @override
@@ -306,12 +319,14 @@ class _SmallSky extends CustomPainter {
 
 /// The sky on its way to the full screen, over everything.
 class _FullSky extends ConsumerStatefulWidget {
-  const _FullSky({required this.open, required this.top, required this.small, required this.head, required this.scene, required this.onClose, required this.onDragStart, required this.onDrag, required this.onDragEnd});
+  const _FullSky({required this.open, required this.top, required this.small, required this.head, required this.scene, required this.birds, required this.onTouch, required this.onClose, required this.onDragStart, required this.onDrag, required this.onDragEnd});
   final ValueNotifier<double> open;
 
   /// Where the small sky begins and how high it is.
   final double top, small, head;
   final SkyScene Function() scene;
+  final SkyBirds birds;
+  final bool Function(Offset at, double width) onTouch;
   final VoidCallback onClose;
   final GestureDragStartCallback onDragStart;
   final GestureDragUpdateCallback onDrag;
@@ -361,13 +376,13 @@ class _FullSkyState extends ConsumerState<_FullSky> with TickerProviderStateMixi
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(skySoundProvider), sound = ref.read(skySoundProvider.notifier), c = context.colors, pad = MediaQuery.paddingOf(Navigator.of(context, rootNavigator: true).context);
+    final s = ref.watch(skySoundProvider), sound = ref.read(skySoundProvider.notifier), dark = skyDark(widget.scene(), 1) > .5, over = dark ? Colors.white : context.colors.text, pad = MediaQuery.paddingOf(Navigator.of(context, rootNavigator: true).context);
     Widget pill(String key, String text, String label, VoidCallback tap) => Semantics(
       button: true,
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: c.text.withValues(alpha: .1),
+        color: over.withValues(alpha: .1),
         borderRadius: BorderRadius.circular(24),
         child: InkWell(
           key: Key(key),
@@ -376,7 +391,7 @@ class _FullSkyState extends ConsumerState<_FullSky> with TickerProviderStateMixi
             tap();
             _wake();
           },
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: Space.s16, vertical: 14), child: Text(text, style: TextStyle(fontSize: 14, height: 1.43, color: c.text))),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: Space.s16, vertical: 14), child: Text(text, style: TextStyle(fontSize: 14, height: 1.43, color: over))),
         ),
       ),
     );
@@ -384,13 +399,18 @@ class _FullSkyState extends ConsumerState<_FullSky> with TickerProviderStateMixi
       animation: widget.open,
       builder: (context, _) {
         final e = widget.open.value, full = e > .98;
-        return Stack(
+        final bars = skyDark(widget.scene(), e) > .5 ? Brightness.light : Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: bars, statusBarBrightness: bars == Brightness.light ? Brightness.dark : Brightness.light, systemNavigationBarColor: Colors.transparent, systemNavigationBarIconBrightness: bars, systemNavigationBarContrastEnforced: false),
+          child: Stack(
           children: [
             Positioned.fill(
               child: GestureDetector(
                 key: const Key('sky-full'),
                 behavior: HitTestBehavior.opaque,
-                onTap: _wake,
+                onTapUp: (d) {
+                  if (!full || !widget.onTouch(d.localPosition, MediaQuery.sizeOf(context).width)) _wake();
+                },
                 onVerticalDragStart: widget.onDragStart,
                 onVerticalDragUpdate: widget.onDrag,
                 onVerticalDragEnd: widget.onDragEnd,
@@ -411,10 +431,10 @@ class _FullSkyState extends ConsumerState<_FullSky> with TickerProviderStateMixi
                         children: [
                           Align(
                             alignment: AlignmentDirectional.centerEnd,
-                            child: IconButton(key: const Key('sky-close'), tooltip: 'Close', style: IconButton.styleFrom(backgroundColor: c.text.withValues(alpha: .1), minimumSize: const Size(48, 48)), color: c.text, icon: const Icon(Icons.keyboard_arrow_up), onPressed: widget.onClose),
+                            child: IconButton(key: const Key('sky-close'), tooltip: 'Close', style: IconButton.styleFrom(backgroundColor: over.withValues(alpha: .1), minimumSize: const Size(48, 48)), color: over, icon: const Icon(Icons.keyboard_arrow_up), onPressed: widget.onClose),
                           ),
                           const Spacer(),
-                          if (s.offline) Padding(padding: const EdgeInsets.only(bottom: Space.s12), child: Text('The recitation needs the internet once.', key: const Key('sky-offline'), textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.4, color: c.text))),
+                          if (s.offline) Padding(padding: const EdgeInsets.only(bottom: Space.s12), child: Text('The recitation needs the internet once.', key: const Key('sky-offline'), textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.4, color: over))),
                           Wrap(
                             alignment: WrapAlignment.center,
                             spacing: 10,
@@ -433,6 +453,7 @@ class _FullSkyState extends ConsumerState<_FullSky> with TickerProviderStateMixi
               ),
             ),
           ],
+          ),
         );
       },
     );
@@ -451,7 +472,7 @@ class _BigSky extends CustomPainter {
     final y = w.top * (1 - e), full = size.height, h = w.small + (full - w.small) * e, from = w.small - 2;
     canvas.translate(0, y);
     canvas.clipRect(Rect.fromLTWH(0, 0, size.width, h));
-    paintSky(canvas, Size(size.width, h), horizon: from + (full * .83 - from) * e, s: w.scene(), open: e, time: time.value, head: w.head, tree: tree);
+    paintSky(canvas, Size(size.width, h), horizon: from + (full * .83 - from) * e, s: w.scene(), open: e, time: time.value, head: w.head, tree: tree, birds: w.birds);
   }
 
   @override

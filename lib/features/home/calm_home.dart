@@ -11,13 +11,14 @@ import '../../design_system/tokens.dart';
 import '../library/application/library_controller.dart';
 import '../planner/presentation/format.dart';
 import '../quran/application/quran_providers.dart' show DailyLang, homeLangProvider;
-import '../quran/prayer/countdown.dart';
 import '../quran/prayer/masjid_quiet.dart' show masjidQuietProvider;
 import '../quran/prayer/night.dart';
 import '../quran/prayer/prayer.dart';
 import '../quran/prayer/prayer_providers.dart';
 import '../quran/prayer/prayer_strip.dart';
 import '../quran/prayer/prayer_ui.dart';
+import '../quran/prayer/qibla_beam.dart';
+import '../quran/prayer/water_prayers.dart';
 import '../quran/prayer/ramadan_page.dart' show RamadanLine;
 import '../quran/presentation/quran_cabinet.dart';
 import '../quran/presentation/quran_style.dart' show urduDigits, urduText;
@@ -80,7 +81,7 @@ class _CalmHomeState extends ConsumerState<CalmHome> {
                     children: [
                       const WelcomeGate(),
                       const UpdateLine(),
-                      _Prayer(urdu: urdu, now: ref.watch(skyClockProvider), onDone: () => setState(() {})),
+                      _Prayer(urdu: urdu, now: ref.watch(skyClockProvider)),
                       const Padding(padding: EdgeInsets.only(top: Space.s12), child: AttentionLine(plain: true)),
                       line,
                       const QuranCabinet(plain: true),
@@ -117,12 +118,35 @@ class _CalmHomeState extends ConsumerState<CalmHome> {
 }
 
 /// The greeting and the date, the sound of the sky, and the way back to the other look.
-class _Head extends ConsumerWidget {
+class _Head extends ConsumerStatefulWidget {
   const _Head({required this.urdu});
   final bool urdu;
+  @override
+  ConsumerState<_Head> createState() => _HeadState();
+}
+
+class _HeadState extends ConsumerState<_Head> {
+  /// The evening and the next day come while Home stays open.
+  Timer? _minute;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final on = TickerMode.valuesOf(context).enabled;
+    if (on == (_minute != null)) return;
+    _minute?.cancel();
+    _minute = on ? Timer.periodic(const Duration(minutes: 1), (_) => setState(() {})) : null;
+  }
+
+  @override
+  void dispose() {
+    _minute?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final urdu = widget.urdu;
     final c = context.colors, now = ref.watch(skyClockProvider)(), offset = ref.watch(prayerSettingsProvider.select((s) => s.hijri));
     final soft = TextStyle(fontSize: 14, height: 1.4, color: c.text.withValues(alpha: .8));
     return Row(
@@ -182,15 +206,49 @@ class _SoundButton extends ConsumerWidget {
   }
 }
 
-class _Prayer extends ConsumerWidget {
-  const _Prayer({required this.urdu, required this.now, required this.onDone});
+class _Prayer extends ConsumerStatefulWidget {
+  const _Prayer({required this.urdu, required this.now});
   final bool urdu;
   final DateTime Function() now;
-  final VoidCallback onDone;
+  @override
+  ConsumerState<_Prayer> createState() => _PrayerState();
+}
+
+class _PrayerState extends ConsumerState<_Prayer> {
+  Timer? _second, _back;
+
+  /// The clock was tapped: the iqamah of all five for a moment.
+  bool _iqamah = false;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(prayerSettingsProvider), at = now(), masjid = ref.watch(masjidQuietProvider);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final on = TickerMode.valuesOf(context).enabled;
+    if (on == (_second != null)) return;
+    _second?.cancel();
+    _second = on ? Timer.periodic(const Duration(seconds: 1), (_) => setState(() {})) : null;
+  }
+
+  @override
+  void dispose() {
+    _second?.cancel();
+    _back?.cancel();
+    super.dispose();
+  }
+
+  void _times() {
+    _back?.cancel();
+    setState(() => _iqamah = !_iqamah);
+    if (_iqamah) {
+      _back = Timer(const Duration(seconds: 6), () {
+        if (mounted) setState(() => _iqamah = false);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final urdu = widget.urdu, s = ref.watch(prayerSettingsProvider), at = widget.now(), masjid = ref.watch(masjidQuietProvider);
     TextStyle style(double size, Color color, [FontWeight w = FontWeight.w500]) => urdu ? urduText(size - 2, color: color, weight: w).copyWith(height: 1.9) : prayerText(size, color, weight: w);
     if (!s.hasLocation) {
       return InkWell(
@@ -202,30 +260,53 @@ class _Prayer extends ConsumerWidget {
         ),
       );
     }
-    final n = prayerNow(s, at), cur = n.current;
+    final tide = prayerTide(s, ref.watch(prayerLogProvider), at), p = tide.prayer, name = urdu ? p.urduOn(tide.to) : p.shownOn(tide.to), ms = tide.to.difference(at).inMilliseconds;
+    final left = Duration(seconds: (ms / 1000).ceil());
+    final label = _iqamah
+        ? (urdu ? 'اقامت کے اوقات' : 'Iqamah times')
+        : switch (tide.tide) {
+            Tide.waits => urdu ? '$name کی اقامت میں' : '$name iqamah in',
+            Tide.sinks => urdu ? '$name کا وقت باقی' : '$name ends in',
+            Tide.rises => urdu ? '$name میں باقی' : 'Until $name',
+          };
     return Directionality(
       textDirection: urdu ? TextDirection.rtl : TextDirection.ltr,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  label: urdu ? 'نماز کے اوقات' : 'Prayer times',
+                  child: InkWell(
+                    key: const Key('prayer-strip'),
+                    onTap: () => context.push(Routes.prayer),
+                    borderRadius: BorderRadius.circular(8),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      child: Row(
+                        children: [
+                          Flexible(child: Text(label, key: const Key('prayer-strip-now'), style: style(16, Night.muted))),
+                          Icon(Icons.chevron_right, size: 20, color: Night.muted.withValues(alpha: .8)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              QiblaBeam(lat: s.lat!, lng: s.lng!, urdu: urdu),
+            ],
+          ),
           Semantics(
             button: true,
-            label: urdu ? 'نماز کے اوقات' : 'Prayer times',
-            child: InkWell(
-              key: const Key('prayer-strip'),
-              onTap: () => context.push(Routes.prayer),
-              borderRadius: BorderRadius.circular(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    urdu ? (cur == null ? '${n.next.urduOn(n.nextAt)} میں باقی' : '${cur.urduOn(at)} کا وقت باقی') : (cur == null ? 'Until ${n.next.shownOn(n.nextAt)}' : '${cur.shownOn(at)} ends in'),
-                    key: const Key('prayer-strip-now'),
-                    style: style(16, Night.muted),
-                  ),
-                  Countdown(until: n.nextAt, now: now, onDone: onDone, builder: (_, left) => CalmClock(key: const Key('prayer-strip-left'), left: left, urdu: urdu)),
-                ],
-              ),
+            hint: 'Shows the iqamah times',
+            child: GestureDetector(
+              key: const Key('prayer-clock'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _times,
+              child: CalmClock(key: const Key('prayer-strip-left'), left: left, urdu: urdu),
             ),
           ),
           if (masjid.enabled && masjid.quietAt != null)
@@ -240,9 +321,9 @@ class _Prayer extends ConsumerWidget {
                 ],
               ),
             ),
-          const SizedBox(height: Space.s12),
-          PrayerTicks(day: prayerDay(s, at), now: at, urdu: urdu, lit: cur ?? n.next, current: cur, until: n.nextAt),
-          RamadanLine(now: at, clock: now, urdu: urdu),
+          const SizedBox(height: Space.s8),
+          WaterPrayers(now: at, tide: tide, urdu: urdu, iqamahTimes: _iqamah),
+          RamadanLine(now: at, clock: widget.now, urdu: urdu),
           OccasionLine(now: at, urdu: urdu),
         ],
       ),
@@ -260,8 +341,8 @@ class CalmClock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String two(int n) => '$n'.padLeft(2, '0');
-    final big = prayerText(72, Night.text, weight: FontWeight.w500).copyWith(height: 1.08, letterSpacing: -3.2, fontFeatures: const [FontFeature.tabularFigures()]);
-    final small = big.copyWith(fontSize: 32, letterSpacing: -.6, color: Night.gold), colon = Text(':', style: big.copyWith(color: Night.text.withValues(alpha: .42)));
+    final big = prayerText(72, Night.text, weight: FontWeight.w300).copyWith(height: 1.1);
+    final small = big.copyWith(fontSize: 32, color: Night.gold), colon = Text(':', style: big.copyWith(color: Night.text.withValues(alpha: .42)));
     final h = '${left.inHours}', m = two(left.inMinutes % 60), s = two(left.inSeconds % 60), still = MediaQuery.disableAnimationsOf(context);
     Iterable<Widget> roll(String n, TextStyle st) => [for (final ch in n.split('')) _Digit(ch, st, still)];
     return Semantics(
@@ -312,7 +393,7 @@ class _Digit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(ch, key: ValueKey(ch), style: style);
+    final text = SizedBox(key: ValueKey(ch), width: MediaQuery.textScalerOf(context).scale(style.fontSize!) * .625, child: Text(ch, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.visible, softWrap: false, style: style));
     if (still) return text;
     return ClipRect(
       child: AnimatedSwitcher(

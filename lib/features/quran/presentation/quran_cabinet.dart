@@ -286,7 +286,9 @@ class _DailyText extends StatelessWidget {
             style: quranArabic(size, color: c.text).copyWith(height: 1.85),
           ),
         if (arabic != null) const SizedBox(height: 6),
-        _tap(Text.rich(
+        // both speak the chosen language, so both change it
+        _tap(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text.rich(
           nastaliq
               ? urduSpan(translation, urduText(14.5, color: c.text).copyWith(height: 2.1))
               : TextSpan(
@@ -298,7 +300,7 @@ class _DailyText extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 5,
           overflow: TextOverflow.ellipsis,
-        )),
+        ),
         const SizedBox(height: 6),
         Text(
           reference,
@@ -307,8 +309,9 @@ class _DailyText extends StatelessWidget {
           textAlign: TextAlign.center,
           style: urdu
               ? urduText(12, color: c.brass).copyWith(height: 1.7)
-              : TextStyle(color: c.brass, fontSize: 13, fontWeight: FontWeight.w600),
+              : (onLang == null ? TextStyle(color: c.brass, fontSize: 13, fontWeight: FontWeight.w600) : TextStyle(fontFamily: 'Fraunces', color: c.text, fontSize: 16, height: 1.4, fontWeight: FontWeight.w600)),
         ),
+        ])),
       ],
     );
   }

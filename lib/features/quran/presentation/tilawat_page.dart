@@ -308,9 +308,10 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
       _followedPos = pos;
       WidgetsBinding.instance.addPostFrameCallback((_) => _follow(q, pos));
     });
-    final bg = night ? AppPalette.wood(blue: const Color(0xFF0A1122), brown: const Color(0xFF0A1F18), black: const Color(0xFF000000)) : const Color(0xFFFBF5E4);
-    final ink = night ? QuranColors.cream : const Color(0xFF14261F);
-    final soft = night ? QuranColors.creamMuted : const Color(0xFF4A5E55);
+    _Q.dark = night && AppPalette.isCalm;
+    final bg = night ? AppPalette.wood(blue: const Color(0xFF0A1122), brown: const Color(0xFF0A1F18), paper: const Color(0xFF14130F)) : const Color(0xFFFBF5E4);
+    final ink = night ? _Q.cream : const Color(0xFF14261F);
+    final soft = night ? _Q.creamMuted : const Color(0xFF4A5E55);
     return Scaffold(
       key: const Key('tilawat-page'),
       backgroundColor: bg,
@@ -392,7 +393,7 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                     children: [
                       IconButton(
                         key: const Key('tilawat-close'),
-                        color: QuranColors.goldLight,
+                        color: _Q.goldLight,
                         tooltip: 'Close',
                         icon: const Icon(Icons.close),
                         onPressed: () => Navigator.of(context).maybePop(),
@@ -405,14 +406,14 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                               'Tilawat · تلاوت',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: QuranColors.goldLight, fontWeight: FontWeight.w700),
+                              style: TextStyle(color: _Q.goldLight, fontWeight: FontWeight.w700),
                             ),
                             Text(
                               _whereText(q),
                               key: const Key('tilawat-where'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: QuranColors.creamMuted, fontSize: 12),
+                              style: TextStyle(color: _Q.creamMuted, fontSize: 12),
                             ),
                           ],
                         ),
@@ -420,7 +421,7 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                       PopupMenuButton<ReaderOrientation>(
                         key: const Key('tilawat-rotate'),
                         tooltip: 'Rotation',
-                        iconColor: QuranColors.goldLight,
+                        iconColor: _Q.goldLight,
                         icon: Icon(switch (set.orientation) {
                           ReaderOrientation.auto => Icons.screen_rotation,
                           ReaderOrientation.portrait => Icons.stay_current_portrait,
@@ -442,14 +443,14 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                       ),
                       IconButton(
                         key: const Key('tilawat-night'),
-                        color: QuranColors.goldLight,
+                        color: _Q.goldLight,
                         tooltip: night ? 'Light page' : 'Night page',
                         icon: Icon(night ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
                         onPressed: () => ref.read(tilawatProvider.notifier).set(set.copyWith(night: !night)),
                       ),
                       IconButton(
                         key: const Key('tilawat-translation'),
-                        color: set.translation ? QuranColors.gold : QuranColors.goldLight,
+                        color: set.translation ? _Q.gold : _Q.goldLight,
                         tooltip: set.translation ? 'Arabic only' : 'Show the translation',
                         icon: const Icon(Icons.translate),
                         onPressed: () => ref.read(tilawatProvider.notifier).set(set.copyWith(translation: !set.translation)),
@@ -467,7 +468,7 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                   child: Center(
                     child: FilledButton.icon(
                       key: const Key('tilawat-rejoin'),
-                      style: FilledButton.styleFrom(backgroundColor: QuranColors.gold, foregroundColor: QuranColors.velvetDeep),
+                      style: FilledButton.styleFrom(backgroundColor: _Q.gold, foregroundColor: _Q.velvetDeep),
                       icon: const Icon(Icons.my_location, size: 18),
                       label: Text('Back to ${audio.surah}:${audio.ayah}'),
                       onPressed: () => _rejoin(q),
@@ -487,14 +488,14 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                     children: [
                       IconButton(
                         key: const Key('tilawat-listen'),
-                        color: _following && audio.active ? QuranColors.gold : QuranColors.goldLight,
+                        color: _following && audio.active ? _Q.gold : _Q.goldLight,
                         tooltip: _following && audio.playing ? 'Pause the recitation' : 'Listen and follow',
                         icon: Icon(_following && audio.playing ? Icons.pause_circle_outline : Icons.headphones),
                         onPressed: () => _listen(q),
                       ),
                       IconButton.filled(
                         key: const Key('tilawat-play'),
-                        style: IconButton.styleFrom(backgroundColor: QuranColors.gold, foregroundColor: QuranColors.velvetDeep),
+                        style: IconButton.styleFrom(backgroundColor: _Q.gold, foregroundColor: _Q.velvetDeep),
                         tooltip: _playing ? 'Pause' : (_following && audio.active ? 'Scroll at my own speed' : 'Scroll by itself'),
                         iconSize: 30,
                         icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
@@ -512,20 +513,20 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                                   key: const Key('tilawat-with-reciter'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(color: QuranColors.goldLight, fontWeight: FontWeight.w600),
+                                  style: TextStyle(color: _Q.goldLight, fontWeight: FontWeight.w600),
                                 ),
-                                Text('${q.surah(audio.surah!).name} ${audio.surah}:${audio.ayah}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: QuranColors.creamMuted, fontSize: 12)),
+                                Text('${q.surah(audio.surah!).name} ${audio.surah}:${audio.ayah}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: _Q.creamMuted, fontSize: 12)),
                               ],
                             ),
                           ),
                         ),
-                        IconButton(color: QuranColors.goldLight, tooltip: 'Previous ayah', icon: const Icon(Icons.skip_previous), onPressed: ref.read(quranAudioProvider.notifier).previous),
-                        IconButton(color: QuranColors.goldLight, tooltip: 'Next ayah', icon: const Icon(Icons.skip_next), onPressed: ref.read(quranAudioProvider.notifier).next),
-                        IconButton(key: const Key('tilawat-stop'), color: QuranColors.goldLight, tooltip: 'Stop the recitation', icon: const Icon(Icons.stop), onPressed: ref.read(quranAudioProvider.notifier).stop),
+                        IconButton(color: _Q.goldLight, tooltip: 'Previous ayah', icon: const Icon(Icons.skip_previous), onPressed: ref.read(quranAudioProvider.notifier).previous),
+                        IconButton(color: _Q.goldLight, tooltip: 'Next ayah', icon: const Icon(Icons.skip_next), onPressed: ref.read(quranAudioProvider.notifier).next),
+                        IconButton(key: const Key('tilawat-stop'), color: _Q.goldLight, tooltip: 'Stop the recitation', icon: const Icon(Icons.stop), onPressed: ref.read(quranAudioProvider.notifier).stop),
                       ] else ...[
                       IconButton(
                         key: const Key('tilawat-slower'),
-                        color: QuranColors.goldLight,
+                        color: _Q.goldLight,
                         tooltip: 'Slower',
                         icon: const Icon(Icons.remove),
                         onPressed: set.speed > 1 ? () => ref.read(tilawatProvider.notifier).set(set.copyWith(speed: set.speed - 1)) : null,
@@ -533,9 +534,9 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                       Expanded(
                         child: SliderTheme(
                           data: SliderTheme.of(context).copyWith(
-                            activeTrackColor: QuranColors.gold,
-                            thumbColor: QuranColors.gold,
-                            inactiveTrackColor: QuranColors.gold.withValues(alpha: .25),
+                            activeTrackColor: _Q.gold,
+                            thumbColor: _Q.gold,
+                            inactiveTrackColor: _Q.gold.withValues(alpha: .25),
                           ),
                           child: Slider(
                             key: const Key('tilawat-speed'),
@@ -550,7 +551,7 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                       ),
                       IconButton(
                         key: const Key('tilawat-faster'),
-                        color: QuranColors.goldLight,
+                        color: _Q.goldLight,
                         tooltip: 'Faster',
                         icon: const Icon(Icons.add),
                         onPressed: set.speed < 20 ? () => ref.read(tilawatProvider.notifier).set(set.copyWith(speed: set.speed + 1)) : null,
@@ -560,7 +561,7 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
                         child: Text(
                           'Speed ${set.speed}',
                           key: const Key('tilawat-speed-label'),
-                          style: TextStyle(color: QuranColors.goldLight, fontSize: 12),
+                          style: TextStyle(color: _Q.goldLight, fontSize: 12),
                         ),
                       ),
                       ],
@@ -590,10 +591,10 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
 
   Widget _bar(BuildContext context, {required bool top, required Widget child}) => Container(
     decoration: BoxDecoration(
-      color: QuranColors.velvetDeep.withValues(alpha: .94),
+      color: _Q.velvetDeep.withValues(alpha: AppPalette.isCalm ? 1 : .94),
       border: Border(
-        top: top ? BorderSide.none : BorderSide(color: QuranColors.gold, width: 1),
-        bottom: top ? BorderSide(color: QuranColors.gold, width: 1) : BorderSide.none,
+        top: top ? BorderSide.none : BorderSide(color: _Q.gold, width: 1),
+        bottom: top ? BorderSide(color: _Q.gold, width: 1) : BorderSide.none,
       ),
     ),
     child: SafeArea(
@@ -663,7 +664,7 @@ class _MushafPage extends StatelessWidget {
           );
         }
       }
-      final lit = i == reciting ? QuranColors.gold.withValues(alpha: .28) : null;
+      final lit = i == reciting ? _Q.gold.withValues(alpha: .28) : null;
       if (translation) {
         blocks.add(
           Text(
@@ -685,7 +686,7 @@ class _MushafPage extends StatelessWidget {
         run.add(
           TextSpan(
             text: '\u00A0${ayahEnd(a)}${q.isRukuEnd(i) ? '\u00A0ع' : ''} ',
-            style: TextStyle(color: context.colors.brass.withValues(alpha: .95), backgroundColor: lit),
+            style: TextStyle(color: (_Q.dark ? _Q.gold : context.colors.brass).withValues(alpha: .95), backgroundColor: lit),
           ),
         );
       }
@@ -700,16 +701,16 @@ class _MushafPage extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              Expanded(child: Container(height: 1, color: QuranColors.gold.withValues(alpha: .35))),
+              Expanded(child: Container(height: 1, color: _Q.gold.withValues(alpha: .35))),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Text(
                   arabicDigits(page),
                   key: Key('tilawat-page-$page'),
-                  style: arabicText(14, color: context.colors.brass),
+                  style: arabicText(14, color: _Q.dark ? _Q.gold : context.colors.brass),
                 ),
               ),
-              Expanded(child: Container(height: 1, color: QuranColors.gold.withValues(alpha: .35))),
+              Expanded(child: Container(height: 1, color: _Q.gold.withValues(alpha: .35))),
             ],
           ),
           const SizedBox(height: 8),
@@ -728,9 +729,9 @@ class _SurahBanner extends StatelessWidget {
     margin: const EdgeInsets.symmetric(vertical: 12),
     padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
     decoration: BoxDecoration(
-      border: Border.all(color: QuranColors.gold, width: 1.5),
+      border: Border.all(color: _Q.gold, width: 1.5),
       borderRadius: BorderRadius.circular(10),
-      color: QuranColors.gold.withValues(alpha: .08),
+      color: _Q.gold.withValues(alpha: .08),
     ),
     child: Column(
       children: [
@@ -743,4 +744,15 @@ class _SurahBanner extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The colours of this page. At night it stays dark in the calm look too, though that look is paper: gold and cream on
+/// black then. [dark] is set as the page is built.
+abstract final class _Q {
+  static bool dark = false;
+  static Color get gold => dark ? const Color(0xFFE6B04A) : QuranColors.gold;
+  static Color get goldLight => dark ? const Color(0xFFF1CF8C) : QuranColors.goldLight;
+  static Color get cream => dark ? const Color(0xFFF4F1E8) : QuranColors.cream;
+  static Color get creamMuted => dark ? const Color(0xFFB5AFA2) : QuranColors.creamMuted;
+  static Color get velvetDeep => dark ? const Color(0xFF1E1C17) : QuranColors.velvetDeep;
 }

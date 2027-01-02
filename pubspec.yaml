@@ -103,7 +103,7 @@ flutter:
     - assets/quran/ur_ahmedali.json.gz
     - assets/quran/ur_maududiroman.json.gz
     - assets/fonts/OFL-amiriquran.txt
-    - assets/fonts/OFL-geist.txt
+    - assets/fonts/OFL-lexend.txt
     - assets/fonts/OFL-notonastaliqurdu.txt
     - assets/fonts/OFL-scheherazadenew.txt
     - assets/fonts/OFL-fraunces.txt
@@ -135,15 +135,15 @@ flutter:
           weight: 600
         - asset: assets/fonts/Outfit-Bold.ttf
           weight: 700
-    - family: Geist
+    - family: Lexend
       fonts:
-        - asset: assets/fonts/Geist-Light.ttf
+        - asset: assets/fonts/Lexend-Light.ttf
           weight: 300
-        - asset: assets/fonts/Geist-Regular.ttf
+        - asset: assets/fonts/Lexend-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Geist-Medium.ttf
+        - asset: assets/fonts/Lexend-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Geist-SemiBold.ttf
+        - asset: assets/fonts/Lexend-SemiBold.ttf
           weight: 600
     - family: Federo
       fonts:

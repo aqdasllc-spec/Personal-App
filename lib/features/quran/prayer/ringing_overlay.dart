@@ -62,13 +62,13 @@ class _Ringing extends StatelessWidget {
                     Text(
                       english,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: QuranColors.cream, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 16),
-                    Text(bodyParts.first, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 16)),
+                    Text(bodyParts.first, textAlign: TextAlign.center, style: TextStyle(color: QuranColors.creamMuted, fontSize: 16)),
                     if (bodyParts.length > 1) ...[
                       const SizedBox(height: 6),
-                      Text(bodyParts[1], textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: urduText(16, color: Colors.white70)),
+                      Text(bodyParts[1], textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: urduText(16, color: QuranColors.creamMuted)),
                     ],
                             ],
                           ),

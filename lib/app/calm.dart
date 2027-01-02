@@ -7,7 +7,7 @@ import 'providers.dart';
 
 const calmKey = 'calm_look';
 
-/// The simple and calm look: black, one gold, one typeface, and Home with the sky of the hour. Off until it is switched
+/// The simple and calm look: warm paper, one gold, one typeface, and Home with the sky of the hour. Off until it is switched
 /// on; switching it off brings back the look chosen before, exactly as it was. Kept on this device.
 class CalmLook extends Notifier<bool> {
   CalmLook([this.initial = false]);

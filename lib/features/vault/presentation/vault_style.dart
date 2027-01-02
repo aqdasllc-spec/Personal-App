@@ -5,14 +5,17 @@ import '../domain/paper.dart';
 
 /// Colours of the vault: a green header, a calm wooden cabinet with brass labels, and one meaning per status colour.
 abstract final class VaultColors {
-  static const cream = Color(0xFFF7F1E3);
+  static Color get cream => AppPalette.isCalm ? ink : const Color(0xFFF7F1E3);
+
+  /// On [cream].
+  static Color get onCream => AppPalette.isCalm ? const Color(0xFFFAF8F3) : ink;
   static Color get creamMuted => AppPalette.active.deep.creamMuted;
-  static Color get pill => Color.alphaBlend(const Color(0x1FFFFFFF), AppPalette.active.deep.top);
-  static Color get pillEdge => Color.alphaBlend(const Color(0x66FFFFFF), AppPalette.active.deep.top);
-  static Color get wood => AppPalette.wood(blue: const Color(0xFF1C3252), brown: const Color(0xFF654529), black: const Color(0xFF0B0B0C));
-  static Color get woodDeep => AppPalette.wood(blue: const Color(0xFF0D182D), brown: const Color(0xFF3A2414), black: const Color(0xFF08080A));
-  static Color get woodLip => AppPalette.wood(blue: const Color(0xFF29426A), brown: const Color(0xFF7A5533), black: const Color(0xFF202023));
-  static Color get woodEdge => AppPalette.wood(blue: const Color(0xFF45638F), brown: const Color(0xFF9A7146), black: const Color(0xFF323236));
+  static Color get pill => Color.alphaBlend(AppPalette.isCalm ? const Color(0x99FFFFFF) : const Color(0x1FFFFFFF), AppPalette.active.deep.top);
+  static Color get pillEdge => Color.alphaBlend(AppPalette.isCalm ? const Color(0x22000000) : const Color(0x66FFFFFF), AppPalette.active.deep.top);
+  static Color get wood => AppPalette.wood(blue: const Color(0xFF1C3252), brown: const Color(0xFF654529), paper: const Color(0xFFF1EEE7));
+  static Color get woodDeep => AppPalette.wood(blue: const Color(0xFF0D182D), brown: const Color(0xFF3A2414), paper: const Color(0xFFE9E5DB));
+  static Color get woodLip => AppPalette.wood(blue: const Color(0xFF29426A), brown: const Color(0xFF7A5533), paper: const Color(0xFFE2DED4));
+  static Color get woodEdge => AppPalette.wood(blue: const Color(0xFF45638F), brown: const Color(0xFF9A7146), paper: const Color(0xFFD5CFC1));
   static const brass = Color(0xFFD9AC4F), brassOpen = Color(0xFFE3B95F), label = Color(0xFFFBF5E4), ink = Color(0xFF1F1B16), inkMuted = Color(0xFF5F574B);
   static Color header(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? AppPalette.active.deep.bottom : AppPalette.active.deep.top;
 }

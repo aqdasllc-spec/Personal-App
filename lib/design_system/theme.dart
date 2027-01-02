@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// Display serif for titles, UI sans for everything else: Fraunces and Inter; in the calm look Geist for both (all OFL,
+/// Display serif for titles, UI sans for everything else: Fraunces and Inter; in the calm look Lexend for both (all OFL,
 /// bundled in assets/fonts).
 // ScheherazadeNew (bundled for the Quran corner) covers Arabic and Urdu letters and signs such as ﷺ wherever they
 // appear in ordinary text, on every device.
@@ -11,7 +11,7 @@ const _sansFallback = ['Segoe UI', 'Roboto', 'Helvetica Neue', 'ScheherazadeNew'
 
 ThemeData buildTheme(Brightness b, [AppPalette? palette]) {
   final p = palette ?? AppPalette.active, calm = p == AppPalette.calm;
-  final serif = calm ? 'Geist' : 'Fraunces', sans = calm ? 'Geist' : 'Inter';
+  final serif = calm ? 'Lexend' : 'Fraunces', sans = calm ? 'Lexend' : 'Inter';
   final c = b == Brightness.light ? p.light : p.dark;
   final scheme = ColorScheme(
     brightness: b,

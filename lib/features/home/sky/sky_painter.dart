@@ -3,6 +3,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../../design_system/tokens.dart';
+import 'sky_birds.dart';
 import 'sky_scene.dart';
 import 'sky_tree.dart';
 
@@ -19,10 +21,19 @@ Color ramp(List<(double, Color)> k, double v) {
   return mix(k[i].$2, k[i + 1].$2, (v - k[i].$1) / (k[i + 1].$1 - k[i].$1));
 }
 
-const _white = Color(0xFFFFFFFF), _ink = Color(0xFFF4F4F2), _black = Color(0xFF000000);
-const _top = [(-18.0, Color(0xFF05070E)), (-9.0, Color(0xFF0C1223)), (-3.0, Color(0xFF12192C)), (1.0, Color(0xFF18243C)), (8.0, Color(0xFF1B2F4C)), (20.0, Color(0xFF1B3656)), (45.0, Color(0xFF1B3A5C))];
-const _low = [(-18.0, Color(0xFF0E131E)), (-9.0, Color(0xFF201E34)), (-3.0, Color(0xFF5C3234)), (1.0, Color(0xFF8A4E2E)), (8.0, Color(0xFF74604A)), (20.0, Color(0xFF3E5C74)), (45.0, Color(0xFF365A76))];
-const _sun = [(-1.0, Color(0xFFFF703A)), (6.0, Color(0xFFFFAA5C)), (18.0, Color(0xFFFFDEA0)), (45.0, Color(0xFFFFF4DC))];
+const _white = Color(0xFFFFFFFF);
+
+/// The open page at night.
+const _darkTop = [(-18.0, Color(0xFF050811)), (-9.0, Color(0xFF0D152A)), (-3.0, Color(0xFF12192C)), (1.0, Color(0xFF18243C)), (8.0, Color(0xFF1B2F4C))];
+const _darkLow = [(-18.0, Color(0xFF11192E)), (-9.0, Color(0xFF201E34)), (-3.0, Color(0xFF5C3234)), (1.0, Color(0xFF8A4E2E)), (8.0, Color(0xFF74604A))];
+
+/// On paper: pale blue by day, rose at both ends of it, lavender at night.
+const _top = [(-18.0, Color(0xFFDCDFE9)), (-9.0, Color(0xFFD3D8EA)), (-3.0, Color(0xFFDADDEE)), (1.0, Color(0xFFDDE4F2)), (8.0, Color(0xFFD6E6F5)), (20.0, Color(0xFFCFE4F6)), (45.0, Color(0xFFCAE2F6))];
+const _low = [(-18.0, Color(0xFFFAF8F3)), (-9.0, Color(0xFFE9DEE6)), (-3.0, Color(0xFFF8D4C0)), (1.0, Color(0xFFFBD2AD)), (8.0, Color(0xFFFBE6CA)), (20.0, Color(0xFFF1F6F8)), (45.0, Color(0xFFEEF6FA))];
+const _sun = [(-1.0, Color(0xFFE86234)), (6.0, Color(0xFFF08C3C)), (18.0, Color(0xFFF3AC40)), (45.0, Color(0xFFF5B846))];
+
+/// How dark the sky is, 0 to 1: always light over Home, and by night it darkens as it opens.
+double skyDark(SkyScene s, double open) => open * cl((3 - s.sun) / 9);
 
 final List<(double, double, double, double)> _stars = () {
   final r = math.Random(7);
@@ -31,25 +42,26 @@ final List<(double, double, double, double)> _stars = () {
 
 /// Draws the sky down to [horizon] and the land under it. With [open] going from 0 to 1 it becomes the full page: the
 /// land comes up in layers and the tree on it. [time] in seconds moves birds, leaves and wind; null = all still.
-void paintSky(Canvas g, Size size, {required double horizon, required SkyScene s, double open = 0, double? time, double head = 112, SkyTree? tree}) {
+void paintSky(Canvas g, Size size, {required double horizon, required SkyScene s, double open = 0, double? time, double head = 112, SkyTree? tree, SkyBirds? birds}) {
   final w = size.width, h = size.height, H = horizon, e = open, a = s.sun, T = time ?? 0;
   double x(double v) => w * (.5 + v * .4);
   double y(double v) => H - v * (H - 10 - head - e * 40) / math.max(40, s.noon);
-  final low0 = ramp(_low, a), low = a > -12 && a < 9 ? mix(low0, s.morning ? const Color(0xFFD6788C) : const Color(0xFFE25C30), .13) : low0;
-  g.drawRect(Offset.zero & size, Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(0, H), [ramp(_top, a), low]));
+  final paper = AppPalette.calm.light.bg, dark = skyDark(s, e), lit = dark < .5, ink = lit ? AppPalette.calm.light.text : const Color(0xFFF4F4F2);
+  final low0 = mix(ramp(_low, a), ramp(_darkLow, a), dark), low = a > -12 && a < 9 ? mix(low0, s.morning ? const Color(0xFFD6788C) : const Color(0xFFE25C30), .13) : low0;
+  g.drawRect(Offset.zero & size, Paint()..shader = ui.Gradient.linear(Offset.zero, Offset(0, H), [mix(ramp(_top, a), ramp(_darkTop, a), dark), low]));
 
   final n = s.night;
   if (n > 0) {
     for (final (i, (sx, sy, r, o)) in _stars.indexed) {
       final py = sy * (H - 20), twinkle = time == null ? 1.0 : .8 + .2 * math.sin(T * (.6 + o) + i);
-      g.drawCircle(Offset((sx + s.turn) % 1 * w, py), r * (1 + e * .25), Paint()..color = fade(_ink, n * o * .8 * cl(1.15 - py / H) * twinkle));
+      g.drawCircle(Offset((sx + s.turn) % 1 * w, py), r * (1 + e * .25), Paint()..color = fade(ink, n * o * (lit ? .35 : .8) * cl(1.15 - py / H) * twinkle));
     }
   }
 
   final at = Offset(x(s.sunX), y(a)), c = ramp(_sun, a), big = 15 + e * 7;
   if (a > -14 && a < 14) {
     // the glow along the horizon
-    final o = cl(1 - (a - .5).abs() / 13) * .6, q = 1 + e * .9;
+    final o = cl(1 - (a - .5).abs() / 13) * (lit ? .55 : .6), q = 1 + e * .9;
     g.save();
     g.translate(at.dx, H);
     g.scale(2.1 * q, q);
@@ -59,17 +71,17 @@ void paintSky(Canvas g, Size size, {required double horizon, required SkyScene s
   if (a > -3) {
     final r = 150 + e * 110;
     g.drawCircle(at, r, Paint()..shader = ui.Gradient.radial(at, r, [fade(c, .52), fade(c, .2), fade(c, .06), fade(c, 0)], const [0, .16, .45, 1]));
-    g.drawOval(Rect.fromCenter(center: at, width: big * 2, height: big * 2 * (a < 4 ? .9 + .1 * cl(a / 4) : 1)), Paint()..color = mix(c, _white, .25));
+    g.drawOval(Rect.fromCenter(center: at, width: big * 2, height: big * 2 * (a < 4 ? .9 + .1 * cl(a / 4) : 1)), Paint()..color = mix(c, _white, lit ? .05 : .25));
   }
 
   if (s.moon > -3 && s.moonX.abs() < 1.5) {
-    final m = Offset(x(s.moonX), y(s.moon * .78)), q = 14 + e * 6, o = cl(.25 + (-a - 2) / 8, .2) * cl((s.moon + 3) / 5);
-    final lit = (1 - math.cos(s.moonAge * math.pi / 180)) / 2;
-    if (n > 0) g.drawCircle(m, q * 6, Paint()..shader = ui.Gradient.radial(m, q * 6, [fade(const Color(0xFFC8D4F0), (.06 + .14 * e) * n * (.4 + .6 * lit)), const Color(0x00C8D4F0)]));
+    final m = Offset(x(s.moonX), y(s.moon * .78)), q = 14 + e * 6, o = (lit && a > 0 ? .5 : 1) * cl(.25 + (-a - 2) / 8, .2) * cl((s.moon + 3) / 5);
+    final full = (1 - math.cos(s.moonAge * math.pi / 180)) / 2;
+    if (n > 0 && e > 0) g.drawCircle(m, q * 6, Paint()..shader = ui.Gradient.radial(m, q * 6, [fade(const Color(0xFFC8D4F0), (.2 * e) * n * (.4 + .6 * full)), const Color(0x00C8D4F0)]));
     g.save();
     g.translate(m.dx, m.dy);
     g.rotate(math.atan2(at.dy - m.dy, at.dx - m.dx)); // its bright side looks to the sun
-    g.drawCircle(Offset.zero, q, Paint()..color = fade(_ink, .07 * o + .02));
+    g.drawCircle(Offset.zero, q, Paint()..color = fade(ink, .07 * o + .02));
     final edge = q * math.cos(s.moonAge * math.pi / 180), p = Path();
     for (var i = 0; i <= 40; i++) {
       final t = -math.pi / 2 + math.pi * i / 40, pt = Offset(q * math.cos(t), q * math.sin(t));
@@ -79,32 +91,14 @@ void paintSky(Canvas g, Size size, {required double horizon, required SkyScene s
       final t = -math.pi / 2 + math.pi * i / 40;
       p.lineTo(edge * math.cos(t), q * math.sin(t));
     }
-    g.drawPath(p..close(), Paint()..color = fade(const Color(0xFFFAF4E4), o));
+    g.drawPath(p..close(), Paint()..color = fade(lit ? ink : const Color(0xFFFAF4E4), o));
     g.restore();
   }
 
-  final evening = s.hour > 950 && a > -6;
-  if (time != null && ((s.morning && a > -4 && a < 24) || (evening && e > .3))) {
-    final pen = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..strokeCap = StrokeCap.round
-      ..color = fade(_ink, (s.morning ? cl((a + 4) / 5) * cl((24 - a) / 8) : cl((a + 6) / 5) * e) * .75);
-    const flock = [(0.0, 0.0, 1.0), (19.0, 9.0, .8), (33.0, -4.0, .7), (52.0, 6.0, .6), (61.0, -9.0, .55)];
-    for (final (i, (dx, dy, k)) in flock.take(e > .3 ? 5 : 3).indexed) {
-      final bx = (T * (13 + e * 6) + i * 2) % (w + 190) - 60 + dx * (1 + e * .5), by = head + 20 + e * 40 + dy + math.sin(T * .5 + i) * 5;
-      final f = math.sin(T * 5.4 + i * 1.7) * 3.2 * k * (math.sin(T * .7 + i) > -.35 ? 1 : .15);
-      g.drawPath(
-        Path()
-          ..moveTo(bx - 6.5 * k, by - f)
-          ..quadraticBezierTo(bx - 2.5 * k, by - 2.6 * k, bx, by)
-          ..quadraticBezierTo(bx + 2.5 * k, by - 2.6 * k, bx + 6.5 * k, by - f),
-        pen,
-      );
-    }
-  }
+  final view = (w: w, horizon: H, head: head, sun: a, morning: s.morning, open: e, sunAt: at, sunSize: big, ink: ink, sunColor: c, still: time == null);
+  birds?.paintFar(g, view, time);
 
-  final land = mix(_black, mix(low, const Color(0xFF06090C), .8), e), z = 1 + e * 1.4;
+  final land = mix(paper, lit ? mix(low, const Color(0xFF788468), .45) : mix(low, const Color(0xFF06090C), .8), e), z = 1 + e * 1.4;
   void hill(List<double> p, Color c) => g.drawPath(
     Path()
       ..moveTo(0, H + p[0] * z)
@@ -127,5 +121,6 @@ void paintSky(Canvas g, Size size, {required double horizon, required SkyScene s
       ..close(),
     Paint()..color = land,
   );
-  if (e > .05) tree?.paint(g, size, horizon: H, s: s, open: e, time: time, land: land, light: c, sunAt: at);
+  if (e > .05) tree?.paint(g, size, horizon: H, s: s, open: e, time: time, land: land, light: c, sunAt: at, lit: lit);
+  birds?.paintNear(g, view, land);
 }

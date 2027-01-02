@@ -84,21 +84,14 @@ enum AppPalette {
     deep: DeepColors(top: Color(0xFF0B3B2D), bottom: Color(0xFF062519), gold: Color(0xFFE0B54A), goldLight: Color(0xFFF6E7A6), goldDeep: Color(0xFF7F6110), cream: Color(0xFFF8F1DC), creamMuted: Color(0xFFC9D8CC)),
   ),
 
-  /// The simple and calm look: black, thin lines and one gold. Not among [choices]; it has its own switch.
+  /// The simple and calm look: warm paper, ink and one brown gold, always light. Not among [choices]; it has its own
+  /// switch. Its deep cards are paper too, written in ink.
   calm(
     'Calm',
-    'Black and one gold',
-    light: AuraaqColors(
-      bg: Color(0xFFFAF8F3), surface: Color(0xFFFFFFFF), surface2: Color(0xFFF1EEE7), border: Color(0xFFE2DED4), text: Color(0xFF1C1B19), //
-      textMuted: Color(0xFF65615A), accent: Color(0xFF7E5A18), accentSoft: Color(0xFFF4ECDC), onAccent: Color(0xFFFFFFFF), brass: Color(0xFF7E5A18), //
-      danger: Color(0xFFA8432F), warn: Color(0xFF7E5A18), ok: Color(0xFF3C6B4A), info: Color(0xFF3F6484),
-    ),
-    dark: AuraaqColors(
-      bg: Color(0xFF000000), surface: Color(0xFF0D0D0E), surface2: Color(0xFF19191B), border: Color(0xFF232326), text: Color(0xFFF4F4F2), //
-      textMuted: Color(0xFF9B9BA0), accent: Color(0xFFE6B04A), accentSoft: Color(0xFF352A14), onAccent: Color(0xFF141005), brass: Color(0xFFE6B04A), //
-      danger: Color(0xFFE79A8C), warn: Color(0xFFE6B04A), ok: Color(0xFFD5D5D3), info: Color(0xFFB9C0C8),
-    ),
-    deep: DeepColors(top: Color(0xFF131315), bottom: Color(0xFF000000), gold: Color(0xFFE6B04A), goldLight: Color(0xFFF1CF8C), goldDeep: Color(0xFF6E5320), cream: Color(0xFFF4F4F2), creamMuted: Color(0xFFB4B4B8)),
+    'Paper and one gold',
+    light: _paper,
+    dark: _paper,
+    deep: DeepColors(top: Color(0xFFF1EEE7), bottom: Color(0xFFFAF8F3), gold: Color(0xFF7E5A18), goldLight: Color(0xFF7E5A18), goldDeep: Color(0xFFD9C7A0), cream: Color(0xFF1C1B19), creamMuted: Color(0xFF65615A)),
   );
 
   const AppPalette(this.label, this.description, {required this.light, required this.dark, required this.deep});
@@ -112,11 +105,11 @@ enum AppPalette {
   /// Those that Settings offers.
   static const choices = [midnight, emerald];
 
-  /// In the night theme desk, shelves and cabinets are night blue too, not brown wood; in the calm look they are black.
-  static T wood<T>({required T blue, required T brown, required T black}) => switch (active) {
+  /// In the night theme desk, shelves and cabinets are night blue too, not brown wood; in the calm look they are paper.
+  static T wood<T>({required T blue, required T brown, required T paper}) => switch (active) {
     midnight => blue,
     emerald => brown,
-    calm => black,
+    calm => paper,
   };
 
   static bool get isCalm => active == calm;
@@ -125,12 +118,18 @@ enum AppPalette {
   static AppPalette active = standard;
 }
 
+const _paper = AuraaqColors(
+  bg: Color(0xFFFAF8F3), surface: Color(0xFFFFFFFF), surface2: Color(0xFFF1EEE7), border: Color(0xFFE2DED4), text: Color(0xFF1C1B19), //
+  textMuted: Color(0xFF65615A), accent: Color(0xFF7E5A18), accentSoft: Color(0xFFF4ECDC), onAccent: Color(0xFFFFFFFF), brass: Color(0xFF7E5A18), //
+  danger: Color(0xFFA8432F), warn: Color(0xFF7E5A18), ok: Color(0xFF3C6B4A), info: Color(0xFF3F6484),
+);
+
 /// The typefaces: one for everything in the calm look.
 abstract final class Faces {
-  static String get title => AppPalette.isCalm ? 'Geist' : 'Fraunces';
-  static String get ui => AppPalette.isCalm ? 'Geist' : 'Inter';
-  static String get prayer => AppPalette.isCalm ? 'Geist' : 'Outfit';
-  static String get reading => AppPalette.isCalm ? 'Geist' : 'Newsreader';
+  static String get title => AppPalette.isCalm ? 'Lexend' : 'Fraunces';
+  static String get ui => AppPalette.isCalm ? 'Lexend' : 'Inter';
+  static String get prayer => AppPalette.isCalm ? 'Lexend' : 'Outfit';
+  static String get reading => AppPalette.isCalm ? 'Lexend' : 'Newsreader';
   static FontWeight get titleWeight => AppPalette.isCalm ? FontWeight.w500 : FontWeight.w600;
 }
 

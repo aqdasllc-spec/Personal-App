@@ -94,7 +94,7 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light, calm ? AppPalette.calm : look.palette),
       darkTheme: buildTheme(Brightness.dark, calm ? AppPalette.calm : look.palette),
-      themeMode: calm ? ThemeMode.dark : look.mode,
+      themeMode: calm ? ThemeMode.light : look.mode,
       routerConfig: ref.watch(routerProvider),
       // the phone's own buttons follow the app's light or dark, not the phone's
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(

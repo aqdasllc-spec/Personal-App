@@ -132,7 +132,7 @@ class _VaultHomeState extends ConsumerState<_VaultHome> {
                 children: [
                   Icon(Icons.circle, size: 9, color: dot),
                   const SizedBox(width: 8),
-                  Flexible(child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: on ? VaultColors.ink : VaultColors.cream))),
+                  Flexible(child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: on ? VaultColors.onCream : VaultColors.cream))),
                 ],
               ),
             ),
@@ -402,7 +402,7 @@ class _VaultHomeState extends ConsumerState<_VaultHome> {
                             children: [
                               SizedBox(height: 92 * math.min(scale, 1.4), child: PaperThumb(paper: p, today: today, big: true)),
                               const SizedBox(height: 5),
-                              Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w600, color: VaultColors.cream)),
+                              Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w600, color: VaultColors.cream)),
                             ],
                           ),
                         ),

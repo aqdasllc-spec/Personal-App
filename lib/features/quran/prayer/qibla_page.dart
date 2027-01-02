@@ -11,7 +11,9 @@ import '../../../design_system/tokens.dart';
 import '../presentation/quran_style.dart';
 import 'prayer.dart';
 import 'prayer_providers.dart';
+import 'night.dart';
 import 'prayer_ui.dart' show hm;
+import 'qibla_beam.dart' show paintBeam;
 
 /// The way the top of the phone points: degrees clockwise from magnetic north, and how strong the magnetic field is
 /// (in microtesla; far from 25-65 means the compass needs calibrating or something metal is near).
@@ -233,7 +235,9 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
           aspectRatio: 1,
           child: CustomPaint(
             key: const Key('qibla-dial'),
-            painter: _DialPainter(heading: h, qibla: qibla, sun: sunUp ? sun.azimuth : null, facing: facing, turn: live && !bySun ? off : null, colors: (QuranColors.gold, QuranColors.cream, QuranColors.creamMuted, QuranColors.velvet)),
+            painter: AppPalette.isCalm
+                ? _BeamDial(heading: h, qibla: qibla, sun: sunUp ? sun.azimuth : null, facing: facing, off: live || aimed ? _shortest(h, qibla) : null)
+                : _DialPainter(heading: h, qibla: qibla, sun: sunUp ? sun.azimuth : null, facing: facing, turn: live && !bySun ? off : null, colors: (QuranColors.gold, QuranColors.cream, QuranColors.creamMuted, QuranColors.velvet)),
           ),
         ),
       ),
@@ -361,4 +365,53 @@ class _DialPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DialPainter o) => o.heading != heading || o.qibla != qibla || o.facing != facing || o.sun != sun || o.turn != turn || o.colors != colors;
+}
+
+/// In the calm look: the beam of the phone, and the Kaaba where it lies.
+class _BeamDial extends CustomPainter {
+  _BeamDial({required this.heading, required this.qibla, this.sun, required this.facing, this.off});
+  final double heading, qibla;
+  final double? sun, off;
+  final bool facing;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero), r = size.shortestSide / 2 - 24;
+    Offset at(double deg, double radius) {
+      final a = (deg - heading) * math.pi / 180;
+      return c + Offset(math.sin(a) * radius, -math.cos(a) * radius);
+    }
+
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = facing ? Night.gold : Night.line,
+    );
+    for (final (d, l) in const [(0.0, 'N'), (90.0, 'E'), (180.0, 'S'), (270.0, 'W')]) {
+      final tp = TextPainter(text: TextSpan(text: l, style: TextStyle(fontFamily: Faces.ui, color: d == 0 ? Night.text : Night.muted, fontSize: 15, fontWeight: FontWeight.w500)), textDirection: TextDirection.ltr)..layout();
+      final o = at(d, r);
+      canvas.drawCircle(o, 14, Paint()..color = Night.bottom);
+      tp.paint(canvas, o - Offset(tp.width / 2, tp.height / 2));
+      tp.dispose();
+    }
+    if (sun case final sun?) {
+      final o = at(sun, r), p = Paint()
+        ..color = const Color(0xFFF3AC40)
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round;
+      canvas.drawCircle(o, 20, Paint()..color = Night.bottom);
+      canvas.drawCircle(o, 8, p);
+      for (var i = 0; i < 8; i++) {
+        final u = Offset(math.cos(i * math.pi / 4), math.sin(i * math.pi / 4));
+        canvas.drawLine(o + u * 12.5, o + u * 16, p);
+      }
+    }
+    paintBeam(canvas, c, r * .74, off: off ?? _QiblaPageState._shortest(heading, qibla), facing: facing, ink: Night.muted, gold: Night.gold, paper: Night.bottom);
+  }
+
+  @override
+  bool shouldRepaint(_BeamDial o) => o.heading != heading || o.qibla != qibla || o.facing != facing || o.sun != sun || o.off != off;
 }

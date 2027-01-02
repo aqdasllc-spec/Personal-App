@@ -235,7 +235,7 @@ class _Plank extends StatelessWidget {
           end: Alignment.bottomCenter,
           stops: const [0, .3, .3, 1],
           colors: AppPalette.isCalm
-              ? const [Color(0xFF2E2E32), Color(0xFF242427), Color(0xFF19191B), Color(0xFF101011)]
+              ? const [Color(0xFFF1EEE7), Color(0xFFE9E5DB), Color(0xFFDDD7CA), Color(0xFFD2CBBC)]
               : AppPalette.active == AppPalette.midnight
               ? dark
                     ? const [Color(0xFF3A5580), Color(0xFF2B4369), Color(0xFF213656), Color(0xFF172743)]

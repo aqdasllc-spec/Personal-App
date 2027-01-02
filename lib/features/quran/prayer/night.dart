@@ -6,23 +6,23 @@ import '../../../design_system/tokens.dart';
 import 'prayer.dart';
 
 /// The look of the prayer times, the same in every colour scheme: a night-blue sky with the gold of the sun;
-/// in the calm look black, with one gold.
+/// in the calm look paper, with ink and one gold.
 abstract final class Night {
   static bool get _calm => AppPalette.isCalm;
   static Color _c(int night, int calm) => Color(_calm ? calm : night);
-  static Color get top => _c(0xFF172A45, 0xFF0D0D0E);
-  static Color get bottom => _c(0xFF0A1122, 0xFF000000);
-  static Color get line => _c(0xFF33445F, 0xFF232326);
-  static Color get text => _c(0xFFFFFFFF, 0xFFF4F4F2);
-  static Color get soft => _c(0xFFD5DCEA, 0xFFD5D5D3);
-  static Color get muted => _c(0xFF9DAAC1, 0xFF9B9BA0);
-  static Color get gold => _c(0xFFF5B83D, 0xFFE6B04A);
-  static Color get goldLight => _c(0xFFFFD983, 0xFFF1CF8C);
-  static Color get dusk => _c(0xFFEE8A5A, 0xFFE6B04A);
+  static Color get top => _c(0xFF172A45, 0xFFFFFFFF);
+  static Color get bottom => _c(0xFF0A1122, 0xFFFAF8F3);
+  static Color get line => _c(0xFF33445F, 0xFFE2DED4);
+  static Color get text => _c(0xFFFFFFFF, 0xFF1C1B19);
+  static Color get soft => _c(0xFFD5DCEA, 0xFF45423D);
+  static Color get muted => _c(0xFF9DAAC1, 0xFF65615A);
+  static Color get gold => _c(0xFFF5B83D, 0xFF7E5A18);
+  static Color get goldLight => _c(0xFFFFD983, 0xFF7E5A18);
+  static Color get dusk => _c(0xFFEE8A5A, 0xFFA84A17);
 
   /// The rings of the prayers.
-  static Color get prayed => _c(0xFF86D9B0, 0xFFF4F4F2);
-  static Color get missed => _c(0xFFF09C8E, 0xFFE79A8C);
+  static Color get prayed => _c(0xFF86D9B0, 0xFF1C1B19);
+  static Color get missed => _c(0xFFF09C8E, 0xFFA8432F);
 
   static BoxDecoration get box => BoxDecoration(
     borderRadius: const BorderRadius.all(Radius.circular(24)),
@@ -40,7 +40,7 @@ abstract final class Night {
           boxShadow: [BoxShadow(color: gold.withValues(alpha: .22), blurRadius: 14)],
         );
 
-  static AuraaqColors get colors => _calm ? AppPalette.calm.dark : _night;
+  static AuraaqColors get colors => _calm ? AppPalette.calm.light : _night;
   static const _night = AuraaqColors(
     bg: Color(0xFF0A1122), surface: Color(0xFF111D33), surface2: Color(0xFF1B2A45), border: Color(0xFF33445F), text: Color(0xFFFFFFFF), textMuted: Color(0xFF9DAAC1), accent: Color(0xFFF5B83D), //
     accentSoft: Color(0xFF2A2C5C), onAccent: Color(0xFF0A1122), brass: Color(0xFFFFD983), danger: Color(0xFFF09A86), warn: Color(0xFFF5B83D), ok: Color(0xFF8FD3A8), info: Color(0xFF8DBBEA),
