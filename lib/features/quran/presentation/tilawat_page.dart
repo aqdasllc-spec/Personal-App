@@ -308,7 +308,7 @@ class _TilawatPageState extends ConsumerState<TilawatPage> with SingleTickerProv
       _followedPos = pos;
       WidgetsBinding.instance.addPostFrameCallback((_) => _follow(q, pos));
     });
-    final bg = night ? (AppPalette.blueWood ? const Color(0xFF0A1122) : const Color(0xFF0A1F18)) : const Color(0xFFFBF5E4);
+    final bg = night ? AppPalette.wood(blue: const Color(0xFF0A1122), brown: const Color(0xFF0A1F18), black: const Color(0xFF000000)) : const Color(0xFFFBF5E4);
     final ink = night ? QuranColors.cream : const Color(0xFF14261F);
     final soft = night ? QuranColors.creamMuted : const Color(0xFF4A5E55);
     return Scaffold(

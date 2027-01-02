@@ -97,7 +97,7 @@ class DayCheckPage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Surah Al-Mulk', style: t.titleMedium?.copyWith(fontFamily: 'Fraunces')),
+                  Text('Surah Al-Mulk', style: t.titleMedium?.copyWith(fontFamily: Faces.title)),
                   Text(read ? 'Recited' : 'Recite it before you sleep', style: t.bodySmall?.copyWith(color: c.textMuted)),
                   const SizedBox(height: Space.s12),
                   Wrap(

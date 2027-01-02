@@ -12,7 +12,10 @@ import 'quran_style.dart';
 
 /// Home's ayah or hadith of the day, set large in the middle, with its controls.
 class QuranCabinet extends ConsumerStatefulWidget {
-  const QuranCabinet({super.key, this.now});
+  const QuranCabinet({super.key, this.now, this.plain = false});
+
+  /// Only the words, without box and buttons; the translation changes its language at a tap.
+  final bool plain;
 
   /// Today (tests pass a fixed date).
   final DateTime? now;
@@ -33,6 +36,7 @@ class _QuranCabinetState extends ConsumerState<QuranCabinet> {
     final now = widget.now ?? DateTime.now();
 
     final c = context.colors;
+    if (widget.plain) return Semantics(container: true, label: urdu ? 'قرآن مجید' : 'The Holy Quran', child: _daily(urdu, quran, hadiths, now));
     return Semantics(
       container: true,
       label: urdu ? 'قرآن مجید' : 'The Holy Quran',
@@ -136,6 +140,7 @@ class _QuranCabinetState extends ConsumerState<QuranCabinet> {
         final translation = (urdu ? d.urdu : d.english).join(' ');
         body = _DailyText(
           key: ValueKey('ayah-${d.ref}-$urdu'),
+          onLang: widget.plain ? () => ref.read(dailyLangProvider.notifier).set(urdu ? DailyLang.english : DailyLang.urdu) : null,
           arabic: d.arabic.join(' '),
           arabicIsQuran: true,
           translation: translation,
@@ -248,13 +253,17 @@ class _DailyText extends StatelessWidget {
     required this.urdu,
     required this.reference,
     this.translationRtl = true,
+    this.onLang,
   });
+  final VoidCallback? onLang;
   final String? arabic;
   final bool arabicIsQuran, urdu;
 
   /// False when the Urdu translation is Roman Urdu (English letters).
   final bool translationRtl;
   final String translation, reference;
+
+  Widget _tap(Widget words) => onLang == null ? words : Semantics(button: true, hint: urdu ? 'Show in English' : 'Show in Urdu', child: GestureDetector(key: const Key('daily-lang-tap'), behavior: HitTestBehavior.opaque, onTap: onLang, child: words));
 
   @override
   Widget build(BuildContext context) {
@@ -277,19 +286,19 @@ class _DailyText extends StatelessWidget {
             style: quranArabic(size, color: c.text).copyWith(height: 1.85),
           ),
         if (arabic != null) const SizedBox(height: 6),
-        Text.rich(
+        _tap(Text.rich(
           nastaliq
               ? urduSpan(translation, urduText(14.5, color: c.text).copyWith(height: 2.1))
               : TextSpan(
                   text: translation,
-                  style: TextStyle(fontFamily: 'Newsreader', color: c.text, fontSize: 17, height: 1.45),
+                  style: TextStyle(fontFamily: Faces.reading, color: c.text, fontSize: 17, height: 1.45),
                 ),
           key: const Key('daily-translation'),
           textDirection: nastaliq ? TextDirection.rtl : TextDirection.ltr,
           textAlign: TextAlign.center,
           maxLines: 5,
           overflow: TextOverflow.ellipsis,
-        ),
+        )),
         const SizedBox(height: 6),
         Text(
           reference,

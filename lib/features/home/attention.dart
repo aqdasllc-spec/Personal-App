@@ -65,7 +65,10 @@ final attentionProvider = Provider.autoDispose<Attention>((ref) {
 
 /// The one amber line under the greeting. Nothing at all when there is nothing to do.
 class AttentionLine extends ConsumerWidget {
-  const AttentionLine({super.key});
+  const AttentionLine({super.key, this.plain = false});
+
+  /// Only words, for the calm Home.
+  final bool plain;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = ref.watch(attentionProvider);
@@ -74,20 +77,20 @@ class AttentionLine extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.s12),
       child: Material(
-        color: look.bg,
+        color: plain ? Colors.transparent : look.bg,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           key: const Key('home-attention'),
           borderRadius: BorderRadius.circular(14),
           onTap: () => context.push(Routes.attention),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: EdgeInsets.symmetric(horizontal: plain ? 0 : 14, vertical: 10),
             child: Row(
               children: [
                 Icon(Icons.notifications_none, color: look.fg),
                 const SizedBox(width: Space.s12),
                 Expanded(
-                  child: Text(l.first, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall?.copyWith(color: look.fg)),
+                  child: Text(l.first, maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleSmall?.copyWith(color: look.fg, fontWeight: plain ? FontWeight.w500 : null)),
                 ),
                 if (l.length > 1) Text('+${l.length - 1}', semanticsLabel: 'and ${l.length - 1} more', style: t.titleSmall?.copyWith(color: look.fg, fontWeight: FontWeight.w700)),
                 Icon(Icons.chevron_right, color: look.fg),

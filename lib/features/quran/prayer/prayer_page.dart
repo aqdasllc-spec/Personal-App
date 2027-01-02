@@ -308,7 +308,7 @@ class _TimesCardState extends ConsumerState<TimesCard> {
 
   @override
   Widget build(BuildContext context) => Theme(
-    data: Theme.of(context).copyWith(extensions: const [Night.colors]),
+    data: Theme.of(context).copyWith(extensions: [Night.colors]),
     child: Builder(builder: _card),
   );
 

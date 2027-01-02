@@ -61,7 +61,7 @@ class NichePainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppPalette.blueWood ? QuranColors.velvet : const Color(0xFF0E4636), QuranColors.velvetDeep],
+          colors: [AppPalette.active == AppPalette.emerald ? const Color(0xFF0E4636) : QuranColors.velvet, QuranColors.velvetDeep],
         ).createShader(Offset.zero & s),
     );
     if (light > 0) {

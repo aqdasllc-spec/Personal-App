@@ -273,7 +273,7 @@ class RamadanLine extends ConsumerWidget {
           constraints: const BoxConstraints(minHeight: 48),
           child: Row(
             children: [
-              const Icon(Icons.nightlight_outlined, size: 20, color: Night.goldLight),
+              Icon(Icons.nightlight_outlined, size: 20, color: Night.goldLight),
               const SizedBox(width: Space.s8),
               Expanded(child: Text(urdu ? 'چاند نظر آیا تو کل عید ہے' : 'Eid tomorrow, if the moon is seen', style: urdu ? urduText(13, color: Night.goldLight, weight: FontWeight.w600).copyWith(height: 1.9) : prayerText(15, Night.goldLight, weight: FontWeight.w600))),
             ],
@@ -295,7 +295,7 @@ class RamadanLine extends ConsumerWidget {
               constraints: const BoxConstraints(minHeight: 48),
               child: Row(
                 children: [
-                  const Icon(Icons.nightlight_outlined, size: 20, color: Night.goldLight),
+                  Icon(Icons.nightlight_outlined, size: 20, color: Night.goldLight),
                   const SizedBox(width: Space.s8),
                   Expanded(
                     child: Text(

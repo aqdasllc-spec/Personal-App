@@ -408,7 +408,7 @@ class _Nearest extends StatelessWidget {
               Text('Nearest masjid', style: t.titleSmall?.copyWith(color: c.accent)),
               const SizedBox(height: Space.s4),
               if (m != null && d != null) ...[
-                Text(masjidName(m.name), key: const Key('nearest-name'), style: t.titleLarge?.copyWith(fontFamily: 'Fraunces')),
+                Text(masjidName(m.name), key: const Key('nearest-name'), style: t.titleLarge?.copyWith(fontFamily: Faces.title)),
                 const SizedBox(height: 2),
                 // people walk about 80 m a minute, and streets are never straight
                 Text(d < 60 ? 'You are there' : '${distanceText(d)} in a straight line${d < 4000 ? ' · about ${(d * 1.3 / 80).ceil()} min on foot' : ''}', key: const Key('nearest-far'), style: t.bodyMedium?.copyWith(color: c.textMuted)),

@@ -195,7 +195,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> with BookImporter {
                             Expanded(child: search),
                             const SizedBox(width: Space.s8),
                           ] else
-                            Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('All books', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontFamily: 'Fraunces')))),
+                            Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('All books', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontFamily: Faces.title)))),
                           importing
                               ? const Padding(padding: EdgeInsets.all(Space.s12), child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: 'Adding books')))
                               : IconButton.filled(key: const Key('library-add'), tooltip: 'Add PDFs', onPressed: importFiles, icon: const Icon(Icons.add)),
@@ -884,7 +884,7 @@ class _ListView extends ConsumerWidget {
         final x = items[n];
         if (x is Widget) return x;
         if (x is String) {
-          return Padding(padding: const EdgeInsets.fromLTRB(Space.s16, Space.s16, Space.s16, Space.s4), child: Semantics(header: true, child: Text(x, style: t.titleMedium?.copyWith(fontFamily: 'Fraunces', fontSize: 19))));
+          return Padding(padding: const EdgeInsets.fromLTRB(Space.s16, Space.s16, Space.s16, Space.s4), child: Semantics(header: true, child: Text(x, style: t.titleMedium?.copyWith(fontFamily: Faces.title, fontSize: 19))));
         }
         final b = x as BookRow, status = statusOf(b), here = on.contains(b.id);
         return BookPeekTarget(

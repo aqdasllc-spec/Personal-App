@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// Display serif for titles; UI sans for everything else (Fraunces and Inter, both OFL, bundled in assets/fonts).
-const _serif = 'Fraunces';
-const _sans = 'Inter';
+/// Display serif for titles, UI sans for everything else: Fraunces and Inter; in the calm look Geist for both (all OFL,
+/// bundled in assets/fonts).
 // ScheherazadeNew (bundled for the Quran corner) covers Arabic and Urdu letters and signs such as ﷺ wherever they
 // appear in ordinary text, on every device.
 const _serifFallback = ['Georgia', 'Times New Roman', 'ScheherazadeNew', 'serif'];
 const _sansFallback = ['Segoe UI', 'Roboto', 'Helvetica Neue', 'ScheherazadeNew', 'sans-serif'];
 
 ThemeData buildTheme(Brightness b, [AppPalette? palette]) {
-  final p = palette ?? AppPalette.active;
+  final p = palette ?? AppPalette.active, calm = p == AppPalette.calm;
+  final serif = calm ? 'Geist' : 'Fraunces', sans = calm ? 'Geist' : 'Inter';
   final c = b == Brightness.light ? p.light : p.dark;
   final scheme = ColorScheme(
     brightness: b,
@@ -36,7 +36,7 @@ ThemeData buildTheme(Brightness b, [AppPalette? palette]) {
     FontWeight w = FontWeight.w400,
     Color? color,
   }) => TextStyle(
-    fontFamily: _sans,
+    fontFamily: sans,
     fontFamilyFallback: _sansFallback,
     fontSize: size,
     height: h / size,
@@ -44,11 +44,11 @@ ThemeData buildTheme(Brightness b, [AppPalette? palette]) {
     color: color ?? c.text,
   );
   TextStyle display(double size, double h) => TextStyle(
-    fontFamily: _serif,
+    fontFamily: serif,
     fontFamilyFallback: _serifFallback,
     fontSize: size,
     height: h / size,
-    fontWeight: FontWeight.w600,
+    fontWeight: calm ? FontWeight.w500 : FontWeight.w600,
     letterSpacing: -.2,
     color: c.text,
   );
@@ -59,7 +59,7 @@ ThemeData buildTheme(Brightness b, [AppPalette? palette]) {
     colorScheme: scheme,
     scaffoldBackgroundColor: c.bg,
     dividerColor: c.border,
-    fontFamily: _sans, // styles not listed below
+    fontFamily: sans, // styles not listed below
     fontFamilyFallback: _sansFallback,
     extensions: [c],
     textTheme: TextTheme(
@@ -114,12 +114,13 @@ ThemeData buildTheme(Brightness b, [AppPalette? palette]) {
     ),
     chipTheme: ChipThemeData(selectedColor: c.accentSoft, side: BorderSide(color: c.textMuted.withValues(alpha: .45)), shape: const StadiumBorder()),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.surface,
-      indicatorColor: c.accentSoft,
+      backgroundColor: calm ? c.bg : c.surface,
+      indicatorColor: calm ? Colors.transparent : c.accentSoft,
+      elevation: calm ? 0 : null,
       iconTheme: WidgetStateProperty.resolveWith((st) => IconThemeData(color: st.contains(WidgetState.selected) ? c.accent : c.textMuted)),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (st) => TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: sans,
           fontSize: 12,
           fontWeight: st.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w400,
           color: st.contains(WidgetState.selected) ? c.text : c.textMuted,

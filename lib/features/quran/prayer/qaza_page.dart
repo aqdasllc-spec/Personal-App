@@ -60,7 +60,7 @@ class _QazaPageState extends ConsumerState<QazaPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(log.owedTotal == 0 ? 'Nothing to make up' : '${log.owedTotal} to make up', key: const Key('qaza-total'), style: t.headlineSmall?.copyWith(fontFamily: 'Fraunces')),
+                  Text(log.owedTotal == 0 ? 'Nothing to make up' : '${log.owedTotal} to make up', key: const Key('qaza-total'), style: t.headlineSmall?.copyWith(fontFamily: Faces.title)),
                   if (log.owedTotal > 0) ...[
                     const SizedBox(height: Space.s8),
                     Wrap(

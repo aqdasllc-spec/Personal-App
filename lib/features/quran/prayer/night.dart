@@ -5,32 +5,45 @@ import 'package:flutter/material.dart';
 import '../../../design_system/tokens.dart';
 import 'prayer.dart';
 
-/// The look of the prayer times, the same in every colour scheme: a night-blue sky with the gold of the sun.
+/// The look of the prayer times, the same in every colour scheme: a night-blue sky with the gold of the sun;
+/// in the calm look black, with one gold.
 abstract final class Night {
-  static const top = Color(0xFF172A45), bottom = Color(0xFF0A1122), line = Color(0xFF33445F);
-  static const text = Color(0xFFFFFFFF), soft = Color(0xFFD5DCEA), muted = Color(0xFF9DAAC1);
-  static const gold = Color(0xFFF5B83D), goldLight = Color(0xFFFFD983), dusk = Color(0xFFEE8A5A);
+  static bool get _calm => AppPalette.isCalm;
+  static Color _c(int night, int calm) => Color(_calm ? calm : night);
+  static Color get top => _c(0xFF172A45, 0xFF0D0D0E);
+  static Color get bottom => _c(0xFF0A1122, 0xFF000000);
+  static Color get line => _c(0xFF33445F, 0xFF232326);
+  static Color get text => _c(0xFFFFFFFF, 0xFFF4F4F2);
+  static Color get soft => _c(0xFFD5DCEA, 0xFFD5D5D3);
+  static Color get muted => _c(0xFF9DAAC1, 0xFF9B9BA0);
+  static Color get gold => _c(0xFFF5B83D, 0xFFE6B04A);
+  static Color get goldLight => _c(0xFFFFD983, 0xFFF1CF8C);
+  static Color get dusk => _c(0xFFEE8A5A, 0xFFE6B04A);
 
   /// The rings of the prayers.
-  static const prayed = Color(0xFF86D9B0), missed = Color(0xFFF09C8E);
+  static Color get prayed => _c(0xFF86D9B0, 0xFFF4F4F2);
+  static Color get missed => _c(0xFFF09C8E, 0xFFE79A8C);
 
-  static const box = BoxDecoration(
-    borderRadius: BorderRadius.all(Radius.circular(24)),
+  static BoxDecoration get box => BoxDecoration(
+    borderRadius: const BorderRadius.all(Radius.circular(24)),
     border: Border.fromBorderSide(BorderSide(color: line)),
     gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [top, bottom]),
   );
 
   /// Around the prayer whose time it is.
-  static BoxDecoration lit(double radius) => BoxDecoration(
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: const Color(0xFF9A8152)),
-    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A2C5C), Color(0xFF33304A), Color(0xFF5B4524)]),
-    boxShadow: [BoxShadow(color: gold.withValues(alpha: .22), blurRadius: 14)],
-  );
+  static BoxDecoration lit(double radius) => _calm
+      ? BoxDecoration(borderRadius: BorderRadius.circular(radius), border: Border.all(color: gold.withValues(alpha: .45)), color: top)
+      : BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: const Color(0xFF9A8152)),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF2A2C5C), Color(0xFF33304A), Color(0xFF5B4524)]),
+          boxShadow: [BoxShadow(color: gold.withValues(alpha: .22), blurRadius: 14)],
+        );
 
-  static const colors = AuraaqColors(
-    bg: bottom, surface: Color(0xFF111D33), surface2: Color(0xFF1B2A45), border: line, text: text, textMuted: muted, accent: gold, //
-    accentSoft: Color(0xFF2A2C5C), onAccent: bottom, brass: goldLight, danger: Color(0xFFF09A86), warn: gold, ok: Color(0xFF8FD3A8), info: Color(0xFF8DBBEA),
+  static AuraaqColors get colors => _calm ? AppPalette.calm.dark : _night;
+  static const _night = AuraaqColors(
+    bg: Color(0xFF0A1122), surface: Color(0xFF111D33), surface2: Color(0xFF1B2A45), border: Color(0xFF33445F), text: Color(0xFFFFFFFF), textMuted: Color(0xFF9DAAC1), accent: Color(0xFFF5B83D), //
+    accentSoft: Color(0xFF2A2C5C), onAccent: Color(0xFF0A1122), brass: Color(0xFFFFD983), danger: Color(0xFFF09A86), warn: Color(0xFFF5B83D), ok: Color(0xFF8FD3A8), info: Color(0xFF8DBBEA),
   );
 }
 
@@ -73,7 +86,15 @@ class _DotPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = value != null || over ? 1.7 * u : (lit ? 2.6 * u : 1.6 * u)
       ..strokeCap = StrokeCap.round;
+    final plain = Night._calm;
     final said = value == true ? Night.prayed : (value == false || over ? Night.missed : null);
+    if (plain) {
+      // one thin ring and nothing else: whole when prayed, filling while it is its time
+      ring.strokeWidth = 1.5 * u;
+      canvas.drawCircle(c, r * .62, ring..color = said ?? Night.line);
+      if (lit && said == null) canvas.drawArc(Rect.fromCircle(center: c, radius: r * .62), -math.pi / 2, 2 * math.pi * (spent ?? 0).clamp(0.0, 1.0), false, ring..color = Night.gold);
+      return;
+    }
     canvas.drawCircle(c, r, Paint()..color = const Color(0xFF14213A).withValues(alpha: lit ? .35 : 1));
     // a soft light in the ring's colour, strongest at the ring and gone a little way outside it
     final light = said ?? (lit ? Night.gold : null);

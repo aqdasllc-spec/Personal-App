@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/appearance.dart';
 import '../../app/book_show.dart';
+import '../../app/calm.dart';
 import '../../design_system/tokens.dart';
 import '../quran/application/quran_providers.dart' show DailyLang, dailyLangProvider, homeLangProvider;
 
@@ -21,27 +22,40 @@ class AppearanceTiles extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Colours', style: t.bodyLarge),
-          const SizedBox(height: Space.s12),
-          Row(
-            spacing: 12,
-            children: [for (final p in AppPalette.values) Expanded(child: _Choice(p, dark: dark, selected: p == a.palette, onTap: () => set(palette: p)))],
-          ),
-          const SizedBox(height: Space.s24),
-          Text('Light or dark', style: t.bodyLarge),
-          const SizedBox(height: Space.s12),
-          SegmentedButton<ThemeMode>(
-            key: const Key('theme-mode'),
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
-              ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-              ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-            ],
-            selected: {a.mode},
-            onSelectionChanged: (v) => set(mode: v.first),
-          ),
-          const SizedBox(height: Space.s24),
+          // the calm look has its own colours
+          if (!ref.watch(calmProvider)) ...[
+            Text('Colours', style: t.bodyLarge),
+            const SizedBox(height: Space.s12),
+            Row(
+              spacing: 12,
+              children: [
+                for (final p in AppPalette.choices)
+                  Expanded(
+                    child: _Choice(
+                      p,
+                      dark: dark,
+                      selected: p == a.palette,
+                      onTap: () => set(palette: p),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.s24),
+            Text('Light or dark', style: t.bodyLarge),
+            const SizedBox(height: Space.s12),
+            SegmentedButton<ThemeMode>(
+              key: const Key('theme-mode'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
+                ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+              ],
+              selected: {a.mode},
+              onSelectionChanged: (v) => set(mode: v.first),
+            ),
+            const SizedBox(height: Space.s24),
+          ],
           Text('Language of the ayah and hadith', style: t.bodyLarge),
           const SizedBox(height: Space.s12),
           _Lang(key: const Key('lang-daily'), value: ref.watch(dailyLangProvider), onChanged: ref.read(dailyLangProvider.notifier).set),
@@ -83,14 +97,7 @@ class _BookSwitchState extends ConsumerState<_BookSwitch> {
   @override
   Widget build(BuildContext context) {
     final c = ref.read(bookShowProvider.notifier);
-    return SwitchListTile(
-      key: const Key('book-animation'),
-      contentPadding: EdgeInsets.zero,
-      title: const Text('Book animation'),
-      subtitle: const Text('When the app opens, and when you open or finish a book. Tap to skip it.'),
-      value: c.enabled,
-      onChanged: (v) => setState(() => c.setEnabled(v)),
-    );
+    return SwitchListTile(key: const Key('book-animation'), contentPadding: EdgeInsets.zero, title: const Text('Book animation'), subtitle: const Text('When the app opens, and when you open or finish a book. Tap to skip it.'), value: c.enabled, onChanged: (v) => setState(() => c.setEnabled(v)));
   }
 }
 
@@ -103,7 +110,13 @@ class _Choice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors, x = dark ? p.dark : p.light;
-    Widget bar(Color col, double w) => FractionallySizedBox(widthFactor: w, child: Container(height: 6, decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(3))));
+    Widget bar(Color col, double w) => FractionallySizedBox(
+      widthFactor: w,
+      child: Container(
+        height: 6,
+        decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(3)),
+      ),
+    );
     return Semantics(
       button: true,
       selected: selected,
@@ -118,7 +131,11 @@ class _Choice extends StatelessWidget {
             Container(
               height: 96,
               padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: x.bg, borderRadius: BorderRadius.circular(Radii.sheet), border: Border.all(color: selected ? c.accent : c.border, width: selected ? 2.5 : 1)),
+              decoration: BoxDecoration(
+                color: x.bg,
+                borderRadius: BorderRadius.circular(Radii.sheet),
+                border: Border.all(color: selected ? c.accent : c.border, width: selected ? 2.5 : 1),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -127,13 +144,31 @@ class _Choice extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       decoration: BoxDecoration(color: p.deep.top, borderRadius: BorderRadius.circular(8)),
                       alignment: Alignment.centerLeft,
-                      child: Row(children: [Expanded(child: Align(alignment: Alignment.centerLeft, child: bar(p.deep.cream, .7))), CircleAvatar(radius: 5, backgroundColor: p.deep.gold)]),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Align(alignment: Alignment.centerLeft, child: bar(p.deep.cream, .7)),
+                          ),
+                          CircleAvatar(radius: 5, backgroundColor: p.deep.gold),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Align(alignment: Alignment.centerLeft, child: bar(x.text, .55)),
                   const SizedBox(height: 6),
-                  Row(children: [Expanded(child: Align(alignment: Alignment.centerLeft, child: bar(x.textMuted.withValues(alpha: .6), .8))), Container(width: 22, height: 10, decoration: BoxDecoration(color: x.accent, borderRadius: BorderRadius.circular(5)))]),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(alignment: Alignment.centerLeft, child: bar(x.textMuted.withValues(alpha: .6), .8)),
+                      ),
+                      Container(
+                        width: 22,
+                        height: 10,
+                        decoration: BoxDecoration(color: x.accent, borderRadius: BorderRadius.circular(5)),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -141,8 +176,14 @@ class _Choice extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (selected) Padding(padding: const EdgeInsets.only(right: 4), child: Icon(Icons.check_circle, size: 16, color: c.accent)),
-                Flexible(child: Text(p.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall)),
+                if (selected)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Icon(Icons.check_circle, size: 16, color: c.accent),
+                  ),
+                Flexible(
+                  child: Text(p.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
+                ),
               ],
             ),
           ],

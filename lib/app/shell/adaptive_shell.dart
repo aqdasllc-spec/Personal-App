@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../design_system/brand.dart';
 import '../../design_system/tokens.dart';
+import '../../features/home/sky/sky_view.dart' show skyOpenProvider;
+import '../calm.dart';
 import 'quran_button.dart';
 
 class _Dest {
@@ -39,12 +41,14 @@ class AdaptiveShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final idx = shell.currentIndex;
+    final idx = shell.currentIndex, sky = ref.watch(skyOpenProvider);
     return PopScope(
       // Back leaves the app only from Home; from any other section it goes Home first.
-      canPop: idx == 0,
+      // The open sky closes first.
+      canPop: idx == 0 && !sky,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) shell.goBranch(0);
+        if (didPop) return;
+        sky ? ref.read(skyOpenProvider.notifier).set(false) : shell.goBranch(0);
       },
       child: _layout(context, ref),
     );
@@ -146,7 +150,7 @@ class AdaptiveShell extends ConsumerWidget {
         );
       case WindowClass.compact:
         return Scaffold(
-          body: SafeArea(child: body),
+          body: SafeArea(top: !(shell.currentIndex == 0 && ref.watch(calmProvider)), child: body), // the sky goes up to the edge
           // while typing it would sit on the keyboard
           floatingActionButton: MediaQuery.viewInsetsOf(context).bottom > 0 ? null : QuranButton(key: QuranButton.place),
           floatingActionButtonLocation: const QuranButtonPlace(),

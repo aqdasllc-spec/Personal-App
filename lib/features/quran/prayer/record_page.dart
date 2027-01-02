@@ -68,7 +68,7 @@ class _PrayerRecordPageState extends ConsumerState<PrayerRecordPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(prayed + missed == 0 ? 'Nothing marked this month' : '$prayed prayed', key: const Key('record-prayed'), style: t.headlineSmall?.copyWith(fontFamily: 'Fraunces')),
+                  Text(prayed + missed == 0 ? 'Nothing marked this month' : '$prayed prayed', key: const Key('record-prayed'), style: t.headlineSmall?.copyWith(fontFamily: Faces.title)),
                   if (prayed + missed > 0)
                     Text(
                       ['$masjid at a masjid', '$missed missed', if (_back == 0 && streak > 1) '$streak full days in a row'].join(' · '),

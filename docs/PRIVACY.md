@@ -30,7 +30,7 @@ Auraaq connects to these services only for what is written here. Like every webs
 - MET Norway, for the weather on the always-on screen, if you switch that screen on: your place, rounded to about 10 kilometres.
 - OpenStreetMap (Nominatim and Overpass) and Photon by komoot, to find masjids in a country the built-in list does not cover, and only if you use the Masjid page: your place, rounded to about one kilometre.
 - Islamic Network, for Quran recitations: which recitation is wanted.
-- EveryAyah, if you choose an ayah as a reminder sound: which recording is wanted, once.
+- EveryAyah, if you choose an ayah as a reminder sound, or listen on the sky of the simple and calm look: which recording is wanted, once.
 - jsDelivr and GitHub, for the tafsir you open, the monthly list of masjids and, in the version from outside Google Play, updates of the app: which file is wanted.
 
 - Google, when you scan a paper or make a scanned book searchable: the reading is done on your phone by Google's ML Kit, and your pages are not sent. ML Kit sends Google technical figures: the kind of phone, the version of the app, an installation number, and how fast and how well it worked.

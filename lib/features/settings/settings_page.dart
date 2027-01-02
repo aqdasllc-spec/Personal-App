@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/appearance.dart';
+import '../../app/calm.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../design_system/tokens.dart';
@@ -23,6 +24,7 @@ import '../update/update_ui.dart';
 import '../security/app_password_page.dart';
 import 'appearance_tiles.dart';
 import 'backup_tiles.dart';
+import 'calm_settings.dart';
 import 'notifications_tiles.dart';
 import '../welcome/welcome_page.dart';
 import 'storage_tiles.dart';
@@ -61,10 +63,26 @@ class SettingsPage extends ConsumerWidget {
     final notes = ref.watch(reminderDiagnosticsProvider).value;
     final blocked = notes != null && notes.supported && !notes.permissionGranted;
     final backup = ref.watch(lastBackupProvider), never = backup.hasValue && backup.value == null;
-    final bells = p.alerts.length;
+    final bells = p.alerts.length, calm = ref.watch(calmProvider);
+
+    if (calm) {
+      return CalmSettings(
+        rows: [
+          CalmRow(key: const Key('settings-prayer'), title: 'Prayer reminders', value: !p.hasLocation ? 'Set your place' : (bells == 0 ? 'Off' : (bells == 5 ? 'Every adhan' : '$bells of 5')), onTap: () => _push(context, p.hasLocation ? const PrayerRemindersPage() : const PrayerPlacePage())),
+          if (ref.watch(masjidPortProvider).available)
+            CalmRow(key: const Key('settings-masjid'), title: 'Quiet at the masjid', value: !quiet.enabled ? 'Off' : (quiet.allowed ? 'On' : 'Needs permission'), alert: quiet.enabled && !quiet.allowed, onTap: () => _push(context, const MasjidQuietPage())),
+          CalmRow(key: const Key('settings-place'), title: 'Place', value: p.place.isEmpty ? (p.hasLocation ? 'Set' : 'Not set') : p.place, onTap: () => _push(context, const PrayerPlacePage())),
+          CalmRow(key: const Key('settings-appearance'), title: 'Look and language', onTap: () => context.push('${Routes.settings}/${SettingsPart.appearance.name}')),
+          CalmRow(key: const Key('settings-safety'), title: 'Lock and backup', value: never ? 'No backup yet' : (lock.enabled ? 'Locked' : ''), alert: never || ref.watch(autoBackupProvider).problem != null, onTap: () => _push(context, const SettingsSafetyPage())),
+          if (blocked) CalmRow(key: const Key('settings-notifications'), title: 'Notifications', value: 'Blocked', alert: true, onTap: () => context.push('${Routes.settings}/${SettingsPart.notifications.name}')),
+          if (update.update != null) CalmRow(key: const Key('settings-updates'), title: 'Update', value: 'Version ${update.update!.version}', onTap: () => context.push('${Routes.settings}/${SettingsPart.updates.name}')),
+          CalmRow(key: const Key('settings-more'), title: 'More', onTap: () => _push(context, const SettingsMorePage())),
+        ],
+      );
+    }
 
     Widget row(SettingsPart x, String? now, {bool alert = false}) => _part(context, x, now, alert: alert);
-    void open(Widget page) => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => page));
+    void open(Widget page) => _push(context, page);
 
     return Center(
       child: ConstrainedBox(
@@ -74,6 +92,7 @@ class SettingsPage extends ConsumerWidget {
           children: [
             Text('Settings', style: t.displaySmall),
             const SizedBox(height: Space.s16),
+            const Group(children: [CalmSwitch()]),
             Group(
               children: [
                 const _Colours(),
@@ -157,6 +176,8 @@ class SettingsPage extends ConsumerWidget {
   }
 }
 
+void _push(BuildContext context, Widget page) => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => page));
+
 Widget _part(BuildContext context, SettingsPart x, String? now, {bool alert = false}) => LinkRow(
   key: Key('settings-${x.name}'),
   icon: x.icon,
@@ -178,6 +199,14 @@ class SettingsMorePage extends ConsumerWidget {
     return PrayerScaffold(
       title: 'More',
       children: [
+        if (ref.watch(calmProvider))
+          Group(
+            children: [
+              if (ref.watch(prayerSettingsProvider).hasLocation) const _ShortAlerts(),
+              LinkRow(key: const Key('settings-home'), icon: Icons.home_outlined, title: 'My home', subtitle: ref.watch(homePlaceProvider) == null ? 'Not marked yet' : 'Marked', onTap: () => _push(context, const MyHomePage())),
+              LinkRow(key: const Key('settings-watch'), icon: Icons.watch_outlined, title: 'My watch', subtitle: ref.watch(myWatchAppsProvider).value?.firstOrNull?.name, onTap: () => _push(context, const WatchPage())),
+            ],
+          ),
         Group(
           children: [
             LinkRow(
@@ -202,6 +231,27 @@ class SettingsMorePage extends ConsumerWidget {
               subtitle: 'What stays on your phone, and what does not',
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacyPage())),
             ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The calm look's "Lock and backup".
+class SettingsSafetyPage extends ConsumerWidget {
+  const SettingsSafetyPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lock = ref.watch(appLockProvider), backup = ref.watch(lastBackupProvider);
+    return PrayerScaffold(
+      title: 'Lock and backup',
+      children: [
+        Group(
+          children: [
+            _part(context, SettingsPart.security, lock.enabled ? 'On' : 'Off'),
+            _part(context, SettingsPart.backup, backup.hasValue ? backupAge(backup.value, DateTime.now()) : null, alert: (backup.hasValue && backup.value == null) || ref.watch(autoBackupProvider).problem != null),
           ],
         ),
       ],
@@ -259,7 +309,7 @@ class _Colours extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          for (final p in AppPalette.values)
+          for (final p in AppPalette.choices)
             Semantics(
               button: true,
               selected: p == a.palette,

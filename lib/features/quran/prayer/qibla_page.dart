@@ -224,7 +224,7 @@ class _QiblaPageState extends ConsumerState<QiblaPage> {
           hint,
           key: const Key('qibla-hint'),
           textAlign: TextAlign.center,
-          style: TextStyle(fontFamily: 'Fraunces', fontSize: bySun ? 22 : 28, height: 1.3, fontWeight: FontWeight.w600, color: facing ? QuranColors.gold : QuranColors.cream),
+          style: TextStyle(fontFamily: Faces.title, fontSize: bySun ? 22 : 28, height: 1.3, fontWeight: FontWeight.w600, color: facing ? QuranColors.gold : QuranColors.cream),
         ),
       ),
       const SizedBox(height: Space.s24),
@@ -307,7 +307,7 @@ class _DialPainter extends CustomPainter {
       if (d % 90 != 0) canvas.drawCircle(at(d.toDouble(), r - 24), 1.8, Paint()..color = muted.withValues(alpha: .7));
     }
     for (final (d, l) in const [(0.0, 'N'), (90.0, 'E'), (180.0, 'S'), (270.0, 'W')]) {
-      _text(canvas, l, at(d, r - 24), TextStyle(fontFamily: 'Inter', color: d == 0 ? cream : muted, fontSize: 17, fontWeight: d == 0 ? FontWeight.w700 : FontWeight.w500));
+      _text(canvas, l, at(d, r - 24), TextStyle(fontFamily: Faces.ui, color: d == 0 ? cream : muted, fontSize: 17, fontWeight: d == 0 ? FontWeight.w700 : FontWeight.w500));
     }
     final t = turn;
     if (t != null && !facing) {

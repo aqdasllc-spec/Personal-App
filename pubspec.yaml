@@ -92,6 +92,7 @@ flutter:
     - assets/brand/logo.png
     - docs/PRIVACY.md
     - assets/sounds/
+    - assets/ambient/
     - assets/quran/quran.json.gz
     - assets/quran/hadith.json.gz
     - assets/quran/adhkar.json
@@ -102,6 +103,7 @@ flutter:
     - assets/quran/ur_ahmedali.json.gz
     - assets/quran/ur_maududiroman.json.gz
     - assets/fonts/OFL-amiriquran.txt
+    - assets/fonts/OFL-geist.txt
     - assets/fonts/OFL-notonastaliqurdu.txt
     - assets/fonts/OFL-scheherazadenew.txt
     - assets/fonts/OFL-fraunces.txt
@@ -133,6 +135,16 @@ flutter:
           weight: 600
         - asset: assets/fonts/Outfit-Bold.ttf
           weight: 700
+    - family: Geist
+      fonts:
+        - asset: assets/fonts/Geist-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Geist-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Geist-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Geist-SemiBold.ttf
+          weight: 600
     - family: Federo
       fonts:
         - asset: assets/fonts/Federo-Regular.ttf

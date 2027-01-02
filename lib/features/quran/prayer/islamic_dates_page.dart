@@ -55,7 +55,7 @@ class IslamicDatesPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(first.day.short, style: TextStyle(fontFamily: 'Fraunces', fontSize: 24, height: 1.25, fontWeight: FontWeight.w600, color: QuranColors.cream)),
+                    Text(first.day.short, style: TextStyle(fontFamily: Faces.title, fontSize: 24, height: 1.25, fontWeight: FontWeight.w600, color: QuranColors.cream)),
                     Text(first.day.urdu, textDirection: TextDirection.rtl, style: urduText(15, color: QuranColors.goldLight).copyWith(height: 2)),
                     Text('${ml.formatMediumDate(first.date)} · ${hijri(first)}', style: TextStyle(fontSize: 14, color: QuranColors.creamMuted)),
                   ],
@@ -64,7 +64,7 @@ class IslamicDatesPage extends ConsumerWidget {
               const SizedBox(width: Space.s12),
               Column(
                 children: [
-                  Text(left == 0 ? '✦' : '$left', style: TextStyle(fontFamily: 'Fraunces', fontSize: 40, height: 1.1, fontWeight: FontWeight.w600, color: QuranColors.gold)),
+                  Text(left == 0 ? '✦' : '$left', style: TextStyle(fontFamily: Faces.title, fontSize: 40, height: 1.1, fontWeight: FontWeight.w600, color: QuranColors.gold)),
                   Text(left == 0 ? 'today' : (left == 1 ? 'day' : 'days'), style: TextStyle(fontSize: 14, color: QuranColors.creamMuted)),
                 ],
               ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/calm.dart';
 import '../../app/router.dart';
 import '../../data/local/app_database.dart';
 import '../../design_system/tokens.dart';
@@ -22,6 +23,7 @@ import '../update/update_ui.dart';
 import '../vault/presentation/vault_style.dart' show vaultTitle;
 import '../welcome/welcome_page.dart';
 import 'attention.dart';
+import 'calm_home.dart';
 
 /// Home: the prayer whose time it is, an ayah or hadith, and where you stopped reading.
 class HomePage extends ConsumerWidget {
@@ -29,6 +31,7 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(calmProvider)) return const CalmHome();
     final c = context.colors;
     final books = ref.watch(booksProvider).value ?? const <BookRow>[];
     final wide = MediaQuery.sizeOf(context).width >= 900;
@@ -107,6 +110,12 @@ class _Header extends ConsumerWidget {
                   style: urdu ? urduText(22, color: t.headlineSmall?.color).copyWith(height: 2.2) : vaultTitle(26, context.colors.text),
                 ),
               ),
+            ),
+            IconButton(
+              key: const Key('home-calm'),
+              tooltip: 'Simple and calm look',
+              icon: const Icon(Icons.spa_outlined),
+              onPressed: () => ref.read(calmProvider.notifier).set(true),
             ),
             IconButton.filledTonal(
               key: const Key('home-search'),

@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/app.dart';
 import 'app/appearance.dart';
 import 'app/book_show.dart';
+import 'app/calm.dart';
 import 'app/providers.dart';
 import 'app/startup.dart';
 import 'data/local/app_database.dart';
@@ -55,6 +56,7 @@ Future<void> _start(void Function(String step) at) async {
 
   at('settings');
   final look = parseAppearance(await store.state(appearanceKey));
+  final calm = (await store.state(calmKey)) == '1';
   final showBook = (await store.state(bookShowKey)) != '0';
   final rotation = await loadRotationMode(store.state);
   // never waited for: without a screen Android does not answer
@@ -78,6 +80,7 @@ Future<void> _start(void Function(String step) at) async {
         syncedStoreProvider.overrideWithValue(store),
         authenticatorProvider.overrideWithValue(authenticator),
         appearanceProvider.overrideWith(() => AppearanceController(look)),
+        calmProvider.overrideWith(() => CalmLook(calm)),
         bookShowProvider.overrideWith(() => BookShowController(enabled: showBook, atStart: true)),
         appLockProvider.overrideWith(
           () => AppLockController(

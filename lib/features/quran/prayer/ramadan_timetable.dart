@@ -118,7 +118,7 @@ class TimetableCard extends StatelessWidget {
       child: Container(
         key: const Key('timetable-card'),
         width: 420,
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Night.top, Night.bottom])),
+        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Night.top, Night.bottom])),
         padding: const EdgeInsets.fromLTRB(0, 20, 0, 16),
         child: Column(
           children: [

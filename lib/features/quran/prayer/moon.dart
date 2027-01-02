@@ -89,6 +89,27 @@ double _height(double lon, double lat, double place, double east, double t) {
   return math.asin(math.sin(p) * math.sin(dec) + math.cos(p) * math.cos(dec) * math.cos(hour)) / _r;
 }
 
+/// Where a body at ecliptic [lon] and [lat] stands over a place: its height in degrees, and how far it is past its highest
+/// point in degrees of the day's turning (negative before, in the east).
+({double alt, double hour}) _over(double lon, double lat, double place, double east, double t) {
+  final eps = (23.439291 - .0130042 * t) * _r, l = lon * _r, b = lat * _r;
+  final ra = math.atan2(math.sin(l) * math.cos(eps) - math.tan(b) * math.sin(eps), math.cos(l));
+  final hour = _norm(280.46061837 + 360.98564736629 * 36525 * t + east - ra / _r + 180) - 180;
+  return (alt: _height(lon, lat, place, east, t), hour: hour);
+}
+
+/// The sun over a place, with the lift the air gives it near the horizon.
+({double alt, double hour}) sunOver(DateTime at, double lat, double lng) {
+  final t = _century(at), s = _over(_sunLongitude(t), 0, lat, lng, t);
+  return (alt: s.alt + (s.alt > -2 ? .5 : 0), hour: s.hour);
+}
+
+/// The moon over a place.
+({double alt, double hour}) moonOver(DateTime at, double lat, double lng) {
+  final t = _century(at), m = _moon(t);
+  return _over(m.lon, m.lat, lat, lng, t);
+}
+
 /// Whether the crescent can be seen with the eye.
 enum Crescent {
   easy('Easy to see', 'if the sky is clear'),

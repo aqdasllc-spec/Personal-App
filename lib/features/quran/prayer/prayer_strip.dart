@@ -39,10 +39,7 @@ class _PrayerStripState extends ConsumerState<PrayerStrip> {
     });
     // keep the reminders rolling forward whenever Home is shown
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ref.read(prayerSettingsProvider.notifier).resync();
-      ref.read(dailyAyahNotifyProvider.notifier).resync();
-      ref.read(islamicRemindersProvider.notifier).resync();
+      if (mounted) keepReminders(ref);
     });
   }
 
@@ -62,7 +59,7 @@ class _PrayerStripState extends ConsumerState<PrayerStrip> {
         ? Row(
             children: [
               Expanded(child: Text(urdu ? 'نماز کے اوقات: مقام منتخب کریں' : 'Set your place to see prayer times', key: const Key('prayer-strip-setup'), style: urdu ? urduText(16, color: Night.text, weight: FontWeight.w700).copyWith(height: 2) : prayerText(17, Night.text, weight: FontWeight.w600))),
-              const Icon(Icons.chevron_right, color: Night.muted),
+              Icon(Icons.chevron_right, color: Night.muted),
             ],
           )
         : PrayerFace(settings: s, now: now, clock: widget.now, urdu: urdu, name: 'prayer-strip', small: true, onDone: () => setState(() {}));
@@ -88,9 +85,9 @@ class _PrayerStripState extends ConsumerState<PrayerStrip> {
               ),
               if (n != null) ...[
                 const SizedBox(height: Space.s4),
-                _PrayerTicks(day: prayerDay(s, now), now: now, urdu: urdu, lit: cur ?? n.next, current: cur, until: n.nextAt),
+                PrayerTicks(day: prayerDay(s, now), now: now, urdu: urdu, lit: cur ?? n.next, current: cur, until: n.nextAt),
                 RamadanLine(now: now, clock: widget.now, urdu: urdu),
-                _OccasionLine(now: now, urdu: urdu),
+                OccasionLine(now: now, urdu: urdu),
               ],
             ],
           ),
@@ -324,7 +321,7 @@ class OccasionButton extends ConsumerWidget {
               children: [Text(title, style: urdu ? urduText(15, color: Night.text, weight: FontWeight.w700).copyWith(height: 1.9) : prayerText(16, Night.text, weight: FontWeight.w600)), Text(about, style: urdu ? urduText(11, color: Night.muted).copyWith(height: 1.9) : prayerText(13, Night.muted))],
             ),
           ),
-          if (on) const Icon(Icons.check, color: Night.gold),
+          if (on) Icon(Icons.check, color: Night.gold),
         ],
       ),
     );
@@ -333,7 +330,7 @@ class OccasionButton extends ConsumerWidget {
       tooltip: 'In safar or in a meeting',
       icon: Icon(o.safar ? Icons.luggage_outlined : (meeting ? Icons.groups_outlined : Icons.notifications_paused_outlined), size: 23, color: on ? Night.gold : Night.muted),
       color: Night.colors.surface2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Night.line)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Night.line)),
       position: PopupMenuPosition.under,
       constraints: const BoxConstraints(minWidth: 260, maxWidth: 320),
       onSelected: (tap) => tap(),
@@ -346,8 +343,8 @@ class OccasionButton extends ConsumerWidget {
 }
 
 /// While "In safar" or "In meeting" is on: which, and a tap to end it. Otherwise nothing.
-class _OccasionLine extends ConsumerWidget {
-  const _OccasionLine({required this.now, required this.urdu});
+class OccasionLine extends ConsumerWidget {
+  const OccasionLine({super.key, required this.now, required this.urdu});
   final DateTime now;
   final bool urdu;
 
@@ -379,12 +376,24 @@ class _OccasionLine extends ConsumerWidget {
   }
 }
 
-String _urdu(Prayer p, DateTime at) => p == Prayer.dhuhr && at.weekday == DateTime.friday ? 'جمعہ' : p.urdu;
+String _urdu(Prayer p, DateTime at) => p.urduOn(at);
+
+extension PrayerInUrdu on Prayer {
+  /// On a Friday Dhuhr is the Jumu'ah.
+  String urduOn(DateTime at) => this == Prayer.dhuhr && at.weekday == DateTime.friday ? 'جمعہ' : urdu;
+}
+
+/// Rolls the reminders forward; done whenever Home is shown.
+void keepReminders(WidgetRef ref) {
+  ref.read(prayerSettingsProvider.notifier).resync();
+  ref.read(dailyAyahNotifyProvider.notifier).resync();
+  ref.read(islamicRemindersProvider.notifier).resync();
+}
 
 /// Today's five prayers on one line: a circle to tick, the name and the time. A tap marks it prayed, another tap takes
 /// that back; "missed" is marked on the prayer page. Names shrink rather than being cut.
-class _PrayerTicks extends ConsumerWidget {
-  const _PrayerTicks({required this.day, required this.now, required this.urdu, required this.lit, required this.current, required this.until});
+class PrayerTicks extends ConsumerWidget {
+  const PrayerTicks({super.key, required this.day, required this.now, required this.urdu, required this.lit, required this.current, required this.until});
   final PrayerDay day;
   final DateTime now, until;
   final bool urdu;

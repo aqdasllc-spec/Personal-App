@@ -106,7 +106,7 @@ class ShelvesView extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(Space.s16, Space.s12, Space.s8, Space.s12),
               child: Row(
                 children: [
-                  Flexible(child: Semantics(header: true, child: Text(s?.name ?? 'Not on a shelf', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleMedium?.copyWith(fontFamily: 'Fraunces', color: s == null ? c.textMuted : null)))),
+                  Flexible(child: Semantics(header: true, child: Text(s?.name ?? 'Not on a shelf', maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleMedium?.copyWith(fontFamily: Faces.title, color: s == null ? c.textMuted : null)))),
                   const SizedBox(width: Space.s8),
                   Text('$count', semanticsLabel: '$count ${count == 1 ? 'book' : 'books'}', style: t.bodySmall?.copyWith(color: c.textMuted)),
                   Icon(Icons.chevron_right, size: 20, color: c.textMuted),
@@ -234,7 +234,9 @@ class _Plank extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           stops: const [0, .3, .3, 1],
-          colors: AppPalette.blueWood
+          colors: AppPalette.isCalm
+              ? const [Color(0xFF2E2E32), Color(0xFF242427), Color(0xFF19191B), Color(0xFF101011)]
+              : AppPalette.active == AppPalette.midnight
               ? dark
                     ? const [Color(0xFF3A5580), Color(0xFF2B4369), Color(0xFF213656), Color(0xFF172743)]
                     : const [Color(0xFFB9C8E2), Color(0xFFA5B7D6), Color(0xFF8BA0C6), Color(0xFF7389B2)]

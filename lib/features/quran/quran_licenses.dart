@@ -12,6 +12,7 @@ void registerQuranLicenses() {
       ('Inter font', 'assets/fonts/OFL-inter.txt'),
       ('Newsreader font', 'assets/fonts/OFL-newsreader.txt'),
       ('Outfit font', 'assets/fonts/OFL-outfit.txt'),
+      ('Geist font', 'assets/fonts/OFL-geist.txt'),
       ('Federo font', 'assets/fonts/OFL-federo.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([pkg], await rootBundle.loadString(file));
@@ -33,6 +34,10 @@ licensed under Creative Commons Attribution-ShareAlike 4.0 International (creati
 changed: two phrases cut out, faded and made equally loud. The two clips are available under the same licence.
 The ayat as reminder sounds are recited by Abdur-Rahman As-Sudais and Yasser Al-Dosari; the phone fetches them from
 everyayah.com when they are chosen. The recordings remain the copyright of their reciters.''');
+    yield const LicenseEntryWithLineBreaks(['Sounds of the sky'], '''
+Birds: recordings by Piotrek Zyla and Peter Cusack for Radio Aporee. Crickets: recording by Guillaume Capsowl Voisin. All from archive.org, where they are marked as public domain; shortened and joined into loops. The breeze is made by calculation.
+
+The slow recitations on that page (Al-Husary, Al-Minshawi, Abdul Basit, mujawwad) come from everyayah.com and are fetched when first played.''');
     yield const LicenseEntryWithLineBreaks(['Words of dhikr'], '''
 The words of dhikr through the day are spoken by Hamad Al-Duraihim, cut from "Hisn Almuslim Azkar Audio Collection"
 (archive.org/details/mp3-smart-muzakir), which its uploader marks as public domain; changed: phrases cut out, faded and

@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../design_system/theme.dart';
+import '../design_system/tokens.dart' show AppPalette;
 import 'appearance.dart';
 import 'book_show.dart';
+import 'calm.dart';
 import 'providers.dart';
 import '../features/quran/prayer/occasion.dart' show occasionProvider;
 import '../features/quran/prayer/prayer_providers.dart' show applyPrayerAnswersProvider, prayerWidgetProvider;
@@ -85,14 +87,14 @@ class _AuraaqAppState extends ConsumerState<AuraaqApp>
 
   @override
   Widget build(BuildContext context) {
-    final look = ref.watch(appearanceProvider);
+    final look = ref.watch(appearanceProvider), calm = ref.watch(calmProvider);
     ref.listen(appearanceProvider, (_, _) => ref.read(prayerWidgetProvider)()); // the widget wears the same colours
     return MaterialApp.router(
       title: 'Auraaq',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light, look.palette),
-      darkTheme: buildTheme(Brightness.dark, look.palette),
-      themeMode: look.mode,
+      theme: buildTheme(Brightness.light, calm ? AppPalette.calm : look.palette),
+      darkTheme: buildTheme(Brightness.dark, calm ? AppPalette.calm : look.palette),
+      themeMode: calm ? ThemeMode.dark : look.mode,
       routerConfig: ref.watch(routerProvider),
       // the phone's own buttons follow the app's light or dark, not the phone's
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(

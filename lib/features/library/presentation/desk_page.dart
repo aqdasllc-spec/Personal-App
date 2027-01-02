@@ -17,7 +17,9 @@ import 'library_page.dart' show showBookSheet;
 class _Wood {
   const _Wood(this.light, this.mid, this.deep, this.ink, this.muted, this.edge);
   final Color light, mid, deep, ink, muted, edge;
-  static _Wood of(BuildContext c) => AppPalette.blueWood
+  static _Wood of(BuildContext c) => AppPalette.isCalm
+      ? const _Wood(Color(0xFF151517), Color(0xFF0B0B0C), Color(0xFF000000), Color(0xFFF4F4F2), Color(0xFF9B9BA0), Color(0xFF2C2C30))
+      : AppPalette.active == AppPalette.midnight
       ? Theme.of(c).brightness == Brightness.dark
             ? const _Wood(Color(0xFF1C3252), Color(0xFF13233E), Color(0xFF0A1122), Color(0xFFF6F8FF), Color(0xFFB9C5DB), Color(0xFF35507A))
             : const _Wood(Color(0xFFE6EDF8), Color(0xFFD6E0F0), Color(0xFFC5D1E6), Color(0xFF111B2E), Color(0xFF3F4C66), Color(0xFF6F87B0))
@@ -52,7 +54,7 @@ class _DeskPageState extends ConsumerState<DeskPage> with BookImporter {
         constraints: const BoxConstraints(minHeight: 48),
         child: Row(
           children: [
-            Expanded(child: Semantics(header: true, child: Text(s, style: t.titleLarge?.copyWith(fontFamily: 'Fraunces', color: w.ink)))),
+            Expanded(child: Semantics(header: true, child: Text(s, style: t.titleLarge?.copyWith(fontFamily: Faces.title, color: w.ink)))),
             ?end,
           ],
         ),
@@ -102,7 +104,7 @@ class _DeskPageState extends ConsumerState<DeskPage> with BookImporter {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(empty ? 'Your library is empty' : 'Nothing open on your desk', style: t.titleLarge?.copyWith(fontFamily: 'Fraunces', color: w.ink)),
+                            Text(empty ? 'Your library is empty' : 'Nothing open on your desk', style: t.titleLarge?.copyWith(fontFamily: Faces.title, color: w.ink)),
                             const SizedBox(height: Space.s4),
                             Text(
                               empty ? 'Add PDFs from your phone. Auraaq keeps its own copy; your files are never changed.' : 'Choose a book to read. It will lie here, open at your page.',
@@ -235,7 +237,7 @@ class _DeskPageState extends ConsumerState<DeskPage> with BookImporter {
               shrinkWrap: true,
               buildDefaultDragHandles: false,
               onReorderItem: _move,
-              header: Padding(padding: const EdgeInsets.fromLTRB(Space.s16, 0, Space.s16, Space.s8), child: Text('Read next', style: t.titleLarge?.copyWith(fontFamily: 'Fraunces'))),
+              header: Padding(padding: const EdgeInsets.fromLTRB(Space.s16, 0, Space.s16, Space.s8), child: Text('Read next', style: t.titleLarge?.copyWith(fontFamily: Faces.title))),
               itemCount: next.length,
               itemBuilder: (context, i) => ListTile(
                 key: ValueKey(next[i].id),
@@ -271,7 +273,7 @@ class _Under extends StatelessWidget {
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(book.title, key: const Key('desk-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontFamily: 'Fraunces', fontSize: 19, height: 1.25, color: wood.ink)),
+        Text(book.title, key: const Key('desk-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: t.titleLarge?.copyWith(fontFamily: Faces.title, fontSize: 19, height: 1.25, color: wood.ink)),
         Text(begun ? 'Open at page ${book.lastPage} of ${book.pageCount}' : '${book.pageCount} pages, not started', style: t.bodyMedium?.copyWith(color: wood.muted)),
       ],
     );
@@ -484,7 +486,7 @@ class _Spines extends StatelessWidget {
                         child: RotatedBox(
                           quarterTurns: 3,
                           child: Center(
-                            child: Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: TextStyle(fontFamily: 'Fraunces', fontSize: 12.5, height: 1.2, color: onBookColor(cloth))),
+                            child: Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: TextStyle(fontFamily: Faces.title, fontSize: 12.5, height: 1.2, color: onBookColor(cloth))),
                           ),
                         ),
                       ),

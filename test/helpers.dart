@@ -1,3 +1,4 @@
+import 'package:auraaq/features/home/sky/sky_sound.dart';
 import 'package:auraaq/features/settings/watch.dart';
 import 'package:flutter/services.dart';
 import 'package:auraaq/features/backup/auto_backup.dart';
@@ -359,6 +360,36 @@ class FakeBackupFolder implements BackupFolderPort {
 }
 
 
+/// What the sky's two players were told.
+class FakeSkyPlayer implements SkyPlayer {
+  FakeSkyPlayer(this.log);
+  final List<String> log;
+  double level = 0;
+  Completer<void>? _reciting;
+  void Function(int)? onAyah;
+  void finish() => _reciting?.complete();
+  @override
+  Future<void> loop(String asset) async => log.add('loop ${asset.split('/').last}');
+  @override
+  Future<void> recite(List<File> files, void Function(int i) onAyah) {
+    log.add('recite ${files.length} from ${files.first.uri.pathSegments.last}');
+    this.onAyah = onAyah;
+    onAyah(0);
+    return (_reciting = Completer<void>()).future;
+  }
+
+  @override
+  Future<void> volume(double v) async => level = v;
+  @override
+  Future<void> stop() async {
+    if (!(_reciting?.isCompleted ?? true)) _reciting!.complete();
+    log.add('stop');
+  }
+
+  @override
+  Future<void> dispose() async {}
+}
+
 class TestEnv {
   TestEnv._(this.db, this.store, this.authenticator);
   final AppDatabase db;
@@ -404,6 +435,11 @@ class TestEnv {
   final pageTextsByBook = <String, Map<int, String>>{};
   final pageTexts = <int, String>{1: 'First page text.', 2: 'Second page text.', 3: 'Third page text.'};
   final awake = <bool>[];
+
+  /// The sky of the calm look: its time and its players (nature, then recitation).
+  DateTime Function() skyNow = () => DateTime(2027, 1, 2, 12, 30);
+  final skyLog = <String>[];
+  final skyPlayers = <FakeSkyPlayer>[];
 
   /// The vault's doubles.
   final paperSource = FakePaperSource();
@@ -514,6 +550,12 @@ class TestEnv {
         textProbeProvider.overrideWithValue(FakeProbe(probeResult)),
         pageRecognizerProvider.overrideWithValue(recognizer),
         screenAwakeProvider.overrideWithValue(awake.add),
+        skyClockProvider.overrideWithValue(() => skyNow()),
+        skyAyatDirProvider.overrideWithValue(() async => Directory('${libraryDir.path}/sky')),
+        skyPlayerProvider.overrideWithValue(() {
+          skyPlayers.add(FakeSkyPlayer(skyLog));
+          return skyPlayers.last;
+        }),
         pdfInspectorProvider.overrideWithValue(FakePdfInspector()),
         pdfPickerProvider.overrideWithValue(() async => picked),
         pdfFolderPickerProvider.overrideWithValue(() async => pickedFolder),

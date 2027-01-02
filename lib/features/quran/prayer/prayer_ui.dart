@@ -24,7 +24,7 @@ String leftText(Duration left, bool urdu) {
 }
 
 /// The one typeface of the prayer times: round, open, with digits of equal width for the clock.
-const prayerFont = 'Outfit';
+String get prayerFont => Faces.prayer;
 const _tabular = [FontFeature.tabularFigures()];
 
 TextStyle prayerText(double size, Color color, {FontWeight weight = FontWeight.w500}) => TextStyle(fontFamily: prayerFont, fontSize: size, color: color, fontWeight: weight, height: 1.3, letterSpacing: 0, fontFeatures: _tabular);
